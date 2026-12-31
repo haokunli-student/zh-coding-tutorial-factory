@@ -10,6 +10,10 @@ permissions:
   contents: read
   issues: write
 
+concurrency:
+  group: bilibili-publish
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -53,10 +57,10 @@ jobs:
           fi
           echo "Secret BILI_COOKIES_B64 is present."
 
-      - name: Install biliup-rs CLI
+      - name: Install biliup CLI (v1.5.1)
         run: |
           curl -fsSL -o /tmp/biliup.tar.xz \
-            "https://github.com/biliup/biliup-rs/releases/download/v0.2.4/biliupR-v0.2.4-x86_64-linux.tar.xz"
+            "https://github.com/biliup/biliup/releases/download/v1.5.1/biliupR-v1.5.1-x86_64-linux.tar.xz"
           mkdir -p /tmp/biliup_extract
           tar -xf /tmp/biliup.tar.xz -C /tmp/biliup_extract
           BILIUP_BIN=$(find /tmp/biliup_extract -type f -name "biliup" | head -n 1)
