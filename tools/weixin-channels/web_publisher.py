@@ -760,7 +760,24 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         }""")
     dlg_ready = False
     dlg_diag = ""
-    for click_try in range(2):
+    # 「编辑」按钮需 hover 封面卡片才出现，先悬停再取坐标
+    try:
+        hover = fr.evaluate("""() => {
+            const w = document.querySelector('.vertical-cover-wrap');
+            if (!w) return null;
+            w.scrollIntoView({ block: 'center' });
+            const r = w.getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }""")
+        if hover:
+            fr_el = fr.frame_element() if fr != page.main_frame else None
+            fr_box = fr_el.bounding_box() if fr_el else None
+            page.mouse.move((fr_box["x"] if fr_box else 0) + hover["x"],
+                            (fr_box["y"] if fr_box else 0) + hover["y"])
+            page.wait_for_timeout(1200)
+    except Exception:
+        pass
+    for click_try in range(3):
         coords = fr.evaluate("""(tryIdx) => {
             const w = document.querySelector('.vertical-cover-wrap');
             if (!w) return null;
