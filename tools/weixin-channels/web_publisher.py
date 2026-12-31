@@ -742,38 +742,59 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         if ready:
             break
         page.wait_for_timeout(2000)
-    # 打开「编辑个人主页卡片」弹窗：优先点 .edit-btn（封面图与它并列、叠在其上）
-    opened = fr.evaluate("""() => {
-        const w = document.querySelector('.vertical-cover-wrap');
-        if (!w) return false;
-        const target = w.querySelector('.vertical-img-wrap') || w.querySelector('.edit-btn') || w;
-        target.scrollIntoView({block: 'center'});
-        target.click();
-        return true;
-    }""")
-    if not opened:
-        print("  视频号：上传封面 -> 未找到 .vertical-cover-wrap", file=sys.stderr)
-        return False
-    dlg_ready = False
-    dlg_diag = ""
-    for _ in range(20):
-        page.wait_for_timeout(500)
-        dlg_diag = fr.evaluate("""() => {
+    # 打开「编辑个人主页卡片」弹窗。实测（用户截图）：JS target.click() 打不开弹窗，
+    # .edit-cover-dialog 模板常驻 DOM（rect=0x0、text 为空），旧代码误判已打开。
+    # 必须真实鼠标点击 3:4 卡片「编辑」区，并以弹窗文本出现且确认按钮 rect>0 为准。
+    def _dialog_open_diag():
+        return fr.evaluate("""() => {
             const ds = [...document.querySelectorAll('.edit-cover-dialog')];
-            return ds.map(d => {
+            const info = ds.map(d => {
                 const r = d.getBoundingClientRect(); const s = getComputedStyle(d);
                 return 'rect=' + Math.round(r.width) + 'x' + Math.round(r.height)
                     + ' display=' + s.display + ' visibility=' + s.visibility
                     + ' offsetParent=' + (d.offsetParent !== null)
                     + ' text=' + (d.innerText || '').slice(0, 40).replace(/\\s+/g, ' ');
             }).join(' | ') || 'none-in-dom';
+            const hasText = ds.some(d => (d.innerText || '').includes('编辑个人主页卡片'));
+            return { info, hasText };
         }""")
-        if dlg_diag != "none-in-dom" and "display=none" not in dlg_diag:
-            dlg_ready = True
+    dlg_ready = False
+    dlg_diag = ""
+    for click_try in range(4):
+        coords = fr.evaluate("""(tryIdx) => {
+            const w = document.querySelector('.vertical-cover-wrap');
+            if (!w) return null;
+            const targets = [w.querySelector('.edit-btn'), w.querySelector('.vertical-img-wrap'),
+                             w.querySelector('img'), w].filter(Boolean);
+            const t = targets[Math.min(tryIdx, targets.length - 1)];
+            t.scrollIntoView({ block: 'center' });
+            const r = t.getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2,
+                     w: r.width, h: r.height, cls: t.className };
+        }""", click_try)
+        if not coords:
+            print("  视频号：上传封面 -> 未找到 .vertical-cover-wrap", file=sys.stderr)
+            return False
+        page.wait_for_timeout(600)
+        fr_el = fr.frame_element() if fr != page.main_frame else None
+        fr_box = fr_el.bounding_box() if fr_el else None
+        abs_x = (fr_box["x"] if fr_box else 0) + coords["x"]
+        abs_y = (fr_box["y"] if fr_box else 0) + coords["y"]
+        print(f"  视频号：点击封面卡片打开弹窗 try={click_try} target={coords['cls']} "
+              f"rect={coords['w']}x{coords['h']} abs=({abs_x:.0f},{abs_y:.0f})", file=sys.stderr)
+        page.mouse.click(abs_x, abs_y)
+        for _ in range(10):
+            page.wait_for_timeout(500)
+            d = _dialog_open_diag()
+            dlg_diag = d["info"]
+            if d["hasText"]:
+                dlg_ready = True
+                break
+        if dlg_ready:
             break
     print(f"  视频号：封面弹窗状态 {dlg_diag}", file=sys.stderr)
     if not dlg_ready:
-        print("  视频号：上传封面 -> 弹窗未出现 (.edit-cover-dialog not in DOM)", file=sys.stderr)
+        print("  视频号：上传封面 -> 弹窗未真正打开（无「编辑个人主页卡片」文本）", file=sys.stderr)
         return False
     # 诊断：弹窗内 input 与按钮清单（失败时日志即证据）
     diag = fr.evaluate("""() => {
