@@ -760,7 +760,7 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         }""")
     dlg_ready = False
     dlg_diag = ""
-    for click_try in range(4):
+    for click_try in range(2):
         coords = fr.evaluate("""(tryIdx) => {
             const w = document.querySelector('.vertical-cover-wrap');
             if (!w) return null;
@@ -783,7 +783,7 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         print(f"  视频号：点击封面卡片打开弹窗 try={click_try} target={coords['cls']} "
               f"rect={coords['w']}x{coords['h']} abs=({abs_x:.0f},{abs_y:.0f})", file=sys.stderr)
         page.mouse.click(abs_x, abs_y)
-        for _ in range(10):
+        for _ in range(20):
             page.wait_for_timeout(500)
             d = _dialog_open_diag()
             dlg_diag = d["info"]
@@ -810,7 +810,7 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
     print(f"  视频号：封面弹窗诊断（第 {attempt} 次）{diag}", file=sys.stderr)
 
     uploaded = False
-    if attempt == 1:
+    if True:  # DataTransfer 注入每次尝试都做（第 2 次弹窗才打开时同样需要）
         # 只塞封面弹窗内的 file input，绝不跨 frame 用通用选择器。
         # 实测 Playwright locator 对该 input count=0（弹窗根 rect=0x0），
         # 故用 JS DataTransfer 把文件直接赋给弹窗内 input 并派发 change/input。
