@@ -1,0 +1,140 @@
+name: Publish Approved Issue to WeChat Channels
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  publish_channels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Strict owner-only guard (repo is public)
+    if: |
+      github.actor == github.repository_owner &&
+      !github.event.issue.pull_request &&
+      startsWith(github.event.issue.title, '[Review] Publish ') &&
+      (contains(github.event.comment.body, '/publish-channels') || contains(github.event.comment.body, '/publish-all'))
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check WEIXIN_CHANNELS_PROFILE_B64 secret
+        env:
+          WEIXIN_CHANNELS_PROFILE_B64: ${{ secrets.WEIXIN_CHANNELS_PROFILE_B64 }}
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          if [ -z "$WEIXIN_CHANNELS_PROFILE_B64" ]; then
+            gh issue comment "$ISSUE_NUM" --body "⚠️ 未检测到 GitHub Secret \`WEIXIN_CHANNELS_PROFILE_B64\`，无法在云端发布微信视频号。
+
+          请先在本机完成扫码登录并上传浏览器登录态（或在本地直接运行 \`tools/weixin-channels/channels_publish.ps1 -Exec\`）。"
+            exit 1
+          fi
+          echo "Secret WEIXIN_CHANNELS_PROFILE_B64 is present."
+
+      - name: Install Playwright and Chromium
+        run: |
+          pip install --no-cache-dir playwright
+          python -m playwright install chromium --with-deps
+
+      - name: Extract episodeId and download Release assets
+        id: ep
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          gh issue view "$ISSUE_NUM" --json body --jq '.body' > /tmp/issue_body.md
+          python - <<'PY'
+          import json, os, pathlib, re
+          body = pathlib.Path('/tmp/issue_body.md').read_text(encoding='utf-8')
+          m = re.search(r'<!--\s*episode_id:\s*([A-Za-z0-9._-]+)\s*-->', body)
+          if not m:
+              raise SystemExit('Could not extract episode_id marker from issue body')
+          ep_id = m.group(1)
+          mb = re.search(r'```json\s+bili-meta\s*\r?\n([\s\S]*?)\r?\n```', body)
+          meta = json.loads(mb.group(1)) if mb else {}
+          title = str(meta.get('title', ep_id))[:22]
+          desc = str(meta.get('desc', '')).splitlines()[0][:200]
+          tags = ' '.join('#' + str(t).strip() for t in meta.get('tags', [])[:5] if str(t).strip())
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f"episode_id={ep_id}\n")
+              out.write(f"title={title}\n")
+              out.write(f"desc={desc}\n")
+              out.write(f"tags={tags}\n")
+          PY
+          EP_ID=$(python -c "import re,pathlib; m=re.search(r'<!--\s*episode_id:\s*([A-Za-z0-9._-]+)\s*-->', pathlib.Path('/tmp/issue_body.md').read_text(encoding='utf-8')); print(m.group(1))")
+          mkdir -p /tmp/release_assets
+          gh release download "ep-${EP_ID}" \
+            --pattern "${EP_ID}-final.mp4" \
+            --pattern "${EP_ID}-cover-3x4.png" \
+            --dir /tmp/release_assets \
+            --clobber
+          ls -lh /tmp/release_assets
+
+      - name: Restore ChannelsProfile and publish
+        id: upload
+        env:
+          WEIXIN_CHANNELS_PROFILE_B64: ${{ secrets.WEIXIN_CHANNELS_PROFILE_B64 }}
+          EP_ID: ${{ steps.ep.outputs.episode_id }}
+          TITLE: ${{ steps.ep.outputs.title }}
+          DESC: ${{ steps.ep.outputs.desc }}
+          TAGS: ${{ steps.ep.outputs.tags }}
+        run: |
+          mkdir -p /tmp/channels-profile
+          python -c "import os,base64,pathlib; pathlib.Path('/tmp/profile.tar.gz').write_bytes(base64.b64decode(os.environ['WEIXIN_CHANNELS_PROFILE_B64'].strip()))"
+          tar -xzf /tmp/profile.tar.gz -C /tmp/channels-profile
+          rm -f /tmp/profile.tar.gz
+          set +e
+          python tools/weixin-channels/web_publisher.py publish \
+            --platform weixin-channels \
+            --media "/tmp/release_assets/${EP_ID}-final.mp4" \
+            --cover "/tmp/release_assets/${EP_ID}-cover-3x4.png" \
+            --title "$TITLE" \
+            --desc "$DESC" \
+            --tags "$TAGS" \
+            --original \
+            --collection "Pandas精讲" \
+            --no-location \
+            --profile-base /tmp/channels-profile \
+            --exec \
+            2>&1 | tee /tmp/channels_upload.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          exit $RC
+
+      - name: Cleanup profile credentials
+        if: always()
+        run: rm -rf /tmp/channels-profile /tmp/profile.tar.gz
+
+      - name: Comment result on Issue
+        if: always() && steps.upload.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          EP_ID: ${{ steps.ep.outputs.episode_id }}
+          OUTCOME: ${{ steps.upload.outcome }}
+        run: |
+          LOG_TAIL=$(tail -n 25 /tmp/channels_upload.log || true)
+          if [ "$OUTCOME" = "success" ]; then
+            gh issue comment "$ISSUE_NUM" --body "✅ \`${EP_ID}\` 已自动发布至微信视频号！
+
+          \`\`\`text
+          ${LOG_TAIL}
+          \`\`\`"
+          else
+            gh issue comment "$ISSUE_NUM" --body "❌ \`${EP_ID}\` 微信视频号自动发布失败：
+
+          \`\`\`text
+          ${LOG_TAIL}
+          \`\`\`"
+          fi

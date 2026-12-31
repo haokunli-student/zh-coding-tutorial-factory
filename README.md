@@ -21,6 +21,9 @@ GitHub Actions (`ubuntu-latest`)
 仓库所有者核对无误后在 Issue 评论 `/publish`（或添加 `approved` 标签）
   ── `.github/workflows/publish-bilibili.yml` ──▶
   使用 `BILI_COOKIES_B64` Secret + `biliup-rs` 自动投稿 B 站并回写结果/关闭 Issue
+仓库所有者评论 `/publish-channels`（或 `/publish-all`）
+  ── `.github/workflows/publish-weixin-channels.yml` ──▶
+  使用 `WEIXIN_CHANNELS_PROFILE_B64` Secret + `tools/weixin-channels/web_publisher.py` 自动上传 3:4 封面、设置不显示位置、合集（无则自动创建）与声明原创后发布微信视频号
 ```
 
 ## 一次性配置 B 站自动投稿 Secret
