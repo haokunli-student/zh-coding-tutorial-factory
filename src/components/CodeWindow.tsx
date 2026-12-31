@@ -41,10 +41,16 @@ const DATA_VARS = new Set([
   "sub",
   "g",
   "s",
-  "orders",
-  "users",
-  "feat",
-  "clean",
+  "wide",
+  "corr",
+  "strat_ret",
+  "net_ret",
+  "equity",
+  "peak",
+  "dd",
+  "max_dd",
+  "sharpe",
+  "turnover",
 ]);
 
 function visualLineLength(line: string): number {
@@ -61,7 +67,7 @@ function renderHighlightedLine(line: string): React.ReactNode {
   const commentPart = commentIdx >= 0 ? line.slice(commentIdx) : "";
 
   const tokens = codePart.split(
-    /(\b(?:import|as|from|for|in|def|return|print|sum|range|True|False|None|lambda|np|pd|df|sub|g|s|orders|users|feat|clean)\b|\.[a-zA-Z_]\w*|\d+(?:\.\d+)?|"[^"]*"|'[^']*')/g
+    /(\b(?:import|as|from|for|in|def|return|print|sum|range|True|False|None|lambda|np|pd|df|sub|g|s|wide|corr|strat_ret|net_ret|equity|peak|dd|max_dd|sharpe|turnover)\b|\.[a-zA-Z_]\w*|\d+(?:\.\d+)?|"[^"]*"|'[^']*')/g
   );
 
   return (

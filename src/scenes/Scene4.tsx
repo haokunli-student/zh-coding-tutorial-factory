@@ -7,120 +7,114 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_TRAP = cueFrame(WORDS, "致命大坑", 90);
-const CUE_LEAK = cueFrame(WORDS, "目标泄露", 320);
-const CUE_SAFE = cueFrame(WORDS, "记住红线", 490);
-const CUE_CHAIN = cueFrame(WORDS, "面条代码", 680);
+const CUE_TRAP = cueFrame(WORDS, "致命大坑", 120);
+const CUE_LOOKAHEAD = cueFrame(WORDS, "未来函数", 220);
+const CUE_SHIFT = cueFrame(WORDS, "铁律", 470);
+const CUE_COST = cueFrame(WORDS, "交易成本", 680);
 
 const CODE_LINES = [
-  "# ❌ 隐蔽大坑：rolling 包含当天值 → 目标泄露！",
-  'df["bad_ma"]  = df["amount"].rolling(3).mean()',
-  "# ✅ 红线写法：必须先 shift(1) 再 rolling！",
-  'df["good_ma"] = df["amount"].shift(1).rolling(3).mean()',
+  "# ❌ 大坑 1：未来函数（用收盘信号偷吃当天涨幅！）",
+  'fake_ret = df["signal"] * df["ret"]',
+  "# ✅ 铁律：昨日收盘出信号，次日才吃收益",
+  'strat_ret = df["signal"].shift(1) * df["ret"]',
   "",
-  "# ✅ 工业级重构：Method Chaining 告别 df1/df2/df3",
-  "feat = (",
-  "    orders",
-  '    .drop_duplicates(subset=["order_id"])',
-  '    .dropna(subset=["uid", "dt"])',
-  "    .pipe(add_group_features)",
-  '    .assign(is_big=lambda d: (d["amount"] > 200).astype("int8"))',
-  ")",
+  "# ✅ 大坑 2：扣除换手手续费与滑点（双边千一）",
+  'turnover = df["signal"].diff().abs().fillna(0)',
+  "net_ret  = strat_ret - turnover * 0.001",
 ];
 
 export const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const isSafe = frame >= CUE_SAFE && frame < CUE_CHAIN;
-  const isChain = frame >= CUE_CHAIN;
+  const isShift = frame >= CUE_SHIFT && frame < CUE_COST;
+  const isCost = frame >= CUE_COST;
 
   let visibleLines = 2;
-  if (frame >= CUE_SAFE) visibleLines = 4;
-  if (frame >= CUE_CHAIN) visibleLines = 13;
+  if (frame >= CUE_SHIFT) visibleLines = 4;
+  if (frame >= CUE_COST) visibleLines = 8;
 
   let activeLines: number[] = [];
-  if (frame >= CUE_CHAIN) activeLines = [7, 8, 9, 10, 11, 12, 13];
-  else if (frame >= CUE_SAFE) activeLines = [3, 4];
-  else if (frame >= CUE_LEAK) activeLines = [1, 2];
+  if (frame >= CUE_COST) activeLines = [6, 7, 8];
+  else if (frame >= CUE_SHIFT) activeLines = [3, 4];
+  else if (frame >= CUE_LOOKAHEAD) activeLines = [1, 2];
   else if (frame >= CUE_TRAP) activeLines = [1, 2];
 
-  const accent = isChain ? COLORS.cyan : isSafe ? COLORS.emerald : COLORS.crimson;
+  const accent = isCost ? COLORS.amber : isShift ? COLORS.emerald : COLORS.crimson;
 
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / ANTI-LEAKAGE & CHAIN"
+      badge="04 / LOOKAHEAD & COST"
       title={
         <>
-          实战红线：<span style={{ color: COLORS.crimson }}>严防当天泄露</span> +{" "}
-          <span style={{ color: COLORS.cyan }}>链式 Pipeline 重构</span>
+          回测生死线：<span style={{ color: COLORS.crimson }}>严防未来函数</span> +{" "}
+          <span style={{ color: COLORS.amber }}>扣除换手成本</span>
         </>
       }
-      subtitle="历史特征必须先 shift(1) 再 rolling · 用 .assign() / .pipe() 告别面条代码"
+      subtitle="signal.shift(1) 杜绝偷吃当天涨幅 · diff().abs() 精准核算双边费率"
     >
-      {/* Left Visual: Anti-Leakage + Method Chaining Cards */}
+      {/* Left Visual */}
       <div style={{ flex: 0.96, display: "flex", flexDirection: "column", gap: 18, justifyContent: "center" }}>
-        {/* Red Card: Leakage */}
+        {/* Red Card: Look-ahead Bias */}
         <div
           style={{
             borderRadius: 20,
             padding: "20px 22px",
-            background: !isSafe && !isChain ? "rgba(244,63,94,0.14)" : "rgba(244,63,94,0.06)",
-            border: `2px solid ${!isSafe && !isChain ? COLORS.crimson : "rgba(244,63,94,0.32)"}`,
-            opacity: isSafe || isChain ? 0.55 : 1,
+            background: !isShift && !isCost ? "rgba(244,63,94,0.14)" : "rgba(244,63,94,0.06)",
+            border: `2px solid ${!isShift && !isCost ? COLORS.crimson : "rgba(244,63,94,0.32)"}`,
+            opacity: isShift || isCost ? 0.55 : 1,
             display: "flex",
             flexDirection: "column",
             gap: 10,
           }}
         >
           <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.crimson }}>
-            ❌ 错误：rolling(3).mean() 包含当天值
+            ❌ 错误：signal * ret（偷吃当天涨幅）
           </div>
           <div style={{ fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.text, padding: "10px 14px", borderRadius: 10, background: "#060b14", border: "1px solid rgba(244,63,94,0.45)" }}>
-            [t-2, t-1, <span style={{ color: COLORS.crimson }}>t(当天!)</span>] → 离线虚高、实盘暴雷！
+            t 收盘出信号 → 吃 t 当天涨幅 → <span style={{ color: COLORS.crimson }}>虚假年化 80%！</span>
           </div>
         </div>
 
-        {/* Green Card: Safe shift + rolling */}
+        {/* Green Card: shift(1) */}
         <div
           style={{
             borderRadius: 20,
             padding: "20px 22px",
-            background: isSafe ? "rgba(52,211,153,0.15)" : COLORS.card,
-            border: `2px solid ${isSafe ? COLORS.emerald : isChain ? "rgba(52,211,153,0.45)" : COLORS.cardBorder}`,
-            opacity: isSafe || isChain ? 1 : 0.45,
+            background: isShift ? "rgba(52,211,153,0.15)" : COLORS.card,
+            border: `2px solid ${isShift ? COLORS.emerald : isCost ? "rgba(52,211,153,0.45)" : COLORS.cardBorder}`,
+            opacity: isShift || isCost ? 1 : 0.45,
             display: "flex",
             flexDirection: "column",
             gap: 10,
           }}
         >
           <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.emerald }}>
-            ✅ 红线：shift(1).rolling(3).mean() 仅用历史
+            ✅ 铁律：signal.shift(1) * ret
           </div>
           <div style={{ fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.text, padding: "10px 14px", borderRadius: 10, background: "#060b14", border: "1px solid rgba(52,211,153,0.45)" }}>
-            [t-3, t-2, <span style={{ color: COLORS.emerald }}>t-1</span>] → 预测 t，严格零泄露！
+            t-1 收盘出信号 → 吃 t 次日收益 → <span style={{ color: COLORS.emerald }}>零未来函数</span>
           </div>
         </div>
 
-        {/* Cyan Card: Method Chaining */}
+        {/* Amber Card: Turnover Cost */}
         <div
           style={{
             borderRadius: 20,
             padding: "20px 22px",
-            background: isChain ? "rgba(56,189,248,0.15)" : COLORS.card,
-            border: `2px solid ${isChain ? COLORS.cyan : COLORS.cardBorder}`,
-            opacity: isChain ? 1 : 0.42,
+            background: isCost ? "rgba(251,191,36,0.15)" : COLORS.card,
+            border: `2px solid ${isCost ? COLORS.amber : COLORS.cardBorder}`,
+            opacity: isCost ? 1 : 0.42,
             display: "flex",
             flexDirection: "column",
             gap: 8,
           }}
         >
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.cyan }}>
-            🚀 工业规范：Method Chaining 链式流水线
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.amber }}>
+            💸 实盘必扣：换手率 × 双边费率
           </div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 17, color: COLORS.text }}>
-            用 <span style={{ fontFamily: MONO_FAMILY, color: COLORS.amber }}>.assign()</span> 造新列 +{" "}
-            <span style={{ fontFamily: MONO_FAMILY, color: COLORS.emerald }}>.pipe()</span> 挂自定义函数，拒绝 df1/df2/df3
+          <div style={{ fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.text }}>
+            turnover = signal.diff().abs() · 每换仓 1 次扣 0.1%
           </div>
         </div>
       </div>
@@ -128,21 +122,21 @@ export const Scene4: React.FC = () => {
       {/* Right CodeWindow */}
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_pipeline_refactor.py"
-          badge={isChain ? ".assign() + .pipe()" : isSafe ? "shift(1) First" : "Target Leakage!"}
+          title="04_anti_lookahead.py"
+          badge={isCost ? "Net of Fees" : isShift ? "shift(1) Safe" : "Look-ahead Bias!"}
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
           activeLines={activeLines}
           accentColor={accent}
-          fontSize={18}
-          lineHeight={1.5}
+          fontSize={19}
+          lineHeight={1.6}
           output={
-            isChain
-              ? ["feat ready: 998,420 rows × 9 cols | 0 warnings | 0 leakage"]
-              : isSafe
-              ? ["shift(1) 先行错位，彻底阻断未来信息渗透"]
-              : ["⚠️ bad_ma 直接吞入当天 amount，回测指标失真！"]
+            isCost
+              ? ["Gross: +42.0% -> Net (after 10bps fee): +36.4%  # 真实可落地"]
+              : isShift
+              ? ["OK! signal.shift(1) 严格阻断未来函数"]
+              : ["⚠️ 纸上富贵：用收盘价偷看当天涨跌，实盘必然失效！"]
           }
         />
       </div>

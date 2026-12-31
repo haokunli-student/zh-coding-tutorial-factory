@@ -1,6 +1,6 @@
 {
-  "episodeId": "pandas-ep05",
-  "seriesLabel": "PANDAS SERIES · EP.05",
+  "episodeId": "pandas-ep06",
+  "seriesLabel": "PANDAS SERIES · EP.06",
   "voice": "zh-CN-YunxiNeural",
   "rate": "+8%",
   "fps": 30,
@@ -8,33 +8,33 @@
   "scenes": [
     {
       "id": "scene1",
-      "title": "LoadAndDowncast",
-      "text": "欢迎来到Pandas系列第五集！前四集学了一堆API，今天直接上实战手把手，拿电商订单表和用户维表，把一份又脏又占内存的原始表洗成模型特征表！第一步读表瘦身：别一上来就无脑pd.read_csv全表硬读，先用usecols只挑需要的列，再加parse_dates自动解析时间列。读进来立刻做类型降精度：把默认的六十四位整数和浮点降成int32和float32，低基数城市列转成category分类类型，内存瞬间从128兆压到34兆，直接立省七成多！"
+      "title": "PanelAndCorr",
+      "text": "欢迎来到Pandas系列第六集！今天继续实战手把手，带你用Pandas打通多标的行情分析与策略回测！拿到多资产日频长表，第一步先按标的代码和日期调用sort_values严格排序，否则收益率全会算串。接着在groupby('ticker')后接pct_change()，每只标的独立算日收益率，绝不把上一只的收盘价串到下一只开头！想一眼看清资产间的联动性？直接调用pivot长表转宽表，再接.corr()，一行代码就能算出完整的相关性矩阵！"
     },
     {
       "id": "scene2",
-      "title": "CleanAndMerge",
-      "text": "瘦身完毕，第二步进入脏数据清洗与防爆关联！真实业务表里各种脏数据防不胜防：先用drop_duplicates按订单号去重，再用dropna配subset把缺少用户ID或时间的废行清理干净。如果发现金额里混进了异常负值，千万别用链式赋值，直接用单步.loc把负值改成NaN再fillna补齐！洗完主表关联用户维表，记住第二集铁律：调用pd.merge左连接时务必加上validate='many_to_one'，只要右表主键意外重复，立刻报错拦停，彻底防爆！"
+      "title": "TimeAndCrossSection",
+      "text": "收益和相关性算完了，第二步构造双维交易信号！实战里最容易写混两种groupby视角：第一种按标的分组，沿纵向时间轴，用transform配合rolling算五日快线、ewm算二十日慢线，快线大于慢线就生成持仓信号一！第二种按日期分组，沿横向全市场截面，用rank(pct=True)直接算出每天每只标的的强弱百分位，排名前百分之二十直接挑出来做多。纵向看自身趋势，横向比全市场强弱，双维结合就是多因子策略的骨架！"
     },
     {
       "id": "scene3",
-      "title": "GroupFeatureEng",
-      "text": "表洗干净也连好了，第三步就是最核心的组内时序特征工程！动手前必须先按用户和时间调用sort_values严格排序，否则所有时序窗口全乱套。排序完，一口气构造三个高价值特征：第一，用groupby配shift(1)拿到用户上一笔订单金额；第二，算近三单滑动均额时，一定要在transform里先shift(1)再rolling(3, min_periods=1)求均值，严格隔绝当天信息；第三，用订单金额除以组内transform求和，一秒算出每笔订单的组内消费占比！"
+      "title": "PerfMetrics",
+      "text": "信号有了，第三步用五行向量化代码，一口气算出策略绩效三件套！先把昨日信号乘以今日收益拿到策略日收益，再用一加日收益调cumprod()连乘，一秒画出累计净值曲线。接着评估风险，用expanding().max()追踪历史最高净值，当前净值除以峰值减一就是动态回撤，取min()直接锁定最大回撤！最后算年化夏普比率，用日收益均值除以标准差再乘以根号二百五十二，记得Pandas默认ddof等于一，一套专业回测体检报告瞬间出炉！"
     },
     {
       "id": "scene4",
-      "title": "ChainAndAntiLeakage",
-      "text": "最后第四步，拆一个实战里最隐蔽的致命大坑，再把代码升级成工业级写法！很多同学算滑动均值直接写rolling(3).mean()，看着没报错，但它把当前这一单也算进了均值里，直接造成目标泄露，模型离线分数虚高、一上线就暴雷！记住红线：所有历史特征必须先shift(1)再rolling！另外，别再满屏写df1、df2、df3的面条代码了，用小括号包起来，配合.assign()新增特征列和.pipe()封装复用步骤，整条流水线清爽可读，直接达到上线标准！"
+      "title": "LookaheadAndCost",
+      "text": "最后第四步，拆穿让无数新手回测年化八十、一实盘就亏钱的两大致命大坑！第一个坑是未来函数：如果你直接拿当天的signal乘以当天ret，等于用收盘才算出的信号去偷吃当天涨幅，纯属纸上富贵！铁律是必须先写signal.shift(1)，昨日收盘出信号，次日开盘才吃收益！第二个坑是忽略交易成本：调仓换手要交手续费和滑点，用signal.diff().abs()算出每日换手率，再扣除千分之一的双边费率，跑出来的净值才经得起实盘检验！"
     },
     {
       "id": "scene5",
       "title": "CheatSheet",
-      "text": "把第五集实战手把手浓缩成四步速查卡：第一步读表瘦身，usecols配parse_dates，降成float32和category省七成内存；第二步清洗防爆，drop_duplicates去重、.loc修异常值、merge必加validate；第三步构造特征，先sort_values再groupby配shift和rolling；第四步工程规范，先shift防目标泄露，用assign和pipe写干净的链式流水线！"
+      "text": "把第六集回测实战浓缩成四步速查卡：第一步行情面板，按标的groupby算pct_change，pivot接corr出相关性矩阵；第二步双维信号，纵向按ticker算rolling和ewm，横向按dt算rank百分位；第三步绩效三件套，cumprod算净值、expanding算最大回撤、均值除标准差算夏普；第四步回测生死线，必写signal.shift(1)防未来函数，再用diff().abs()扣换手成本！"
     },
     {
       "id": "scene6",
       "title": "OutroTeaser",
-      "text": "第五集就把前四集的核心API串成了一条能直接跑进项目的工业级流水线！点赞收藏，下次拿到新数据直接套这套四步模板。下一集第六集，我们挑战性能极限优化：教你把百万行Pandas代码提速五十倍，彻底玩转向量化、category与PyArrow，不见不散！"
+      "text": "第六集就把多标的行情分析与策略回测全流程彻底打通了！点赞收藏，写量化或时序策略前翻出来对照一下绝不踩未来函数的坑。下一集第七集，我们挑战性能极限优化：教你把百万行Pandas代码提速五十倍，玩转向量化、category与PyArrow，不见不散！"
     }
   ]
 }

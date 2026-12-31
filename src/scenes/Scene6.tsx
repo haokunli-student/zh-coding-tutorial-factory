@@ -5,7 +5,7 @@ import { Backdrop } from "../components/Backdrop";
 import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
-const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 240);
+const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 270);
 
 export const Scene6: React.FC = () => {
   const frame = useCurrentFrame();
@@ -50,7 +50,7 @@ export const Scene6: React.FC = () => {
             letterSpacing: 1.5,
           }}
         >
-          PANDAS SERIES · EP.05 COMPLETED
+          PANDAS SERIES · EP.06 COMPLETED
         </div>
 
         <div
@@ -63,10 +63,10 @@ export const Scene6: React.FC = () => {
             lineHeight: 1.25,
           }}
         >
-          从脏数据到模型特征表 · <span style={{ color: COLORS.emerald }}>工业级打通</span>
+          多标的行情分析与策略回测 · <span style={{ color: COLORS.emerald }}>全流程打通</span>
         </div>
 
-        {/* EP.06 Next Card */}
+        {/* EP.07 Next Card */}
         <div
           style={{
             width: 1180,
@@ -94,7 +94,7 @@ export const Scene6: React.FC = () => {
                 border: "1.5px solid rgba(251,191,36,0.4)",
               }}
             >
-              EP.06 NEXT ▸ 下集预告
+              EP.07 NEXT ▸ 下集预告
             </span>
             <span style={{ fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: 700, color: COLORS.muted }}>
               点赞收藏不迷路
@@ -102,7 +102,7 @@ export const Scene6: React.FC = () => {
           </div>
 
           <div style={{ fontFamily: FONT_FAMILY, fontSize: 38, fontWeight: 900, color: COLORS.text, whiteSpace: "nowrap" }}>
-            6. 性能极限优化：百万行 Pandas 提速 50 倍
+            7. 性能极限优化：百万行 Pandas 提速 50 倍
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>

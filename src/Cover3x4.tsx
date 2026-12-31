@@ -16,7 +16,7 @@ export const Cover3x4: React.FC = () => {
         overflow: "hidden",
       }}
     >
-      <Backdrop accent={COLORS.emerald} />
+      <Backdrop accent={COLORS.cyan} />
 
       <div
         style={{
@@ -37,8 +37,8 @@ export const Cover3x4: React.FC = () => {
               gap: 12,
               padding: "12px 26px",
               borderRadius: 999,
-              background: "rgba(52,211,153,0.14)",
-              border: "2px solid rgba(52,211,153,0.48)",
+              background: "rgba(56,189,248,0.14)",
+              border: "2px solid rgba(56,189,248,0.48)",
             }}
           >
             <span
@@ -55,12 +55,12 @@ export const Cover3x4: React.FC = () => {
                 fontFamily: FONT_FAMILY,
                 fontSize: 28,
                 fontWeight: 900,
-                color: COLORS.emerald,
+                color: COLORS.cyan,
                 letterSpacing: 1,
                 whiteSpace: "nowrap",
               }}
             >
-              PANDAS 系列 · 第 05 集
+              PANDAS 系列 · 第 06 集
             </span>
           </div>
           <div
@@ -76,11 +76,11 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            EP.05
+            EP.06
           </div>
         </div>
 
-        {/* 3-Line Headline (whiteSpace: nowrap on every row, 20 chars total <= 25) */}
+        {/* 3-Line Headline (whiteSpace: nowrap on every row, 21 chars total <= 25) */}
         <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 10 }}>
           <div
             style={{
@@ -92,7 +92,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            Pandas第5集
+            Pandas第6集
           </div>
           <div
             style={{
@@ -103,8 +103,8 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            <span style={{ color: COLORS.emerald }}>实战</span>
-            <span style={{ color: COLORS.cyan }}>手把手</span>
+            <span style={{ color: COLORS.emerald }}>量化回测</span>
+            <span style={{ color: COLORS.cyan }}>实战</span>
           </div>
           <div
             style={{
@@ -116,11 +116,11 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            脏表变特征表
+            净值回撤全通
           </div>
         </div>
 
-        {/* Center Visual Comparison: Dirty Raw Table vs Production Feature Pipeline */}
+        {/* Center Visual Comparison: Look-ahead Fake Backtest vs Real Backtest */}
         <div
           style={{
             borderRadius: 30,
@@ -134,7 +134,7 @@ export const Cover3x4: React.FC = () => {
           }}
         >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
-            {/* Dirty Raw Table */}
+            {/* Fake Backtest */}
             <div
               style={{
                 borderRadius: 22,
@@ -156,7 +156,7 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                ✕ 原始脏表
+                ✕ 虚假回测
               </div>
               <div
                 style={{
@@ -167,12 +167,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                占内存 · 易泄露
+                年化 80% 实盘暴雷
               </div>
               {[
-                { k: "内存", v: "128 MB (64位)" },
-                { k: "数据", v: "重复 / 负值 / NaN" },
-                { k: "代码", v: "df1/df2 面条式" },
+                { k: "信号", v: "signal * ret" },
+                { k: "大坑", v: "未来函数偷吃" },
+                { k: "成本", v: "忽略换手费率" },
               ].map((r) => (
                 <div
                   key={r.k}
@@ -194,7 +194,7 @@ export const Cover3x4: React.FC = () => {
               ))}
             </div>
 
-            {/* Production Pipeline */}
+            {/* Real Backtest */}
             <div
               style={{
                 borderRadius: 22,
@@ -216,7 +216,7 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                ✓ 工业级特征表
+                ✓ 真实回测
               </div>
               <div
                 style={{
@@ -227,12 +227,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                省 73% 内存 · 零泄露
+                零泄露 · 扣换手费
               </div>
               {[
-                { k: "瘦身", v: "34 MB (category)" },
-                { k: "防爆", v: "validate + .loc" },
-                { k: "链式", v: ".assign() / .pipe()" },
+                { k: "信号", v: "signal.shift(1)" },
+                { k: "净值", v: "cumprod() 连乘" },
+                { k: "风控", v: "最大回撤 + 夏普" },
               ].map((r) => (
                 <div
                   key={r.k}
@@ -255,7 +255,7 @@ export const Cover3x4: React.FC = () => {
             </div>
           </div>
 
-          {/* Bottom Anti-Leakage Pill */}
+          {/* Bottom Summary Pill */}
           <div
             style={{
               padding: "18px 24px",
@@ -263,23 +263,25 @@ export const Cover3x4: React.FC = () => {
               background: "#060b14",
               border: "2px solid rgba(251,191,36,0.45)",
               fontFamily: MONO_FAMILY,
-              fontSize: 23,
+              fontSize: 22,
               fontWeight: 800,
               color: COLORS.text,
               textAlign: "center",
               whiteSpace: "nowrap",
             }}
           >
-            <span style={{ color: COLORS.crimson }}>rolling() 含当天泄露</span>{" "}
-            <span style={{ color: COLORS.amber }}>→</span>{" "}
-            <span style={{ color: COLORS.emerald }}>先 shift(1) 再 rolling()</span>
+            <span style={{ color: COLORS.cyan }}>pivot().corr()</span>{" "}
+            <span style={{ color: COLORS.amber }}>·</span>{" "}
+            <span style={{ color: COLORS.emerald }}>expanding().max()</span>{" "}
+            <span style={{ color: COLORS.amber }}>·</span>{" "}
+            <span style={{ color: COLORS.violet }}>diff().abs() 扣费</span>
           </div>
         </div>
 
         {/* Footer Tags */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 14 }}>
-            {["内存压缩", "防爆关联", "时序特征"].map((t) => (
+            {["相关性矩阵", "双维信号", "防未来函数"].map((t) => (
               <div
                 key={t}
                 style={{

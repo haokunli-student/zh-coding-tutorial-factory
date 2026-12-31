@@ -60,88 +60,88 @@ export function useNotoFont(): boolean {
 }
 
 const CRIMSON_TERMS = [
-  "目标泄露",
+  "未来函数",
   "致命大坑",
-  "面条代码",
-  "异常负值",
-  "链式赋值",
-  "全乱套",
-  "暴雷",
-  "废行",
-  "脏数据",
-  "红线",
-  "NaN",
-  "虚高",
-  "硬读",
+  "交易成本",
+  "纸上富贵",
+  "最大回撤",
+  "动态回撤",
+  "回测生死线",
+  "偷吃",
+  "算串",
+  "写混",
+  "亏钱",
+  "滑点",
+  "手续费",
+  "大坑",
 ];
 
 const EMERALD_TERMS = [
-  "drop_duplicates",
-  "pd.read_csv",
-  "many_to_one",
-  "parse_dates",
+  "pct_change",
   "sort_values",
-  "min_periods",
+  "expanding",
   "transform",
-  "category",
-  "validate",
-  "pd.merge",
-  "usecols",
+  "cumprod",
   "groupby",
   "rolling",
-  "fillna",
-  "dropna",
-  "assign",
-  "shift",
-  "pipe",
-  ".loc",
+  "category",
   "PyArrow",
-  "立省七成",
-  "工业级",
-  "上线标准",
-  "彻底防爆",
-  "报错拦停",
-  "隔绝当天",
-  "清爽可读",
+  "signal",
+  "shift",
+  "pivot",
+  "corr",
+  "rank",
+  "diff",
+  "abs",
+  "ewm",
   "向量化",
+  "彻底打通",
+  "经得起实盘检验",
+  "铁律",
 ];
 
 const AMBER_TERMS = [
-  "float32",
-  "int32",
-  "subset",
-  "128兆",
-  "34兆",
-  "五十倍",
-  "百万行",
+  "ticker",
+  "ddof",
+  "min",
+  "max",
+  "std",
+  "ret",
+  "dt",
+  "累计净值",
+  "夏普比率",
+  "相关性矩阵",
+  "强弱百分位",
+  "持仓信号",
+  "日收益率",
+  "换手率",
+  "换手成本",
   "第一步",
   "第二步",
   "第三步",
   "第四步",
-  "第五集",
+  "第一种",
+  "第二种",
   "第六集",
+  "第七集",
   "下一集",
-  "类型降精度",
-  "消费占比",
-  "滑动均额",
-  "读表瘦身",
-  "清洗防爆",
-  "构造特征",
-  "工程规范",
+  "五十倍",
+  "百万行",
 ];
 
 const CYAN_TERMS = [
   "Pandas",
-  "API",
   "实战手把手",
-  "模型特征表",
-  "特征工程",
-  "链式流水线",
-  "流水线",
+  "策略回测",
+  "行情分析",
+  "行情面板",
+  "双维信号",
+  "绩效三件套",
+  "长表转宽表",
+  "多因子策略",
   "极限优化",
   "速查卡",
-  "订单表",
-  "用户维表",
+  "全市场截面",
 ];
 
 export type HighlightKind = "none" | "crimson" | "emerald" | "amber" | "cyan";
@@ -152,35 +152,27 @@ export function classifyToken(raw: string): HighlightKind {
 
   // Longest / most specific terms checked first
   if (
-    t.includes("目标泄露") ||
+    t.includes("未来函数") ||
     t.includes("致命大坑") ||
-    t.includes("面条代码") ||
-    t.includes("异常负值") ||
-    t === "NaN"
+    t.includes("最大回撤") ||
+    t.includes("回测生死线")
   ) {
     return "crimson";
   }
   if (
-    t.includes("drop_duplicates") ||
-    t.includes("pd.read_csv") ||
-    t.includes("many_to_one") ||
-    t.includes("parse_dates") ||
+    t.includes("pct_change") ||
     t.includes("sort_values") ||
-    t.includes("min_periods") ||
+    t.includes("expanding") ||
     t.includes("transform") ||
-    t.includes("category") ||
-    t.includes("validate") ||
-    t.includes("pd.merge") ||
-    t.includes("usecols") ||
+    t.includes("cumprod") ||
     t.includes("groupby") ||
     t.includes("rolling") ||
-    t.includes("assign") ||
-    t.includes("pipe") ||
+    t.includes("category") ||
     t.includes("PyArrow")
   ) {
     return "emerald";
   }
-  if (t.includes("float32") || t.includes("int32") || t.includes("subset")) {
+  if (t.includes("夏普比率") || t.includes("累计净值") || t.includes("相关性矩阵") || t.includes("ddof")) {
     return "amber";
   }
 
