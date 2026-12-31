@@ -6,7 +6,18 @@ on:
     paths:
       - "episode.config.json"
       - "src/**"
-      - "scripts/**"
+      # Only the scripts the render job actually runs. Publish-only scripts
+      # (publish_bilibili.py, channels_ci_helper.py, tools/**) must not
+      # trigger a full re-render of the current episode.
+      - "scripts/build_sfx_bgm.py"
+      - "scripts/build_audio.py"
+      - "scripts/verify_episode.py"
+      - "scripts/render_previews.py"
+      - "scripts/master_audio.py"
+      - "scripts/open_review_issue.py"
+      - "package.json"
+      - "remotion.config.ts"
+      - "tsconfig.json"
       - ".github/workflows/render.yml"
   workflow_dispatch:
     inputs:
