@@ -851,11 +851,14 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         print("  视频号：上传封面 -> 未能写入封面文件", file=sys.stderr)
         return False
 
-    # 等预览/裁剪 UI 并依次点确认：裁剪「确定」-> 父弹窗「确认」（最多 90s，
-    # 含图片上传到 CDN 的时间；旧实现只等 10s 且按钮可见性用 offsetParent 判定）
+    # 等预览/裁剪 UI 并依次点确认：裁剪「确定」-> 父弹窗「确认」（最多 90s）。
+    # 实测 JS btn.click() 对裁剪「确定」无效（连点 60 次弹窗不关），故轮换点击方式：
+    # JS click -> Playwright locator 真实点击 -> 鼠标坐标点击 -> 聚焦回车。
     clicked = []
+    click_tries = {}
     last_btns = None
-    for _ in range(180):
+    dialog_closed = False
+    for _ in range(60):
         page.wait_for_timeout(500)
         state = fr.evaluate("""() => {
             %s
@@ -873,7 +876,12 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
             const texts = btns.map(b => (b.innerText || '').trim());
             for (const label of ['确定', '使用此素材', '确认', '完成', '保存']) {
                 const btn = btns.find(b => (b.innerText || '').trim() === label);
-                if (btn) { btn.click(); return { state: 'clicked', label, texts }; }
+                if (btn) {
+                    const r = btn.getBoundingClientRect();
+                    return { state: 'candidate', label, texts,
+                             x: r.x + r.width / 2, y: r.y + r.height / 2,
+                             w: r.width, h: r.height, cls: btn.className };
+                }
             }
             const preview = coverDlgs.some(d => {
                 const img = d.querySelector('.single-cover-uploader-wrap img, img');
@@ -882,19 +890,49 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
             return { state: 'waiting', texts, preview };
         }""" % vis_js)
         if state.get("state") == "dialog-closed":
+            dialog_closed = True
             break
-        if state.get("state") == "clicked":
-            clicked.append(state.get("label"))
-            print(f"  视频号：封面确认点击「{state.get('label')}」", file=sys.stderr)
-            page.wait_for_timeout(1000)
+        if state.get("state") == "candidate":
+            label = state.get("label")
+            tries = click_tries.get(label, 0)
+            click_tries[label] = tries + 1
+            method = tries % 4
+            print(f"  视频号：封面确认「{label}」第 {tries + 1} 次点击 method={method} "
+                  f"rect={state.get('w')}x{state.get('h')} cls={state.get('cls')}", file=sys.stderr)
+            try:
+                if method == 0:
+                    fr.evaluate("""(label) => {
+                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .weui-desktop-dialog button')]
+                            .find(b => (b.innerText || '').trim() === label && !b.disabled);
+                        if (btn) btn.click();
+                    }""", label)
+                elif method == 1:
+                    fr.get_by_role("button", name=label).last.click(timeout=3000)
+                elif method == 2 and state.get("w"):
+                    fr_el = fr.frame_element()
+                    fr_box = fr_el.bounding_box() if fr_el else None
+                    page.mouse.click((fr_box["x"] if fr_box else 0) + state["x"],
+                                     (fr_box["y"] if fr_box else 0) + state["y"])
+                else:
+                    fr.evaluate("""(label) => {
+                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .weui-desktop-dialog button')]
+                            .find(b => (b.innerText || '').trim() === label && !b.disabled);
+                        if (btn) btn.focus();
+                    }""", label)
+                    page.keyboard.press("Enter")
+            except Exception as e:
+                print(f"  视频号：封面确认点击异常 method={method}：{e}", file=sys.stderr)
+            if label not in clicked:
+                clicked.append(label)
+            page.wait_for_timeout(2000)
             continue
         btns_key = ",".join(state.get("texts") or [])
         if btns_key != last_btns:
             last_btns = btns_key
             print(f"  视频号：封面弹窗等待中 buttons=[{btns_key}] preview={state.get('preview')}",
                   file=sys.stderr)
-    else:
-        print(f"  视频号：上传封面 -> 90s 内弹窗未关闭 clicked={clicked}", file=sys.stderr)
+    if not dialog_closed:
+        print(f"  视频号：上传封面 -> 弹窗未关闭 clicked={clicked} tries={click_tries}", file=sys.stderr)
         return False
 
     # 实证：主卡片封面 URL 必须变化（最多等 20s）
