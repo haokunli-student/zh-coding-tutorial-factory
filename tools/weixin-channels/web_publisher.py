@@ -873,7 +873,16 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
             // 实测弹窗内所有 <button> rect 都是 0x0（隐藏模板），真正可点的确认控件
             // 可能是 div/span/a。故按精确文本在所有元素里找 rect>0 的最小者。
             const labels = ['确定', '使用此素材', '确认', '完成', '保存'];
-            const els = coverDlgs.flatMap(d => [...d.querySelectorAll('button, a, div, span')])
+            // 真实弹窗可能在 open shadow root 内，普通 querySelectorAll 只能看到 0x0 模板；
+            // 递归穿透 shadowRoot 全文档扫描。
+            const deepAll = (root, out) => {
+                for (const el of root.querySelectorAll('*')) {
+                    out.push(el);
+                    if (el.shadowRoot) deepAll(el.shadowRoot, out);
+                }
+                return out;
+            };
+            const els = deepAll(document, [])
                 .filter(el => labels.includes((el.innerText || '').trim())
                     && getComputedStyle(el).display !== 'none');
             const texts = els.map(el => { const r = el.getBoundingClientRect();
@@ -911,7 +920,14 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
             try:
                 if method == 0:
                     fr.evaluate("""(label) => {
-                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .edit-cover-dialog div, .edit-cover-dialog span, .weui-desktop-dialog button, .weui-desktop-dialog div')]
+                        const deepAll = (root, out) => {
+                            for (const el of root.querySelectorAll('*')) {
+                                out.push(el);
+                                if (el.shadowRoot) deepAll(el.shadowRoot, out);
+                            }
+                            return out;
+                        };
+                        const btn = deepAll(document, [])
                             .filter(b => (b.innerText || '').trim() === label)
                             .map(b => ({ b, r: b.getBoundingClientRect() }))
                             .filter(c => c.r.width > 0 && c.r.height > 0)
