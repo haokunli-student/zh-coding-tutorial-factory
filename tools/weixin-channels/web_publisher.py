@@ -851,119 +851,121 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         print("  视频号：上传封面 -> 未能写入封面文件", file=sys.stderr)
         return False
 
-    # 等预览/裁剪 UI 并依次点确认：裁剪「确定」-> 父弹窗「确认」（最多 90s）。
-    # 实测 JS btn.click() 对裁剪「确定」无效（连点 60 次弹窗不关），故轮换点击方式：
-    # JS click -> Playwright locator 真实点击 -> 鼠标坐标点击 -> 聚焦回车。
+    # 等预览并点确认：真实 UI 页脚是「取消/确认」一对 button（无「确定」），
+    # 且页脚可能被 teleport 到 .edit-cover-dialog 根节点之外、甚至不在创作 iframe 内
+    # （CI 实测该 iframe 内所有确认元素 rect 都是 0x0）。故扫描 page 全部 frame
+    # （含 shadow root）找 rect>0 的精确文本确认控件并点击。
+    scan_js = """() => {
+        const labels = ['确定', '使用此素材', '确认', '完成', '保存'];
+        const deepAll = (root, out) => {
+            for (const el of root.querySelectorAll('*')) {
+                out.push(el);
+                if (el.shadowRoot) deepAll(el.shadowRoot, out);
+            }
+            return out;
+        };
+        const els = deepAll(document, [])
+            .filter(el => labels.includes((el.innerText || '').trim())
+                && getComputedStyle(el).display !== 'none');
+        const texts = els.map(el => { const r = el.getBoundingClientRect();
+            return (el.innerText || '').trim() + '<' + el.tagName.toLowerCase()
+                + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + '>'; });
+        const cands = [];
+        for (const label of labels) {
+            const found = els.filter(el => (el.innerText || '').trim() === label)
+                .map(el => ({ el, r: el.getBoundingClientRect() }))
+                .filter(c => c.r.width > 0 && c.r.height > 0
+                    && !c.el.disabled
+                    && !c.el.classList.contains('weui-desktop-btn_disabled'))
+                .sort((a, b) => a.r.width * a.r.height - b.r.width * b.r.height);
+            if (found.length) {
+                const { el, r } = found[0];
+                cands.push({ label, x: r.x + r.width / 2, y: r.y + r.height / 2,
+                             w: r.width, h: r.height,
+                             cls: el.tagName.toLowerCase() + '.' + el.className });
+            }
+        }
+        const dlg = document.querySelector('.edit-cover-dialog');
+        return { texts, cands, hasDialog: !!dlg,
+                 dialogText: dlg ? (dlg.innerText || '').slice(0, 40) : '' };
+    }"""
+    click_js = """(label) => {
+        const deepAll = (root, out) => {
+            for (const el of root.querySelectorAll('*')) {
+                out.push(el);
+                if (el.shadowRoot) deepAll(el.shadowRoot, out);
+            }
+            return out;
+        };
+        const btn = deepAll(document, [])
+            .filter(b => (b.innerText || '').trim() === label)
+            .map(b => ({ b, r: b.getBoundingClientRect() }))
+            .filter(c => c.r.width > 0 && c.r.height > 0
+                && !c.b.disabled
+                && !c.b.classList.contains('weui-desktop-btn_disabled'))
+            .sort((a, b2) => a.r.width * a.r.height - b2.r.width * b2.r.height)[0]?.b;
+        if (!btn) return false;
+        btn.scrollIntoView({ block: 'center' });
+        btn.click();
+        return true;
+    }"""
     clicked = []
     click_tries = {}
-    last_btns = None
+    last_diag = None
     dialog_closed = False
+    idle_after_click = 0
     for _ in range(60):
         page.wait_for_timeout(500)
-        state = fr.evaluate("""() => {
-            %s
-            const dlgs = [...document.querySelectorAll('.edit-cover-dialog, .weui-desktop-dialog, [role="dialog"]')]
-                .filter(vis);
-            const coverDlgs = dlgs.filter(d =>
-                d.classList.contains('edit-cover-dialog') ||
-                (d.innerText || '').includes('裁剪封面') ||
-                (d.innerText || '').includes('编辑个人主页卡片') ||
-                (d.innerText || '').includes('上传封面'));
-            if (coverDlgs.length === 0) return { state: 'dialog-closed' };
-            // 实测弹窗内所有 <button> rect 都是 0x0（隐藏模板），真正可点的确认控件
-            // 可能是 div/span/a。故按精确文本在所有元素里找 rect>0 的最小者。
-            const labels = ['确定', '使用此素材', '确认', '完成', '保存'];
-            // 真实弹窗可能在 open shadow root 内，普通 querySelectorAll 只能看到 0x0 模板；
-            // 递归穿透 shadowRoot 全文档扫描。
-            const deepAll = (root, out) => {
-                for (const el of root.querySelectorAll('*')) {
-                    out.push(el);
-                    if (el.shadowRoot) deepAll(el.shadowRoot, out);
-                }
-                return out;
-            };
-            const els = deepAll(document, [])
-                .filter(el => labels.includes((el.innerText || '').trim())
-                    && getComputedStyle(el).display !== 'none');
-            const texts = els.map(el => { const r = el.getBoundingClientRect();
-                return (el.innerText || '').trim() + '<' + el.tagName.toLowerCase()
-                    + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + '>'; });
-            for (const label of labels) {
-                const cands = els.filter(el => (el.innerText || '').trim() === label)
-                    .map(el => ({ el, r: el.getBoundingClientRect() }))
-                    .filter(c => c.r.width > 0 && c.r.height > 0)
-                    .sort((a, b) => a.r.width * a.r.height - b.r.width * b.r.height);
-                if (cands.length) {
-                    const { el, r } = cands[0];
-                    return { state: 'candidate', label, texts,
-                             x: r.x + r.width / 2, y: r.y + r.height / 2,
-                             w: r.width, h: r.height,
-                             cls: el.tagName.toLowerCase() + '.' + el.className };
-                }
-            }
-            const preview = coverDlgs.some(d => {
-                const img = d.querySelector('.single-cover-uploader-wrap img, img');
-                return img && img.naturalWidth > 0;
-            });
-            return { state: 'waiting', texts, preview };
-        }""" % vis_js)
-        if state.get("state") == "dialog-closed":
-            dialog_closed = True
-            break
-        if state.get("state") == "candidate":
-            label = state.get("label")
-            tries = click_tries.get(label, 0)
-            click_tries[label] = tries + 1
-            method = tries % 4
-            print(f"  视频号：封面确认「{label}」第 {tries + 1} 次点击 method={method} "
-                  f"rect={state.get('w')}x{state.get('h')} cls={state.get('cls')}", file=sys.stderr)
+        best = None  # (priority, frame, cand)
+        diag_parts = []
+        any_dialog = False
+        for f in page.frames:
             try:
-                if method == 0:
-                    fr.evaluate("""(label) => {
-                        const deepAll = (root, out) => {
-                            for (const el of root.querySelectorAll('*')) {
-                                out.push(el);
-                                if (el.shadowRoot) deepAll(el.shadowRoot, out);
-                            }
-                            return out;
-                        };
-                        const btn = deepAll(document, [])
-                            .filter(b => (b.innerText || '').trim() === label)
-                            .map(b => ({ b, r: b.getBoundingClientRect() }))
-                            .filter(c => c.r.width > 0 && c.r.height > 0)
-                            .sort((a, b2) => a.r.width * a.r.height - b2.r.width * b2.r.height)[0]?.b;
-                        if (btn) btn.click();
-                    }""", label)
-                elif method == 1:
-                    fr.get_by_role("button", name=label).last.click(timeout=3000)
-                elif method == 2 and state.get("w"):
-                    fr_el = fr.frame_element()
-                    fr_box = fr_el.bounding_box() if fr_el else None
-                    page.mouse.click((fr_box["x"] if fr_box else 0) + state["x"],
-                                     (fr_box["y"] if fr_box else 0) + state["y"])
-                else:
-                    fr.evaluate("""(label) => {
-                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .edit-cover-dialog div, .edit-cover-dialog span, .weui-desktop-dialog button, .weui-desktop-dialog div')]
-                            .filter(b => (b.innerText || '').trim() === label)
-                            .map(b => ({ b, r: b.getBoundingClientRect() }))
-                            .filter(c => c.r.width > 0 && c.r.height > 0)
-                            .sort((a, b2) => a.r.width * a.r.height - b2.r.width * b2.r.height)[0]?.b;
-                        if (btn) btn.focus();
-                    }""", label)
-                    page.keyboard.press("Enter")
-            except Exception as e:
-                print(f"  视频号：封面确认点击异常 method={method}：{e}", file=sys.stderr)
-            if label not in clicked:
-                clicked.append(label)
-            page.wait_for_timeout(2000)
+                res = f.evaluate(scan_js)
+            except Exception:
+                continue
+            if res.get("hasDialog"):
+                any_dialog = True
+            if res.get("texts"):
+                diag_parts.append(f"{f.url.split('/')[-1][:24]}:{','.join(res['texts'])}")
+            for cand in res.get("cands") or []:
+                prio = ['确定', '使用此素材', '确认', '完成', '保存'].index(cand["label"])
+                if best is None or prio < best[0]:
+                    best = (prio, f, cand)
+        if best is None:
+            diag = " | ".join(diag_parts)
+            if diag != last_diag:
+                last_diag = diag
+                print(f"  视频号：封面确认扫描（全 frame）{diag}", file=sys.stderr)
+            if clicked:
+                idle_after_click += 1
+                if idle_after_click >= 4:
+                    dialog_closed = True
+                    break
             continue
-        btns_key = ",".join(state.get("texts") or [])
-        if btns_key != last_btns:
-            last_btns = btns_key
-            print(f"  视频号：封面弹窗等待中 buttons=[{btns_key}] preview={state.get('preview')}",
-                  file=sys.stderr)
+        idle_after_click = 0
+        _, f, cand = best
+        label = cand["label"]
+        tries = click_tries.get(label, 0)
+        click_tries[label] = tries + 1
+        method = tries % 2
+        print(f"  视频号：封面确认「{label}」第 {tries + 1} 次点击 method={method} "
+              f"frame={f.url[:60]} rect={cand['w']}x{cand['h']} cls={cand['cls']}", file=sys.stderr)
+        try:
+            if method == 0:
+                f.evaluate(click_js, label)
+            else:
+                fr_el = f.frame_element() if f != page.main_frame else None
+                fr_box = fr_el.bounding_box() if fr_el else None
+                page.mouse.click((fr_box["x"] if fr_box else 0) + cand["x"],
+                                 (fr_box["y"] if fr_box else 0) + cand["y"])
+        except Exception as e:
+            print(f"  视频号：封面确认点击异常 method={method}：{e}", file=sys.stderr)
+        if label not in clicked:
+            clicked.append(label)
+        page.wait_for_timeout(2000)
     if not dialog_closed:
-        print(f"  视频号：上传封面 -> 弹窗未关闭 clicked={clicked} tries={click_tries}", file=sys.stderr)
+        print(f"  视频号：上传封面 -> 确认未完成 clicked={clicked} tries={click_tries}", file=sys.stderr)
         return False
 
     # 实证：主卡片封面 URL 必须变化（最多等 20s）
