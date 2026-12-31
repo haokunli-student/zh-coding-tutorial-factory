@@ -6,6 +6,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -136,7 +137,12 @@ def cmd_comment(args: argparse.Namespace) -> None:
     repo = require_env("GITHUB_REPOSITORY")
     issue_num = require_env("ISSUE_NUM")
 
-    if args.body:
+    if args.missing_profile:
+        comment_body = (
+            f"⚠️ 本机 Self-Hosted Runner 未检测到微信视频号登录态（`{args.missing_profile}`）。"
+            "请先在本机运行 `channels_login.ps1` 扫码登录后再评论 `/publish-channels` 重试。"
+        )
+    elif args.body:
         comment_body = args.body
     else:
         log_tail = ""
@@ -166,6 +172,66 @@ def cmd_comment(args: argparse.Namespace) -> None:
     print(f"Posted comment to issue #{issue_num}.")
 
 
+def cmd_run_publish(args: argparse.Namespace) -> None:
+    meta_path = pathlib.Path(args.meta)
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    cmd = [
+        sys.executable,
+        "tools/weixin-channels/web_publisher.py",
+        "publish",
+        "--platform",
+        "weixin-channels",
+        "--media",
+        str(meta["video"]),
+        "--cover",
+        str(meta["cover"]),
+        "--title",
+        str(meta.get("title", "")),
+        "--desc",
+        str(meta.get("desc", "")),
+        "--tags",
+        str(meta.get("tags", "")),
+        "--original",
+        "--no-location",
+        "--profile-base",
+        str(args.profile_base),
+        "--exec",
+    ]
+    collection = str(meta.get("collection", "")).strip()
+    if collection:
+        cmd.extend(["--collection", collection])
+    activity = str(meta.get("activity", "")).strip()
+    if activity:
+        cmd.extend(["--activity", activity])
+
+    log_path = pathlib.Path(args.log_file)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+
+    print(f"Running web_publisher.py for {meta.get('episode_id', '')}...", flush=True)
+    with log_path.open("w", encoding="utf-8") as log_fh:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+        )
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            log_fh.write(line)
+            log_fh.flush()
+        rc = proc.wait()
+    if rc != 0:
+        raise SystemExit(rc)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="WeChat Channels CI helper")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -175,11 +241,18 @@ def main() -> None:
     p_prep.add_argument("--meta-out", required=True)
     p_prep.set_defaults(func=cmd_prepare)
 
+    p_pub = sub.add_parser("run-publish", help="Run web_publisher.py from UTF-8 meta.json")
+    p_pub.add_argument("--meta", required=True)
+    p_pub.add_argument("--profile-base", required=True)
+    p_pub.add_argument("--log-file", required=True)
+    p_pub.set_defaults(func=cmd_run_publish)
+
     p_cmt = sub.add_parser("comment", help="Post result comment to the GitHub issue")
     p_cmt.add_argument("--outcome", default="failure")
     p_cmt.add_argument("--episode-id", default="")
     p_cmt.add_argument("--log-file", default="")
     p_cmt.add_argument("--body", default="")
+    p_cmt.add_argument("--missing-profile", default="")
     p_cmt.set_defaults(func=cmd_comment)
 
     args = parser.parse_args()

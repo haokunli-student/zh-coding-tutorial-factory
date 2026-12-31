@@ -49,8 +49,7 @@ jobs:
           $py = "${{ steps.py.outputs.exe }}"
           $profileDir = Join-Path $env:USERPROFILE ".easel-browser-profiles\ChannelsProfile"
           if (-not (Test-Path $profileDir)) {
-            $msg = "⚠️ 本机 Self-Hosted Runner 未检测到微信视频号登录态（``$profileDir``）。请先在本机运行 ``channels_login.ps1`` 扫码登录后再评论 ``/publish-channels`` 重试。"
-            & $py scripts/channels_ci_helper.py comment --body $msg
+            & $py scripts/channels_ci_helper.py comment --missing-profile $profileDir
             exit 1
           }
           Write-Host "Found local ChannelsProfile: $profileDir"
@@ -77,33 +76,11 @@ jobs:
         run: |
           $py = "${{ steps.py.outputs.exe }}"
           $metaPath = "${{ steps.ep.outputs.meta_path }}"
-          $meta = Get-Content -Path $metaPath -Raw -Encoding utf8 | ConvertFrom-Json
           $profileBase = Join-Path $env:USERPROFILE ".easel-browser-profiles"
           $logPath = Join-Path $env:RUNNER_TEMP "channels_upload.log"
-          $cmdArgs = @(
-            "tools/weixin-channels/web_publisher.py", "publish",
-            "--platform", "weixin-channels",
-            "--media", $meta.video,
-            "--cover", $meta.cover,
-            "--title", $meta.title,
-            "--desc", $meta.desc,
-            "--tags", $meta.tags,
-            "--original",
-            "--no-location",
-            "--profile-base", $profileBase,
-            "--exec"
-          )
-          if ($meta.collection) {
-            $cmdArgs += @("--collection", $meta.collection)
-          }
-          if ($meta.activity) {
-            $cmdArgs += @("--activity", $meta.activity)
-          }
-          Write-Host "Running web_publisher.py for $($meta.episode_id)..."
-          & $py @cmdArgs 2>&1 | Tee-Object -FilePath $logPath
-          $rc = $LASTEXITCODE
           "log_path=$logPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          exit $rc
+          & $py scripts/channels_ci_helper.py run-publish --meta $metaPath --profile-base $profileBase --log-file $logPath
+          exit $LASTEXITCODE
 
       - name: Comment result on Issue
         if: always() && steps.upload.outcome != 'skipped'
