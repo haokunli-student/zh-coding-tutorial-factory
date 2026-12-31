@@ -12,7 +12,7 @@ const CUE_PIVOT_TABLE = cueFrame(WORDS, "pivot_table", 460);
 const CUE_AGGFUNC = cueFrame(WORDS, "aggfunc", 540);
 const CUE_MELT = cueFrame(WORDS, "宽表转长表", 700);
 const CUE_MULTI = cueFrame(WORDS, "多层索引", 980);
-const CUE_SET_IDX = cueFrame(WORDS, "set_index", 1050);
+const CUE_SET_IDX = cueFrame(WORDS, "建多层索引", 1050);
 
 const CODE_LINES = [
   "# 1. 长表 → 宽表（重复键换 pivot_table + aggfunc）",
