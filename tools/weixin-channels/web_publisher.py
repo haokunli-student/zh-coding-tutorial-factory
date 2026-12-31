@@ -705,8 +705,9 @@ def _upload_weixin_channels_cover(page, fr, cover_path: str) -> bool:
             fr.evaluate("""() => {
                 const vis = el => { const r = el.getBoundingClientRect();
                     const s = getComputedStyle(el);
-                    return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; };
-                const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
+                    return s.display !== 'none' && s.visibility !== 'hidden'
+                        && ((r.width > 0 && r.height > 0) || el.offsetParent !== null); };
+                const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis) || document.querySelector('.edit-cover-dialog');
                 if (!dlg) return;
                 const closer = dlg.querySelector('.weui-desktop-dialog__close-btn, button[aria-label="关闭"]')
                     || [...dlg.querySelectorAll('button')].find(b => vis(b) && (b.innerText || '').trim() === '取消');
@@ -722,7 +723,8 @@ def _upload_weixin_channels_cover(page, fr, cover_path: str) -> bool:
 def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
     vis_js = """const vis = el => { const r = el.getBoundingClientRect();
         const s = getComputedStyle(el);
-        return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; };"""
+        return s.display !== 'none' && s.visibility !== 'hidden'
+            && ((r.width > 0 && r.height > 0) || el.offsetParent !== null); };"""
     # 记录上传前主卡片封面 URL，事后以 URL 变化为生效实证
     before_src = fr.evaluate("""() => {
         const img = document.querySelector('.vertical-cover-wrap img.vertical-img-size, .vertical-cover-wrap img');
@@ -744,7 +746,7 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
     opened = fr.evaluate("""() => {
         const w = document.querySelector('.vertical-cover-wrap');
         if (!w) return false;
-        const target = w.querySelector('.edit-btn') || w.querySelector('.vertical-img-wrap') || w;
+        const target = w.querySelector('.vertical-img-wrap') || w.querySelector('.edit-btn') || w;
         target.scrollIntoView({block: 'center'});
         target.click();
         return true;
@@ -753,22 +755,30 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         print("  视频号：上传封面 -> 未找到 .vertical-cover-wrap", file=sys.stderr)
         return False
     dlg_ready = False
+    dlg_diag = ""
     for _ in range(20):
         page.wait_for_timeout(500)
-        if fr.evaluate("""() => {
-            %s
-            const d = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
-            return !!d;
-        }""" % vis_js):
+        dlg_diag = fr.evaluate("""() => {
+            const ds = [...document.querySelectorAll('.edit-cover-dialog')];
+            return ds.map(d => {
+                const r = d.getBoundingClientRect(); const s = getComputedStyle(d);
+                return 'rect=' + Math.round(r.width) + 'x' + Math.round(r.height)
+                    + ' display=' + s.display + ' visibility=' + s.visibility
+                    + ' offsetParent=' + (d.offsetParent !== null)
+                    + ' text=' + (d.innerText || '').slice(0, 40).replace(/\\s+/g, ' ');
+            }).join(' | ') || 'none-in-dom';
+        }""")
+        if dlg_diag != "none-in-dom" and "display=none" not in dlg_diag:
             dlg_ready = True
             break
+    print(f"  视频号：封面弹窗状态 {dlg_diag}", file=sys.stderr)
     if not dlg_ready:
-        print("  视频号：上传封面 -> 弹窗未出现 (.edit-cover-dialog not visible)", file=sys.stderr)
+        print("  视频号：上传封面 -> 弹窗未出现 (.edit-cover-dialog not in DOM)", file=sys.stderr)
         return False
     # 诊断：弹窗内 input 与按钮清单（失败时日志即证据）
     diag = fr.evaluate("""() => {
         %s
-        const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
+        const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis) || document.querySelector('.edit-cover-dialog');
         if (!dlg) return 'no-visible-dialog';
         const inputs = [...dlg.querySelectorAll('input[type="file"]')]
             .map(i => i.getAttribute('accept') || '(no-accept)');
@@ -781,8 +791,8 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
     uploaded = False
     if attempt == 1:
         # 只塞「可见的封面弹窗」内的 file input，绝不跨 frame 用通用选择器
-        for sel in ('.edit-cover-dialog:visible input[type="file"]',
-                    '.edit-cover-dialog:visible .single-cover-uploader-wrap input[type="file"]'):
+        for sel in ('.edit-cover-dialog input[type="file"]',
+                    '.edit-cover-dialog .single-cover-uploader-wrap input[type="file"]'):
             loc = fr.locator(sel)
             if loc.count() > 0:
                 loc.first.set_input_files(str(p))
@@ -794,7 +804,7 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
         try:
             box = fr.evaluate("""() => {
                 %s
-                const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
+                const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis) || document.querySelector('.edit-cover-dialog');
                 if (!dlg) return null;
                 const el = dlg.querySelector('.single-cover-uploader-wrap, .upload-icon, .cover-upload')
                     || [...dlg.querySelectorAll('div, span')].find(x => vis(x) && (x.innerText || '').trim() === '上传封面');
