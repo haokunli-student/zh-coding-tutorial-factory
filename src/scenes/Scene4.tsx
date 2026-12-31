@@ -7,152 +7,142 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_DETAIL1 = cueFrame(WORDS, "第一个", 90);
-const CUE_DDOF = cueFrame(WORDS, "样本标准差", 340);
-const CUE_LEAK = cueFrame(WORDS, "第二个", 540);
-const CUE_SAFE = cueFrame(WORDS, "安全铁律", 840);
+const CUE_TRAP = cueFrame(WORDS, "致命大坑", 90);
+const CUE_LEAK = cueFrame(WORDS, "目标泄露", 320);
+const CUE_SAFE = cueFrame(WORDS, "记住红线", 490);
+const CUE_CHAIN = cueFrame(WORDS, "面条代码", 680);
 
 const CODE_LINES = [
-  "# 1. 统计默认行为：自动忽略 NaN，且 std 默认 ddof=1！",
-  "s = pd.Series([10, 20, 30, np.nan])",
-  "s.mean()               # 20.0 (自动跳过 NaN)",
-  "s.std()                # 10.0 (Pandas 默认 ddof=1 无偏样本)",
-  "np.nanstd(s)           # 8.16 (NumPy  默认 ddof=0 总体标准差)",
+  "# ❌ 隐蔽大坑：rolling 包含当天值 → 目标泄露！",
+  'df["bad_ma"]  = df["amount"].rolling(3).mean()',
+  "# ✅ 红线写法：必须先 shift(1) 再 rolling！",
+  'df["good_ma"] = df["amount"].shift(1).rolling(3).mean()',
   "",
-  "# 2. 时序致命坑：预测建模严禁 bfill() 偷看未来！",
-  'df["feat"] = df["price"].bfill()         # ❌ 未来函数数据泄露！',
-  'df["feat"] = df["price"].ffill(limit=3)  # ✅ 只用历史，安全铁律',
+  "# ✅ 工业级重构：Method Chaining 告别 df1/df2/df3",
+  "feat = (",
+  "    orders",
+  '    .drop_duplicates(subset=["order_id"])',
+  '    .dropna(subset=["uid", "dt"])',
+  "    .pipe(add_group_features)",
+  '    .assign(is_big=lambda d: (d["amount"] > 200).astype("int8"))',
+  ")",
 ];
 
 export const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const isLeak = frame >= CUE_LEAK;
-  const isSafe = frame >= CUE_SAFE;
+  const isSafe = frame >= CUE_SAFE && frame < CUE_CHAIN;
+  const isChain = frame >= CUE_CHAIN;
 
-  let visibleLines = 5;
-  if (frame >= CUE_LEAK) visibleLines = 9;
+  let visibleLines = 2;
+  if (frame >= CUE_SAFE) visibleLines = 4;
+  if (frame >= CUE_CHAIN) visibleLines = 13;
 
   let activeLines: number[] = [];
-  if (frame >= CUE_SAFE) activeLines = [9];
-  else if (frame >= CUE_LEAK) activeLines = [7, 8];
-  else if (frame >= CUE_DDOF) activeLines = [4, 5];
-  else if (frame >= CUE_DETAIL1) activeLines = [1, 2, 3];
+  if (frame >= CUE_CHAIN) activeLines = [7, 8, 9, 10, 11, 12, 13];
+  else if (frame >= CUE_SAFE) activeLines = [3, 4];
+  else if (frame >= CUE_LEAK) activeLines = [1, 2];
+  else if (frame >= CUE_TRAP) activeLines = [1, 2];
 
-  const accent = isSafe ? COLORS.emerald : isLeak ? COLORS.crimson : COLORS.amber;
+  const accent = isChain ? COLORS.cyan : isSafe ? COLORS.emerald : COLORS.crimson;
 
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / DDOF & LEAKAGE"
+      badge="04 / ANTI-LEAKAGE & CHAIN"
       title={
         <>
-          隐藏细节：<span style={{ color: COLORS.amber }}>ddof=1 差异</span> 与{" "}
-          <span style={{ color: COLORS.crimson }}>bfill 未来泄露坑</span>
+          实战红线：<span style={{ color: COLORS.crimson }}>严防当天泄露</span> +{" "}
+          <span style={{ color: COLORS.cyan }}>链式 Pipeline 重构</span>
         </>
       }
-      subtitle="Pandas 默认跳过 NaN 且 ddof=1 · 时序预测严禁 bfill 偷看明天数据"
+      subtitle="历史特征必须先 shift(1) 再 rolling · 用 .assign() / .pipe() 告别面条代码"
     >
-      {/* Left Visual: Two Pitfall Cards */}
-      <div style={{ flex: 0.98, display: "flex", flexDirection: "column", gap: 20, justifyContent: "center" }}>
-        {/* Card 1: Pandas vs NumPy std ddof */}
+      {/* Left Visual: Anti-Leakage + Method Chaining Cards */}
+      <div style={{ flex: 0.96, display: "flex", flexDirection: "column", gap: 18, justifyContent: "center" }}>
+        {/* Red Card: Leakage */}
         <div
           style={{
             borderRadius: 20,
-            padding: "22px 24px",
-            background: !isLeak ? "rgba(251,191,36,0.13)" : COLORS.card,
-            border: `2px solid ${!isLeak ? COLORS.amber : "rgba(251,191,36,0.35)"}`,
-            opacity: isLeak ? 0.55 : 1,
+            padding: "20px 22px",
+            background: !isSafe && !isChain ? "rgba(244,63,94,0.14)" : "rgba(244,63,94,0.06)",
+            border: `2px solid ${!isSafe && !isChain ? COLORS.crimson : "rgba(244,63,94,0.32)"}`,
+            opacity: isSafe || isChain ? 0.55 : 1,
             display: "flex",
             flexDirection: "column",
-            gap: 12,
+            gap: 10,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.amber }}>
-              ⚠️ 细节 1：忽略 NaN + ddof=1 vs ddof=0
-            </span>
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.crimson }}>
+            ❌ 错误：rolling(3).mean() 包含当天值
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            <div style={{ padding: "12px 14px", borderRadius: 12, background: "#060b14", border: `1.5px solid ${COLORS.emerald}` }}>
-              <div style={{ fontFamily: MONO_FAMILY, fontSize: 16, fontWeight: 900, color: COLORS.emerald }}>
-                Pandas .std()
-              </div>
-              <div style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.text, marginTop: 4 }}>
-                ddof=1 → 10.0
-              </div>
-              <div style={{ fontFamily: FONT_FAMILY, fontSize: 15, color: COLORS.muted, marginTop: 2 }}>
-                无偏样本标准差 (N-1)
-              </div>
-            </div>
-            <div style={{ padding: "12px 14px", borderRadius: 12, background: "#060b14", border: `1.5px solid ${COLORS.cyan}` }}>
-              <div style={{ fontFamily: MONO_FAMILY, fontSize: 16, fontWeight: 900, color: COLORS.cyan }}>
-                NumPy np.nanstd()
-              </div>
-              <div style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.text, marginTop: 4 }}>
-                ddof=0 → 8.16
-              </div>
-              <div style={{ fontFamily: FONT_FAMILY, fontSize: 15, color: COLORS.muted, marginTop: 2 }}>
-                总体标准差 (N)
-              </div>
-            </div>
+          <div style={{ fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.text, padding: "10px 14px", borderRadius: 10, background: "#060b14", border: "1px solid rgba(244,63,94,0.45)" }}>
+            [t-2, t-1, <span style={{ color: COLORS.crimson }}>t(当天!)</span>] → 离线虚高、实盘暴雷！
           </div>
         </div>
 
-        {/* Card 2: bfill Leakage vs ffill safe */}
+        {/* Green Card: Safe shift + rolling */}
         <div
           style={{
             borderRadius: 20,
-            padding: "22px 24px",
-            background: isSafe
-              ? "rgba(52,211,153,0.13)"
-              : isLeak
-              ? "rgba(244,63,94,0.14)"
-              : COLORS.card,
-            border: `2px solid ${
-              isSafe ? COLORS.emerald : isLeak ? COLORS.crimson : COLORS.cardBorder
-            }`,
-            opacity: isLeak ? 1 : 0.45,
+            padding: "20px 22px",
+            background: isSafe ? "rgba(52,211,153,0.15)" : COLORS.card,
+            border: `2px solid ${isSafe ? COLORS.emerald : isChain ? "rgba(52,211,153,0.45)" : COLORS.cardBorder}`,
+            opacity: isSafe || isChain ? 1 : 0.45,
             display: "flex",
             flexDirection: "column",
-            gap: 12,
+            gap: 10,
           }}
         >
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: isSafe ? COLORS.emerald : COLORS.crimson }}>
-            {isSafe ? "✅ 铁律：时序建模只用 ffill(limit=...)" : "❌ 细节 2：预测场景乱用 bfill() = 未来函数泄露"}
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.emerald }}>
+            ✅ 红线：shift(1).rolling(3).mean() 仅用历史
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ flex: 1, padding: "10px 12px", borderRadius: 10, background: "#060b14", border: "1px solid rgba(52,211,153,0.45)", fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.emerald, textAlign: "center" }}>
-              t-1 (昨日) → ffill
-            </div>
-            <div style={{ flex: 1, padding: "10px 12px", borderRadius: 10, background: "rgba(251,191,36,0.18)", border: `1.5px solid ${COLORS.amber}`, fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 900, color: COLORS.amber, textAlign: "center" }}>
-              t (今日 NaN)
-            </div>
-            <div style={{ flex: 1, padding: "10px 12px", borderRadius: 10, background: "rgba(244,63,94,0.18)", border: `1.5px solid ${COLORS.crimson}`, fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.crimson, textAlign: "center" }}>
-              bfill ← t+1 (泄露!)
-            </div>
+          <div style={{ fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.text, padding: "10px 14px", borderRadius: 10, background: "#060b14", border: "1px solid rgba(52,211,153,0.45)" }}>
+            [t-3, t-2, <span style={{ color: COLORS.emerald }}>t-1</span>] → 预测 t，严格零泄露！
+          </div>
+        </div>
+
+        {/* Cyan Card: Method Chaining */}
+        <div
+          style={{
+            borderRadius: 20,
+            padding: "20px 22px",
+            background: isChain ? "rgba(56,189,248,0.15)" : COLORS.card,
+            border: `2px solid ${isChain ? COLORS.cyan : COLORS.cardBorder}`,
+            opacity: isChain ? 1 : 0.42,
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.cyan }}>
+            🚀 工业规范：Method Chaining 链式流水线
+          </div>
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 17, color: COLORS.text }}>
+            用 <span style={{ fontFamily: MONO_FAMILY, color: COLORS.amber }}>.assign()</span> 造新列 +{" "}
+            <span style={{ fontFamily: MONO_FAMILY, color: COLORS.emerald }}>.pipe()</span> 挂自定义函数，拒绝 df1/df2/df3
           </div>
         </div>
       </div>
 
       {/* Right CodeWindow */}
-      <div style={{ flex: 1.02, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+      <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_ddof_and_leakage.py"
-          badge={isSafe ? "ffill(limit) Safe" : isLeak ? "Data Leakage!" : "ddof=1 Default"}
+          title="04_pipeline_refactor.py"
+          badge={isChain ? ".assign() + .pipe()" : isSafe ? "shift(1) First" : "Target Leakage!"}
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
           activeLines={activeLines}
           accentColor={accent}
-          fontSize={19}
-          lineHeight={1.58}
+          fontSize={18}
+          lineHeight={1.5}
           output={
-            isSafe
-              ? ["OK! 严格使用历史信息，零未来函数泄露"]
-              : isLeak
-              ? ["⚠️ bfill 把 t+1 价格填入 t，回测虚高、实盘暴雷！"]
-              : ["pd.std(ddof=1)=10.0  !=  np.nanstd(ddof=0)=8.16"]
+            isChain
+              ? ["feat ready: 998,420 rows × 9 cols | 0 warnings | 0 leakage"]
+              : isSafe
+              ? ["shift(1) 先行错位，彻底阻断未来信息渗透"]
+              : ["⚠️ bad_ma 直接吞入当天 amount，回测指标失真！"]
           }
         />
       </div>

@@ -60,89 +60,88 @@ export function useNotoFont(): boolean {
 }
 
 const CRIMSON_TERMS = [
-  "未来函数",
-  "数据泄露",
-  "致命坑",
-  "隐藏细节",
-  "对不上",
-  "缺失值",
-  "bfill",
+  "目标泄露",
+  "致命大坑",
+  "面条代码",
+  "异常负值",
+  "链式赋值",
+  "全乱套",
+  "暴雷",
+  "废行",
+  "脏数据",
+  "红线",
   "NaN",
-  "NaT",
-  "翻车",
-  "空洞",
-  "断点",
-  "泄露",
+  "虚高",
+  "硬读",
 ];
 
 const EMERALD_TERMS = [
-  "pd.to_datetime",
-  "to_datetime",
+  "drop_duplicates",
+  "pd.read_csv",
+  "many_to_one",
+  "parse_dates",
+  "sort_values",
   "min_periods",
-  "pct_change",
-  "interpolate",
-  "expanding",
-  "resample",
+  "transform",
+  "category",
+  "validate",
+  "pd.merge",
+  "usecols",
+  "groupby",
   "rolling",
-  "dropna",
   "fillna",
-  "notna",
-  "ffill",
+  "dropna",
+  "assign",
   "shift",
-  "diff",
-  "isna",
-  "ewm",
-  "安全铁律",
-  "全部打通",
-  "精准定位",
-  "平滑补全",
-  "自动忽略",
-  "无偏样本标准差",
+  "pipe",
+  ".loc",
+  "PyArrow",
+  "立省七成",
+  "工业级",
+  "上线标准",
+  "彻底防爆",
+  "报错拦停",
+  "隔绝当天",
+  "清爽可读",
+  "向量化",
 ];
 
 const AMBER_TERMS = [
-  "DatetimeIndex",
+  "float32",
+  "int32",
   "subset",
-  "window",
-  "limit",
-  "ddof",
-  "axis",
-  "how",
-  "std",
-  "mean",
-  "sum",
-  "滑动窗口",
-  "扩展窗口",
-  "指数加权",
-  "指数衰减",
-  "标准差",
-  "涨跌幅",
-  "重采样",
+  "128兆",
+  "34兆",
+  "五十倍",
+  "百万行",
   "第一步",
   "第二步",
   "第三步",
   "第四步",
-  "第一类",
-  "第二类",
-  "第三类",
-  "第四集",
-  "四大核心",
+  "第五集",
+  "第六集",
+  "下一集",
+  "类型降精度",
+  "消费占比",
+  "滑动均额",
+  "读表瘦身",
+  "清洗防爆",
+  "构造特征",
+  "工程规范",
 ];
 
 const CYAN_TERMS = [
   "Pandas",
-  "NumPy",
-  "DataFrame",
-  "Series",
-  "时间序列",
-  "时间索引",
-  "序列移位",
-  "数据清洗",
-  "窗口计算",
+  "API",
+  "实战手把手",
+  "模型特征表",
   "特征工程",
-  "性能优化",
+  "链式流水线",
+  "流水线",
+  "极限优化",
   "速查卡",
-  "插值",
+  "订单表",
+  "用户维表",
 ];
 
 export type HighlightKind = "none" | "crimson" | "emerald" | "amber" | "cyan";
@@ -153,29 +152,35 @@ export function classifyToken(raw: string): HighlightKind {
 
   // Longest / most specific terms checked first
   if (
-    t.includes("未来函数") ||
-    t.includes("数据泄露") ||
-    t.includes("bfill") ||
-    t === "NaN" ||
-    t === "NaT"
+    t.includes("目标泄露") ||
+    t.includes("致命大坑") ||
+    t.includes("面条代码") ||
+    t.includes("异常负值") ||
+    t === "NaN"
   ) {
     return "crimson";
   }
   if (
-    t.includes("to_datetime") ||
+    t.includes("drop_duplicates") ||
+    t.includes("pd.read_csv") ||
+    t.includes("many_to_one") ||
+    t.includes("parse_dates") ||
+    t.includes("sort_values") ||
     t.includes("min_periods") ||
-    t.includes("pct_change") ||
-    t.includes("interpolate") ||
-    t.includes("expanding") ||
-    t.includes("resample") ||
+    t.includes("transform") ||
+    t.includes("category") ||
+    t.includes("validate") ||
+    t.includes("pd.merge") ||
+    t.includes("usecols") ||
+    t.includes("groupby") ||
     t.includes("rolling") ||
-    t.includes("dropna") ||
-    t.includes("fillna") ||
-    t.includes("ffill")
+    t.includes("assign") ||
+    t.includes("pipe") ||
+    t.includes("PyArrow")
   ) {
     return "emerald";
   }
-  if (t.includes("DatetimeIndex") || t.includes("ddof")) {
+  if (t.includes("float32") || t.includes("int32") || t.includes("subset")) {
     return "amber";
   }
 

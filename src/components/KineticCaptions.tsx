@@ -20,7 +20,7 @@ function displayCharLen(s: string): number {
 }
 
 function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
-  // Pass 1: merge snake_case chains (e.g. to_datetime, min_periods, pct_change)
+  // Pass 1: merge snake_case chains (e.g. read_csv, drop_duplicates, parse_dates, many_to_one)
   const pass1: WordTiming[] = [];
   for (let i = 0; i < words.length; i++) {
     let acc = { ...words[i] };
@@ -56,6 +56,7 @@ function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
         "cut",
         "qcut",
         "to_datetime",
+        "read_csv",
       ].includes(next.text)
     ) {
       out.push({
@@ -90,6 +91,10 @@ function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
         "expanding",
         "ewm",
         "resample",
+        "assign",
+        "pipe",
+        "dropna",
+        "drop_duplicates",
       ].includes(next.text)
     ) {
       out.push({

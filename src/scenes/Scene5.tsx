@@ -10,34 +10,34 @@ const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
   {
     num: "01",
-    title: "时间索引与移位",
-    code: "to_datetime · shift / diff / pct_change · resample",
-    desc: "DatetimeIndex 为底座，一行代码完成错位差分与降频重采样",
-    cue: cueFrame(WORDS, "时间索引", 55),
+    title: "读表瘦身",
+    code: "usecols · parse_dates · float32 / category",
+    desc: "按需读列 + 自动解析时间，低基数转 category 立省七成内存",
+    cue: cueFrame(WORDS, "读表瘦身", 60),
     color: COLORS.cyan,
   },
   {
     num: "02",
-    title: "三类窗口计算",
-    code: "rolling(min_periods) · expanding() · ewm()",
-    desc: "固定滑窗看近期 · 扩展窗看累积 · 指数加权看最新趋势",
-    cue: cueFrame(WORDS, "三类窗口", 250),
+    title: "清洗防爆",
+    code: "drop_duplicates · .loc · merge(validate=...)",
+    desc: "去重删废行，单步 .loc 修异常值，左连接锁死 many_to_one",
+    cue: cueFrame(WORDS, "清洗防爆", 260),
     color: COLORS.amber,
   },
   {
     num: "03",
-    title: "缺失值四步全流程",
-    code: "isna → dropna(subset) → ffill(limit) → interpolate",
-    desc: "覆盖 NaN / NaT：精准检测、按关键列删、限次沿用与平滑插值",
-    cue: cueFrame(WORDS, "缺失值全流程", 470),
+    title: "构造特征",
+    code: "sort_values → groupby + shift / rolling / transform",
+    desc: "先按用户时间排好序，一口气造出历史滞后、滑窗与占比特征",
+    cue: cueFrame(WORDS, "构造特征", 470),
     color: COLORS.emerald,
   },
   {
     num: "04",
-    title: "统计细节与防泄露",
-    code: "skipna=True · std(ddof=1) · 严禁时序 bfill",
-    desc: "对齐 NumPy 须传 ddof=0 · 预测建模严防未来函数泄露",
-    cue: cueFrame(WORDS, "统计细节", 720),
+    title: "工程规范",
+    code: "shift(1).rolling() · .assign() / .pipe()",
+    desc: "历史特征先 shift 防目标泄露，链式封装告别 df1/df2 面条代码",
+    cue: cueFrame(WORDS, "工程规范", 680),
     color: COLORS.crimson,
   },
 ];
@@ -50,8 +50,8 @@ export const Scene5: React.FC = () => {
     <SceneLayout
       accent={COLORS.amber}
       badge="CHEAT SHEET"
-      title="EP.04 一张图速查卡"
-      subtitle="时间移位、三类窗口、缺失值清洗与统计防坑，写前扫一眼"
+      title="EP.05 实战四步速查卡"
+      subtitle="从脏数据到工业级模型特征表，拿到新项目直接套用"
       contentTop={218}
       contentBottom={212}
     >

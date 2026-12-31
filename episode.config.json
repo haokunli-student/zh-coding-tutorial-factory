@@ -1,40 +1,40 @@
 {
-  "episodeId": "pandas-ep04",
-  "seriesLabel": "PANDAS SERIES · EP.04",
+  "episodeId": "pandas-ep05",
+  "seriesLabel": "PANDAS SERIES · EP.05",
   "voice": "zh-CN-YunxiNeural",
   "rate": "+8%",
   "fps": 30,
-  "xingWords": ["执行", "运行", "可行", "银行", "行业", "行为", "进行", "不行", "并行", "都行"],
+  "xingWords": ["执行", "运行", "可行", "银行", "行业", "行为", "进行", "不行", "并行", "都行", "先行"],
   "scenes": [
     {
       "id": "scene1",
-      "title": "ShiftAndResample",
-      "text": "欢迎来到Pandas系列第四集！今天攻克时间序列与数据清洗核心。做时序分析第一步，先用pd.to_datetime把字符串转成标准时间，再设成DatetimeIndex时间索引！有了时间索引，就能丝滑调用三大序列移位神器：shift(1)把数据向后错位一行拿昨日数据，diff()直接算相邻差值，pct_change()一键算涨跌幅！如果想把日频数据降成月频或周频，直接调resample('ME').mean()按时间频率重采样，优雅又高效！"
+      "title": "LoadAndDowncast",
+      "text": "欢迎来到Pandas系列第五集！前四集学了一堆API，今天直接上实战手把手，拿电商订单表和用户维表，把一份又脏又占内存的原始表洗成模型特征表！第一步读表瘦身：别一上来就无脑pd.read_csv全表硬读，先用usecols只挑需要的列，再加parse_dates自动解析时间列。读进来立刻做类型降精度：把默认的六十四位整数和浮点降成int32和float32，低基数城市列转成category分类类型，内存瞬间从128兆压到34兆，直接立省七成多！"
     },
     {
       "id": "scene2",
-      "title": "ThreeWindows",
-      "text": "序列移位搞定了，接下来是金融和业务分析最常用的三类窗口计算！第一类rolling固定长度滑动窗口，写rolling(window=5, min_periods=1)，像移动游标一样算五日均值、标准差、极值甚至滚动相关性，加min_periods防止前几行全变NaN！第二类expanding扩展窗口，从序列起点一路累积到当前行，特别适合算历史最高价和累计均值。第三类ewm指数加权移动窗口，给近期数据分配更高权重、远期权重指数衰减，对最新趋势变化最敏感！"
+      "title": "CleanAndMerge",
+      "text": "瘦身完毕，第二步进入脏数据清洗与防爆关联！真实业务表里各种脏数据防不胜防：先用drop_duplicates按订单号去重，再用dropna配subset把缺少用户ID或时间的废行清理干净。如果发现金额里混进了异常负值，千万别用链式赋值，直接用单步.loc把负值改成NaN再fillna补齐！洗完主表关联用户维表，记住第二集铁律：调用pd.merge左连接时务必加上validate='many_to_one'，只要右表主键意外重复，立刻报错拦停，彻底防爆！"
     },
     {
       "id": "scene3",
-      "title": "MissingValuePipeline",
-      "text": "真实数据永远充满缺失值，数值列叫NaN，时间列叫NaT！处理缺失值记住四步全流程：第一步检测，用isna()和notna()精准定位空洞；第二步删除，调dropna配合axis、how和subset参数，只在关键列为空时才删行；第三步填充，常规用fillna填固定值，时序数据常用ffill向后沿用上一行，记得加limit限制连续填充上限，或用bfill向前补齐；第四步插值，调interpolate()按线性或时间比例平滑补全断点！"
+      "title": "GroupFeatureEng",
+      "text": "表洗干净也连好了，第三步就是最核心的组内时序特征工程！动手前必须先按用户和时间调用sort_values严格排序，否则所有时序窗口全乱套。排序完，一口气构造三个高价值特征：第一，用groupby配shift(1)拿到用户上一笔订单金额；第二，算近三单滑动均额时，一定要在transform里先shift(1)再rolling(3, min_periods=1)求均值，严格隔绝当天信息；第三，用订单金额除以组内transform求和，一秒算出每笔订单的组内消费占比！"
     },
     {
       "id": "scene4",
-      "title": "DdofAndLeakageTrap",
-      "text": "最后避开两个极易翻车的隐藏细节！第一个是统计默认行为：Pandas的mean、sum和std默认自动忽略NaN不报错，但算标准差时Pandas默认ddof等于1，是无偏样本标准差，而NumPy默认ddof等于0，两边直接对数一定对不上！第二个是时序致命坑：千万别在预测模型里随便用bfill向后看填充，那等于把明天的数据偷填进今天，直接造成未来函数数据泄露！做时序清洗，老老实实用ffill加limit才是安全铁律！"
+      "title": "ChainAndAntiLeakage",
+      "text": "最后第四步，拆一个实战里最隐蔽的致命大坑，再把代码升级成工业级写法！很多同学算滑动均值直接写rolling(3).mean()，看着没报错，但它把当前这一单也算进了均值里，直接造成目标泄露，模型离线分数虚高、一上线就暴雷！记住红线：所有历史特征必须先shift(1)再rolling！另外，别再满屏写df1、df2、df3的面条代码了，用小括号包起来，配合.assign()新增特征列和.pipe()封装复用步骤，整条流水线清爽可读，直接达到上线标准！"
     },
     {
       "id": "scene5",
       "title": "CheatSheet",
-      "text": "把第四集四大核心浓缩成速查卡：时间索引认准to_datetime，移位重采样用shift、diff、pct_change和resample；三类窗口固定滑窗rolling配min_periods，累积用expanding，近期加权用ewm；缺失值全流程isna检测、dropna精准删、ffill加limit或interpolate平滑补；统计细节牢记默认忽略NaN、std默认ddof等于1，时序严防bfill泄露！"
+      "text": "把第五集实战手把手浓缩成四步速查卡：第一步读表瘦身，usecols配parse_dates，降成float32和category省七成内存；第二步清洗防爆，drop_duplicates去重、.loc修异常值、merge必加validate；第三步构造特征，先sort_values再groupby配shift和rolling；第四步工程规范，先shift防目标泄露，用assign和pipe写干净的链式流水线！"
     },
     {
       "id": "scene6",
       "title": "OutroTeaser",
-      "text": "到这里，Pandas四大核心基础集就全部打通了！点赞收藏这套合集，日常写数据分析和特征工程随时翻出来对照。接下来我们将进入进阶实战专题，带你用Pandas打通特征工程、内存性能优化与完整业务案例，下个系列不见不散！"
+      "text": "第五集就把前四集的核心API串成了一条能直接跑进项目的工业级流水线！点赞收藏，下次拿到新数据直接套这套四步模板。下一集第六集，我们挑战性能极限优化：教你把百万行Pandas代码提速五十倍，彻底玩转向量化、category与PyArrow，不见不散！"
     }
   ]
 }

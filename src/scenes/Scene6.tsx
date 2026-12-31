@@ -5,7 +5,7 @@ import { Backdrop } from "../components/Backdrop";
 import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
-const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "接下来", 240);
+const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 240);
 
 export const Scene6: React.FC = () => {
   const frame = useCurrentFrame();
@@ -50,7 +50,7 @@ export const Scene6: React.FC = () => {
             letterSpacing: 1.5,
           }}
         >
-          PANDAS CORE SERIES · EP.01 – EP.04 COMPLETED
+          PANDAS SERIES · EP.05 COMPLETED
         </div>
 
         <div
@@ -63,13 +63,13 @@ export const Scene6: React.FC = () => {
             lineHeight: 1.25,
           }}
         >
-          Pandas 四大核心基础集 · <span style={{ color: COLORS.emerald }}>全部打通</span>
+          从脏数据到模型特征表 · <span style={{ color: COLORS.emerald }}>工业级打通</span>
         </div>
 
-        {/* Next Series Card */}
+        {/* EP.06 Next Card */}
         <div
           style={{
-            width: 1160,
+            width: 1180,
             borderRadius: 28,
             padding: "36px 46px",
             background: teaserOn ? "rgba(11,17,32,0.96)" : "rgba(11,17,32,0.68)",
@@ -94,19 +94,19 @@ export const Scene6: React.FC = () => {
                 border: "1.5px solid rgba(251,191,36,0.4)",
               }}
             >
-              NEXT SERIES ▸ 进阶实战专题
+              EP.06 NEXT ▸ 下集预告
             </span>
             <span style={{ fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: 700, color: COLORS.muted }}>
-              点赞收藏全套合集
+              点赞收藏不迷路
             </span>
           </div>
 
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 40, fontWeight: 900, color: COLORS.text, whiteSpace: "nowrap" }}>
-            特征工程、内存性能优化与完整实战案例
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 38, fontWeight: 900, color: COLORS.text, whiteSpace: "nowrap" }}>
+            6. 性能极限优化：百万行 Pandas 提速 50 倍
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>
-            {["Feature Engineering", "Memory & Vectorization", "End-to-End Case"].map((tag, i) => {
+            {["Vectorization", "category & dtype", "PyArrow Backend"].map((tag, i) => {
               const col = i === 0 ? COLORS.cyan : i === 1 ? COLORS.emerald : COLORS.violet;
               return (
                 <div
