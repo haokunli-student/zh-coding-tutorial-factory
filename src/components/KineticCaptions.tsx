@@ -20,7 +20,7 @@ function displayCharLen(s: string): number {
 }
 
 function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
-  // Pass 1: merge snake_case chains (e.g. fill_value, one_to_one, many_to_one, pivot_table, set_index, reset_index)
+  // Pass 1: merge snake_case chains (e.g. to_datetime, min_periods, pct_change)
   const pass1: WordTiming[] = [];
   for (let i = 0; i < words.length; i++) {
     let acc = { ...words[i] };
@@ -46,7 +46,17 @@ function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
     if (
       cur.text === "pd" &&
       next &&
-      ["merge", "concat", "melt", "pivot_table", "DataFrame", "Series", "cut", "qcut"].includes(next.text)
+      [
+        "merge",
+        "concat",
+        "melt",
+        "pivot_table",
+        "DataFrame",
+        "Series",
+        "cut",
+        "qcut",
+        "to_datetime",
+      ].includes(next.text)
     ) {
       out.push({
         text: `pd.${next.text}`,
@@ -76,6 +86,10 @@ function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
         "set_index",
         "reset_index",
         "groupby",
+        "rolling",
+        "expanding",
+        "ewm",
+        "resample",
       ].includes(next.text)
     ) {
       out.push({

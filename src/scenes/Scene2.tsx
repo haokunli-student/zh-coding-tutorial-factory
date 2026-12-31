@@ -7,179 +7,172 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_AGG = cueFrame(WORDS, "先看", 220);
-const CUE_MULTI_AGG = cueFrame(WORDS, "不同列", 380);
-const CUE_TRANSFORM = cueFrame(WORDS, "再看", 620);
-const CUE_USECASE = cueFrame(WORDS, "组内去均值", 840);
+const CUE_ROLLING = cueFrame(WORDS, "第一类", 170);
+const CUE_MINP = cueFrame(WORDS, "前几行", 430);
+const CUE_EXPANDING = cueFrame(WORDS, "第二类", 540);
+const CUE_EWM = cueFrame(WORDS, "第三类", 760);
 
 const CODE_LINES = [
-  "# 1. agg：每组压成 1 行（行数变少，出汇总报表）",
-  'summary = df.groupby("dept").agg(',
-  '    total_sales=("sales", "sum"),',
-  '    avg_price=("price", "mean"),',
-  ")",
+  "# 1. rolling：固定长度滑动窗口（加 min_periods 防前几行 NaN）",
+  'df["ma5"]  = df["close"].rolling(window=5, min_periods=1).mean()',
+  'df["vol5"] = df["close"].rolling(5).std()',
+  'df["corr"] = df["a"].rolling(20).corr(df["b"])',
   "",
-  "# 2. transform：广播回原表形状（行数不变，直接加新列）",
-  'grp_mean = df.groupby("dept")["sales"].transform("mean")',
-  'df["centered"] = df["sales"] - grp_mean          # 组内去均值',
-  'df["zscore"] = df.groupby("dept")["sales"].transform(',
-  "    lambda x: (x - x.mean()) / x.std()           # 组内标准化",
-  ")",
-  'df["share"] = df["sales"] / df.groupby("dept")["sales"].transform("sum")',
+  "# 2. expanding：从起点不断累积的扩展窗口",
+  'df["cum_max"]  = df["close"].expanding().max()',
+  'df["cum_mean"] = df["close"].expanding().mean()',
+  "",
+  "# 3. ewm：指数加权移动窗口（近期权重高、远期指数衰减）",
+  'df["ema10"] = df["close"].ewm(span=10, adjust=False).mean()',
 ];
 
-const RAW_ROWS = [
-  { dept: "AI", sales: 100, mean: 150, share: "33%" },
-  { dept: "AI", sales: 200, mean: 150, share: "67%" },
-  { dept: "Fin", sales: 60, mean: 90, share: "33%" },
-  { dept: "Fin", sales: 120, mean: 90, share: "67%" },
+const WINDOWS = [
+  {
+    tag: "rolling(window=5, min_periods=1)",
+    title: "① 固定滑动窗口",
+    desc: "像移动游标只看最近 W 期，支持均值 / 标准差 / 极值 / 相关性",
+    bars: [0.2, 0.2, 1, 1, 1, 1, 1],
+    cue: CUE_ROLLING,
+    color: COLORS.cyan,
+  },
+  {
+    tag: "expanding()",
+    title: "② 累积扩展窗口",
+    desc: "左端锁死在起点，右端不断拉长，适合历史新高与累计均值",
+    bars: [1, 1, 1, 1, 1, 1, 1],
+    cue: CUE_EXPANDING,
+    color: COLORS.amber,
+  },
+  {
+    tag: "ewm(span=10)",
+    title: "③ 指数加权移动窗口",
+    desc: "近期权重最高、远期按指数衰减，对最新趋势拐点最敏感",
+    bars: [0.15, 0.22, 0.32, 0.45, 0.62, 0.8, 1],
+    cue: CUE_EWM,
+    color: COLORS.emerald,
+  },
 ];
 
 export const Scene2: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const isTransform = frame >= CUE_TRANSFORM;
-
-  let visibleLines = 5;
-  if (frame >= CUE_TRANSFORM) visibleLines = 9;
-  if (frame >= CUE_USECASE) visibleLines = 13;
+  let visibleLines = 4;
+  if (frame >= CUE_EXPANDING) visibleLines = 8;
+  if (frame >= CUE_EWM) visibleLines = 11;
 
   let activeLines: number[] = [];
-  if (frame >= CUE_USECASE) activeLines = [9, 10, 11, 12, 13];
-  else if (frame >= CUE_TRANSFORM) activeLines = [7, 8];
-  else if (frame >= CUE_MULTI_AGG) activeLines = [3, 4];
-  else if (frame >= CUE_AGG) activeLines = [1, 2];
+  if (frame >= CUE_EWM) activeLines = [10, 11];
+  else if (frame >= CUE_EXPANDING) activeLines = [6, 7, 8];
+  else if (frame >= CUE_MINP) activeLines = [2];
+  else if (frame >= CUE_ROLLING) activeLines = [1, 2, 3, 4];
 
-  const accent = isTransform ? COLORS.emerald : COLORS.amber;
+  const accent =
+    frame >= CUE_EWM
+      ? COLORS.emerald
+      : frame >= CUE_EXPANDING
+      ? COLORS.amber
+      : COLORS.cyan;
 
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / AGG vs TRANSFORM"
+      badge="02 / THREE WINDOWS"
       title={
         <>
-          最高频考点：<span style={{ color: COLORS.amber }}>agg 压缩行数</span> vs{" "}
-          <span style={{ color: COLORS.emerald }}>transform 保持原状</span>
+          三类窗口：<span style={{ color: COLORS.cyan }}>rolling</span> ·{" "}
+          <span style={{ color: COLORS.amber }}>expanding</span> ·{" "}
+          <span style={{ color: COLORS.emerald }}>ewm</span>
         </>
       }
-      subtitle="判断标准只有一条：结果需要汇总成每组 1 行，还是广播回原表新增列？"
+      subtitle="固定滑窗看近期 · 扩展窗看全局累积 · 指数加权对最新变化最敏感"
     >
-      {/* Left Visual: Row Shape Comparison */}
-      <div
-        style={{
-          flex: 0.96,
-          borderRadius: 22,
-          background: COLORS.card,
-          border: `1.5px solid ${COLORS.cardBorder}`,
-          padding: "22px 24px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-          boxShadow: "0 18px 48px rgba(0,0,0,0.45)",
-        }}
-      >
-        {/* Mode Switch Tabs */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div
-            style={{
-              padding: "10px 14px",
-              borderRadius: 12,
-              background: !isTransform ? "rgba(251,191,36,0.18)" : "rgba(30,41,59,0.5)",
-              border: `1.5px solid ${!isTransform ? COLORS.amber : "rgba(148,163,184,0.2)"}`,
-              fontFamily: MONO_FAMILY,
-              fontSize: 19,
-              fontWeight: 900,
-              color: !isTransform ? COLORS.amber : COLORS.muted,
-              textAlign: "center",
-            }}
-          >
-            .agg() · 4 行 → 2 行
-          </div>
-          <div
-            style={{
-              padding: "10px 14px",
-              borderRadius: 12,
-              background: isTransform ? "rgba(52,211,153,0.18)" : "rgba(30,41,59,0.5)",
-              border: `1.5px solid ${isTransform ? COLORS.emerald : "rgba(148,163,184,0.2)"}`,
-              fontFamily: MONO_FAMILY,
-              fontSize: 19,
-              fontWeight: 900,
-              color: isTransform ? COLORS.emerald : COLORS.muted,
-              textAlign: "center",
-            }}
-          >
-            .transform() · 4 行 → 4 行
-          </div>
-        </div>
+      {/* Left Visual: 3 Window Cards with Weight Bars */}
+      <div style={{ flex: 0.98, display: "flex", flexDirection: "column", gap: 16, justifyContent: "center" }}>
+        {WINDOWS.map((w, idx) => {
+          const active = frame >= w.cue;
+          const nextCue = idx < WINDOWS.length - 1 ? WINDOWS[idx + 1].cue : 9999;
+          const isCurrent = active && frame < nextCue;
 
-        {!isTransform ? (
-          /* agg visual */
-          <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1, justifyContent: "center" }}>
-            <div style={{ fontFamily: FONT_FAMILY, fontSize: 18, fontWeight: 800, color: COLORS.muted }}>
-              输入原表（4 行）→ 按 dept 压缩聚合（2 行汇总）
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-              {["dept", "total_sales", "avg_price"].map((h) => (
-                <div key={h} style={{ fontFamily: MONO_FAMILY, fontSize: 16, fontWeight: 900, color: COLORS.amber, textAlign: "center", padding: "8px 0", borderRadius: 9, background: "rgba(15,23,42,0.9)" }}>
-                  {h}
-                </div>
-              ))}
-            </div>
-            {[
-              { dept: "AI", sum: "300", avg: "150.0" },
-              { dept: "Fin", sum: "180", avg: "90.0" },
-            ].map((r) => (
-              <div key={r.dept} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                <div style={{ fontFamily: MONO_FAMILY, fontSize: 20, fontWeight: 900, color: COLORS.cyan, textAlign: "center", padding: "16px 0", borderRadius: 10, background: "rgba(251,191,36,0.14)", border: `1.5px solid ${COLORS.amber}` }}>{r.dept}</div>
-                <div style={{ fontFamily: MONO_FAMILY, fontSize: 20, fontWeight: 900, color: COLORS.text, textAlign: "center", padding: "16px 0", borderRadius: 10, background: "rgba(251,191,36,0.14)", border: `1.5px solid ${COLORS.amber}` }}>{r.sum}</div>
-                <div style={{ fontFamily: MONO_FAMILY, fontSize: 20, fontWeight: 900, color: COLORS.emerald, textAlign: "center", padding: "16px 0", borderRadius: 10, background: "rgba(251,191,36,0.14)", border: `1.5px solid ${COLORS.amber}` }}>{r.avg}</div>
+          return (
+            <div
+              key={w.title}
+              style={{
+                borderRadius: 20,
+                padding: "18px 22px",
+                background: isCurrent ? `${w.color}1c` : COLORS.card,
+                border: `2px solid ${isCurrent ? w.color : active ? `${w.color}66` : COLORS.cardBorder}`,
+                opacity: active ? 1 : 0.42,
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                boxShadow: isCurrent ? `0 16px 40px ${w.color}24` : "0 12px 30px rgba(0,0,0,0.4)",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontFamily: FONT_FAMILY, fontSize: 23, fontWeight: 900, color: w.color }}>
+                  {w.title}
+                </span>
+                <span
+                  style={{
+                    fontFamily: MONO_FAMILY,
+                    fontSize: 15,
+                    fontWeight: 900,
+                    color: w.color,
+                    padding: "4px 10px",
+                    borderRadius: 8,
+                    background: "#060b14",
+                    border: `1px solid ${w.color}55`,
+                  }}
+                >
+                  {w.tag}
+                </span>
               </div>
-            ))}
-            <div style={{ padding: "12px 16px", borderRadius: 12, background: "rgba(251,191,36,0.12)", border: "1.5px solid rgba(251,191,36,0.45)", fontFamily: FONT_FAMILY, fontSize: 18, fontWeight: 800, color: COLORS.amber, textAlign: "center" }}>
-              支持不同列算不同指标，一键出汇总报表！
-            </div>
-          </div>
-        ) : (
-          /* transform visual */
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1, justifyContent: "center" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "0.8fr 0.9fr 1fr 1fr", gap: 7 }}>
-              {["dept", "sales", "grp_mean", "share"].map((h, i) => (
-                <div key={h} style={{ fontFamily: MONO_FAMILY, fontSize: 15, fontWeight: 900, color: i >= 2 ? COLORS.emerald : COLORS.amber, textAlign: "center", padding: "8px 0", borderRadius: 8, background: "rgba(15,23,42,0.9)" }}>
-                  {h}
-                </div>
-              ))}
-            </div>
-            {RAW_ROWS.map((r, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "0.8fr 0.9fr 1fr 1fr", gap: 7 }}>
-                <div style={{ fontFamily: MONO_FAMILY, fontSize: 18, fontWeight: 800, color: COLORS.cyan, textAlign: "center", padding: "11px 0", borderRadius: 9, background: "rgba(30,41,59,0.7)" }}>{r.dept}</div>
-                <div style={{ fontFamily: MONO_FAMILY, fontSize: 18, fontWeight: 800, color: COLORS.text, textAlign: "center", padding: "11px 0", borderRadius: 9, background: "rgba(30,41,59,0.7)" }}>{r.sales}</div>
-                <div style={{ fontFamily: MONO_FAMILY, fontSize: 18, fontWeight: 900, color: COLORS.emerald, textAlign: "center", padding: "11px 0", borderRadius: 9, background: "rgba(52,211,153,0.16)", border: `1.5px solid ${COLORS.emerald}` }}>{r.mean}</div>
-                <div style={{ fontFamily: MONO_FAMILY, fontSize: 18, fontWeight: 900, color: COLORS.amber, textAlign: "center", padding: "11px 0", borderRadius: 9, background: "rgba(251,191,36,0.14)", border: "1.5px solid rgba(251,191,36,0.5)" }}>{r.share}</div>
+
+              <div style={{ fontFamily: FONT_FAMILY, fontSize: 17, fontWeight: 600, color: COLORS.text }}>
+                {w.desc}
               </div>
-            ))}
-            <div style={{ padding: "10px 14px", borderRadius: 12, background: "rgba(52,211,153,0.12)", border: "1.5px solid rgba(52,211,153,0.45)", fontFamily: FONT_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.emerald, textAlign: "center" }}>
-              广播回 4 行原表 · 组内去均值 / Z-score / 组占比一步到位
+
+              {/* Static Weight Profile Bars */}
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 34, paddingTop: 4 }}>
+                {w.bars.map((h, bi) => (
+                  <div
+                    key={bi}
+                    style={{
+                      flex: 1,
+                      height: `${Math.round(h * 100)}%`,
+                      borderRadius: 5,
+                      background: h > 0.25 ? w.color : "rgba(148,163,184,0.22)",
+                      opacity: h > 0.25 ? 0.35 + h * 0.65 : 0.5,
+                    }}
+                  />
+                ))}
+                <span style={{ fontFamily: MONO_FAMILY, fontSize: 14, fontWeight: 800, color: COLORS.muted, marginLeft: 4 }}>
+                  t-6 → t
+                </span>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })}
       </div>
 
       {/* Right CodeWindow */}
-      <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+      <div style={{ flex: 1.02, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_agg_vs_transform.py"
-          badge={isTransform ? "transform (行数不变)" : "agg (每组 1 行)"}
+          title="02_windows.py"
+          badge={frame >= CUE_EWM ? "ewm()" : frame >= CUE_EXPANDING ? "expanding()" : "rolling()"}
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
           activeLines={activeLines}
           accentColor={accent}
           fontSize={18}
-          lineHeight={1.52}
+          lineHeight={1.55}
           output={
-            isTransform
-              ? ["len(df) == 4  # 形状不变，直接挂载为新特征列"]
-              : ["summary.shape -> (2, 2)  # 每组压缩成 1 行"]
+            frame >= CUE_EWM
+              ? ["ewm(span=10) -> 近期权重高、远期指数衰减"]
+              : frame >= CUE_EXPANDING
+              ? ["expanding().max() -> 历史最高价一路累积"]
+              : ["min_periods=1 -> 第 1 行起即可输出，无前置 NaN"]
           }
         />
       </div>

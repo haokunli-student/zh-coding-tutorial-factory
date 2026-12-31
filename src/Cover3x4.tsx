@@ -60,7 +60,7 @@ export const Cover3x4: React.FC = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              PANDAS 系列 · 第 03 集
+              PANDAS 系列 · 第 04 集
             </span>
           </div>
           <div
@@ -76,11 +76,11 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            EP.03
+            EP.04
           </div>
         </div>
 
-        {/* 3-Line Headline (whiteSpace: nowrap on every row, 22 chars total <= 25) */}
+        {/* 3-Line Headline (whiteSpace: nowrap on every row, 21 chars total <= 25) */}
         <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 10 }}>
           <div
             style={{
@@ -92,7 +92,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            Pandas第3集
+            Pandas第4集
           </div>
           <div
             style={{
@@ -103,7 +103,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            <span style={{ color: COLORS.emerald }}>groupby</span>
+            <span style={{ color: COLORS.emerald }}>滑窗移位</span>
             <span style={{ color: COLORS.cyan }}>全通</span>
           </div>
           <div
@@ -116,11 +116,11 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            三招不写混
+            缺失值零踩坑
           </div>
         </div>
 
-        {/* Center Visual Comparison: agg vs transform */}
+        {/* Center Visual Comparison: 3 Windows + ddof / Leakage Guardrail */}
         <div
           style={{
             borderRadius: 30,
@@ -134,12 +134,12 @@ export const Cover3x4: React.FC = () => {
           }}
         >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
-            {/* agg card */}
+            {/* 3 Windows card */}
             <div
               style={{
                 borderRadius: 22,
-                background: "rgba(251,191,36,0.09)",
-                border: `2.5px solid ${COLORS.amber}`,
+                background: "rgba(56,189,248,0.09)",
+                border: `2.5px solid ${COLORS.cyan}`,
                 padding: "22px 20px",
                 display: "flex",
                 flexDirection: "column",
@@ -149,30 +149,30 @@ export const Cover3x4: React.FC = () => {
               <div
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 30,
+                  fontSize: 28,
                   fontWeight: 900,
-                  color: COLORS.amber,
+                  color: COLORS.cyan,
                   textAlign: "center",
                   whiteSpace: "nowrap",
                 }}
               >
-                .agg(...)
+                三类窗口计算
               </div>
               <div
                 style={{
                   fontSize: 22,
                   fontWeight: 800,
-                  color: COLORS.amber,
+                  color: COLORS.cyan,
                   textAlign: "center",
                   whiteSpace: "nowrap",
                 }}
               >
-                每组压成 1 行（变少）
+                时序指标全覆盖
               </div>
               {[
-                { k: "AI 组", v: "sum = 300" },
-                { k: "Tech 组", v: "sum = 180" },
-                { k: "输出", v: "2 行汇总表" },
+                { k: "rolling()", v: "固定滑窗" },
+                { k: "expanding()", v: "起点累积" },
+                { k: "ewm()", v: "近期加权" },
               ].map((r) => (
                 <div
                   key={r.k}
@@ -181,8 +181,8 @@ export const Cover3x4: React.FC = () => {
                     justifyContent: "space-between",
                     padding: "12px 16px",
                     borderRadius: 12,
-                    background: "rgba(251,191,36,0.14)",
-                    border: "1.5px solid rgba(251,191,36,0.45)",
+                    background: "rgba(56,189,248,0.14)",
+                    border: "1.5px solid rgba(56,189,248,0.45)",
                     fontFamily: MONO_FAMILY,
                     fontSize: 21,
                     fontWeight: 800,
@@ -194,7 +194,7 @@ export const Cover3x4: React.FC = () => {
               ))}
             </div>
 
-            {/* transform card */}
+            {/* Missing value + Leakage guardrail card */}
             <div
               style={{
                 borderRadius: 22,
@@ -209,14 +209,14 @@ export const Cover3x4: React.FC = () => {
               <div
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 30,
+                  fontSize: 28,
                   fontWeight: 900,
                   color: COLORS.emerald,
                   textAlign: "center",
                   whiteSpace: "nowrap",
                 }}
               >
-                .transform(...)
+                缺失值四步流
               </div>
               <div
                 style={{
@@ -227,12 +227,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                广播回原表（不变）
+                NaN / NaT 安全清洗
               </div>
               {[
-                { k: "去均值", v: "x - grp_mean" },
-                { k: "组占比", v: "x / grp_sum" },
-                { k: "输出", v: "N 行直接加列" },
+                { k: "检测/删", v: "isna / dropna" },
+                { k: "防泄露", v: "ffill(limit)" },
+                { k: "平滑补", v: "interpolate" },
               ].map((r) => (
                 <div
                   key={r.k}
@@ -244,18 +244,18 @@ export const Cover3x4: React.FC = () => {
                     background: "rgba(52,211,153,0.18)",
                     border: "1.5px solid rgba(52,211,153,0.5)",
                     fontFamily: MONO_FAMILY,
-                    fontSize: 21,
+                    fontSize: 20,
                     fontWeight: 800,
                   }}
                 >
-                  <span style={{ color: COLORS.cyan }}>{r.k}</span>
+                  <span style={{ color: COLORS.amber }}>{r.k}</span>
                   <span style={{ color: COLORS.text }}>{r.v}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Bottom Performance Pill */}
+          {/* Bottom Pitfall Pill */}
           <div
             style={{
               padding: "18px 24px",
@@ -270,24 +270,24 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            <span style={{ color: COLORS.crimson }}>apply 逐组循环最慢</span>{" "}
-            <span style={{ color: COLORS.amber }}>→</span>{" "}
-            <span style={{ color: COLORS.emerald }}>优先内置向量化</span>
+            <span style={{ color: COLORS.amber }}>Pandas std(ddof=1)</span>{" "}
+            <span style={{ color: COLORS.muted }}>·</span>{" "}
+            <span style={{ color: COLORS.crimson }}>严防 bfill 未来泄露</span>
           </div>
         </div>
 
         {/* Footer Tags */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 14 }}>
-            {["Split-Apply-Combine", "rank / pct_change", "cut / qcut"].map((t) => (
+            {["shift / diff", "resample", "rolling / ewm"].map((t) => (
               <div
                 key={t}
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 20,
+                  fontSize: 21,
                   fontWeight: 800,
                   color: COLORS.cyan,
-                  padding: "10px 16px",
+                  padding: "10px 18px",
                   borderRadius: 12,
                   background: "rgba(56,189,248,0.1)",
                   border: "1.5px solid rgba(56,189,248,0.32)",
@@ -307,7 +307,7 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            收藏对照 · 不写混
+            收藏对照 · 不踩坑
           </div>
         </div>
       </div>

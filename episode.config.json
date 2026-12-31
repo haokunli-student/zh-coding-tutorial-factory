@@ -1,6 +1,6 @@
 {
-  "episodeId": "pandas-ep03",
-  "seriesLabel": "PANDAS SERIES · EP.03",
+  "episodeId": "pandas-ep04",
+  "seriesLabel": "PANDAS SERIES · EP.04",
   "voice": "zh-CN-YunxiNeural",
   "rate": "+8%",
   "fps": 30,
@@ -8,33 +8,33 @@
   "scenes": [
     {
       "id": "scene1",
-      "title": "SplitApplyCombine",
-      "text": "欢迎来到Pandas系列第三集！今天啃下数据分析最核心的引擎：groupby分组运算！很多同学写groupby总觉得像黑盒，其实它底层就三步黄金流水线：Split-Apply-Combine。第一步Split拆分，按部门或品类等分组键，把一张大表切成若干个独立小组；第二步Apply计算，在每个小组内部各自独立做统计，互不干扰；第三步Combine合并，把各组算完的结果自动拼回一张新表。只要脑子里有这张三步图，后面所有复杂分组代码都能一眼看穿！"
+      "title": "ShiftAndResample",
+      "text": "欢迎来到Pandas系列第四集！今天攻克时间序列与数据清洗核心。做时序分析第一步，先用pd.to_datetime把字符串转成标准时间，再设成DatetimeIndex时间索引！有了时间索引，就能丝滑调用三大序列移位神器：shift(1)把数据向后错位一行拿昨日数据，diff()直接算相邻差值，pct_change()一键算涨跌幅！如果想把日频数据降成月频或周频，直接调resample('ME').mean()按时间频率重采样，优雅又高效！"
     },
     {
       "id": "scene2",
-      "title": "AggVsTransform",
-      "text": "接下来是面试和实战最高频的生死考点：groupby里的agg和transform到底差在哪？核心就看结果行数变不变！先看agg聚合，它会把每个小组压缩成一行，结果行数明显变少，特别适合一次对不同列算多个统计量，比如销售额求和、客单价求均值，一键出汇总报表！再看transform变换，它算完组内统计后，会把结果广播回原表形状，行数一模一样！像组内去均值、做Z-score标准化、或者算每笔订单的组内占比，直接把结果赋成新列，全靠transform一步到位！"
+      "title": "ThreeWindows",
+      "text": "序列移位搞定了，接下来是金融和业务分析最常用的三类窗口计算！第一类rolling固定长度滑动窗口，写rolling(window=5, min_periods=1)，像移动游标一样算五日均值、标准差、极值甚至滚动相关性，加min_periods防止前几行全变NaN！第二类expanding扩展窗口，从序列起点一路累积到当前行，特别适合算历史最高价和累计均值。第三类ewm指数加权移动窗口，给近期数据分配更高权重、远期权重指数衰减，对最新趋势变化最敏感！"
     },
     {
       "id": "scene3",
-      "title": "RankPctCut",
-      "text": "做完分组统计，实战里还常配两组黄金辅助工具：组内序列运算和离散化分箱！先看组内排序与变化率：在groupby后接rank()能直接算出组内排名，接pct_change()能精准算组内环比涨跌幅，绝不会把A组的末尾串到B组的开头！再看连续数值分箱，pd.cut按数值等宽切分，或者按你给的自定义区间贴标签；而pd.qcut按分位数等频切分，确保每个箱子里样本数量基本相等，做用户分层和特征工程超好用！"
+      "title": "MissingValuePipeline",
+      "text": "真实数据永远充满缺失值，数值列叫NaN，时间列叫NaT！处理缺失值记住四步全流程：第一步检测，用isna()和notna()精准定位空洞；第二步删除，调dropna配合axis、how和subset参数，只在关键列为空时才删行；第三步填充，常规用fillna填固定值，时序数据常用ffill向后沿用上一行，记得加limit限制连续填充上限，或用bfill向前补齐；第四步插值，调interpolate()按线性或时间比例平滑补全断点！"
     },
     {
       "id": "scene4",
-      "title": "ApplyPerformanceTrap",
-      "text": "最后来拆一个让代码慢几十倍的性能大坑：乱用groupby.apply！apply确实最灵活，想写什么自定义函数都行，但它底层是在Python里逐组循环执行，彻底丢掉了C语言级别的向量化加速！放到十万行数据上，内置mean或transform只需几毫秒，写个lambda配apply直接卡你几秒钟！记住这条性能铁律：能用内置agg、transform或向量化运算解决的，绝对别用apply；只有必须同时访问多列做复杂自定义逻辑时，才把apply当最后王牌！"
+      "title": "DdofAndLeakageTrap",
+      "text": "最后避开两个极易翻车的隐藏细节！第一个是统计默认行为：Pandas的mean、sum和std默认自动忽略NaN不报错，但算标准差时Pandas默认ddof等于1，是无偏样本标准差，而NumPy默认ddof等于0，两边直接对数一定对不上！第二个是时序致命坑：千万别在预测模型里随便用bfill向后看填充，那等于把明天的数据偷填进今天，直接造成未来函数数据泄露！做时序清洗，老老实实用ffill加limit才是安全铁律！"
     },
     {
       "id": "scene5",
       "title": "CheatSheet",
-      "text": "把第三集四大核心浓缩成速查卡：底层逻辑牢记Split-Apply-Combine三步流；核心对比看行数，agg每组压成一行，transform广播回原表行数不变；组内排序变化用rank和pct_change，分箱等宽用cut、等频用qcut；性能铁律优先内置向量化，跨多列复杂逻辑才用apply！"
+      "text": "把第四集四大核心浓缩成速查卡：时间索引认准to_datetime，移位重采样用shift、diff、pct_change和resample；三类窗口固定滑窗rolling配min_periods，累积用expanding，近期加权用ewm；缺失值全流程isna检测、dropna精准删、ffill加limit或interpolate平滑补；统计细节牢记默认忽略NaN、std默认ddof等于1，时序严防bfill泄露！"
     },
     {
       "id": "scene6",
       "title": "OutroTeaser",
-      "text": "第三集就把Pandas最核心的groupby分组运算体系彻底打通了！点赞收藏，写分组统计前翻出来对照一下绝不写混。下一集第四集，我们攻克时间序列与数据清洗核心：滑动窗口、序列移位与缺失值处理，不见不散！"
+      "text": "到这里，Pandas四大核心基础集就全部打通了！点赞收藏这套合集，日常写数据分析和特征工程随时翻出来对照。接下来我们将进入进阶实战专题，带你用Pandas打通特征工程、内存性能优化与完整业务案例，下个系列不见不散！"
     }
   ]
 }

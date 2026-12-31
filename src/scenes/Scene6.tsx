@@ -5,7 +5,7 @@ import { Backdrop } from "../components/Backdrop";
 import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
-const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 250);
+const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "接下来", 240);
 
 export const Scene6: React.FC = () => {
   const frame = useCurrentFrame();
@@ -50,23 +50,23 @@ export const Scene6: React.FC = () => {
             letterSpacing: 1.5,
           }}
         >
-          PANDAS SERIES · EP.03 COMPLETED
+          PANDAS CORE SERIES · EP.01 – EP.04 COMPLETED
         </div>
 
         <div
           style={{
             fontFamily: FONT_FAMILY,
-            fontSize: 56,
+            fontSize: 54,
             fontWeight: 900,
             color: COLORS.text,
             textAlign: "center",
             lineHeight: 1.25,
           }}
         >
-          groupby 分组运算核心 · <span style={{ color: COLORS.emerald }}>彻底打通</span>
+          Pandas 四大核心基础集 · <span style={{ color: COLORS.emerald }}>全部打通</span>
         </div>
 
-        {/* EP.04 Next Card */}
+        {/* Next Series Card */}
         <div
           style={{
             width: 1160,
@@ -94,19 +94,19 @@ export const Scene6: React.FC = () => {
                 border: "1.5px solid rgba(251,191,36,0.4)",
               }}
             >
-              EP.04 NEXT ▸ 下集预告
+              NEXT SERIES ▸ 进阶实战专题
             </span>
             <span style={{ fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: 700, color: COLORS.muted }}>
-              点赞收藏不迷路
+              点赞收藏全套合集
             </span>
           </div>
 
           <div style={{ fontFamily: FONT_FAMILY, fontSize: 40, fontWeight: 900, color: COLORS.text, whiteSpace: "nowrap" }}>
-            4. 滑动窗口、序列移位与缺失值处理
+            特征工程、内存性能优化与完整实战案例
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>
-            {["shift / diff / resample", "rolling / expanding / ewm", "isna / fillna / ddof=1"].map((tag, i) => {
+            {["Feature Engineering", "Memory & Vectorization", "End-to-End Case"].map((tag, i) => {
               const col = i === 0 ? COLORS.cyan : i === 1 ? COLORS.emerald : COLORS.violet;
               return (
                 <div

@@ -7,134 +7,130 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_TRAP = cueFrame(WORDS, "性能大坑", 110);
-const CUE_SLOW = cueFrame(WORDS, "逐组循环", 300);
-const CUE_RULE = cueFrame(WORDS, "性能铁律", 620);
-const CUE_WHEN = cueFrame(WORDS, "访问多列", 840);
+const CUE_DETAIL1 = cueFrame(WORDS, "第一个", 90);
+const CUE_DDOF = cueFrame(WORDS, "样本标准差", 340);
+const CUE_LEAK = cueFrame(WORDS, "第二个", 540);
+const CUE_SAFE = cueFrame(WORDS, "安全铁律", 840);
 
 const CODE_LINES = [
-  "# ❌ 性能大坑：Python 逐组循环，丢掉 C 级向量化！",
-  'df.groupby("dept")["sales"].apply(lambda x: x.mean())',
-  "# 10万行耗时：~1,800 ms（卡顿几十倍！）",
+  "# 1. 统计默认行为：自动忽略 NaN，且 std 默认 ddof=1！",
+  "s = pd.Series([10, 20, 30, np.nan])",
+  "s.mean()               # 20.0 (自动跳过 NaN)",
+  "s.std()                # 10.0 (Pandas 默认 ddof=1 无偏样本)",
+  "np.nanstd(s)           # 8.16 (NumPy  默认 ddof=0 总体标准差)",
   "",
-  "# ✅ 优先内置向量化：agg / transform / 算术表达式",
-  'df.groupby("dept")["sales"].transform("mean")',
-  "# 10万行耗时：~12 ms（提速 150 倍！）",
-  "",
-  "# ✅ 何时必须用 apply：跨多列复杂自定义逻辑",
-  "def weighted_avg(g):",
-  '    return (g["price"] * g["vol"]).sum() / g["vol"].sum()',
-  'df.groupby("dept").apply(weighted_avg)',
+  "# 2. 时序致命坑：预测建模严禁 bfill() 偷看未来！",
+  'df["feat"] = df["price"].bfill()         # ❌ 未来函数数据泄露！',
+  'df["feat"] = df["price"].ffill(limit=3)  # ✅ 只用历史，安全铁律',
 ];
 
 export const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const showRule = frame >= CUE_RULE;
-  const showWhen = frame >= CUE_WHEN;
+  const isLeak = frame >= CUE_LEAK;
+  const isSafe = frame >= CUE_SAFE;
 
-  let visibleLines = 3;
-  if (frame >= CUE_RULE) visibleLines = 7;
-  if (frame >= CUE_WHEN) visibleLines = 12;
+  let visibleLines = 5;
+  if (frame >= CUE_LEAK) visibleLines = 9;
 
   let activeLines: number[] = [];
-  if (frame >= CUE_WHEN) activeLines = [9, 10, 11, 12];
-  else if (frame >= CUE_RULE) activeLines = [5, 6, 7];
-  else if (frame >= CUE_SLOW) activeLines = [2, 3];
-  else if (frame >= CUE_TRAP) activeLines = [1, 2];
+  if (frame >= CUE_SAFE) activeLines = [9];
+  else if (frame >= CUE_LEAK) activeLines = [7, 8];
+  else if (frame >= CUE_DDOF) activeLines = [4, 5];
+  else if (frame >= CUE_DETAIL1) activeLines = [1, 2, 3];
 
-  const accent = showWhen ? COLORS.cyan : showRule ? COLORS.emerald : COLORS.crimson;
+  const accent = isSafe ? COLORS.emerald : isLeak ? COLORS.crimson : COLORS.amber;
 
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / APPLY PERFORMANCE"
+      badge="04 / DDOF & LEAKAGE"
       title={
         <>
-          性能大坑：乱用 <span style={{ color: COLORS.crimson }}>groupby.apply</span> 慢几十倍
+          隐藏细节：<span style={{ color: COLORS.amber }}>ddof=1 差异</span> 与{" "}
+          <span style={{ color: COLORS.crimson }}>bfill 未来泄露坑</span>
         </>
       }
-      subtitle="能用内置 agg / transform 绝不用 apply · 跨多列复杂逻辑才亮王牌"
+      subtitle="Pandas 默认跳过 NaN 且 ddof=1 · 时序预测严禁 bfill 偷看明天数据"
     >
-      {/* Left Visual: Speed Bar Benchmark & Decision Rules */}
-      <div style={{ flex: 0.98, display: "flex", flexDirection: "column", gap: 18, justifyContent: "center" }}>
-        {/* Benchmark Card */}
+      {/* Left Visual: Two Pitfall Cards */}
+      <div style={{ flex: 0.98, display: "flex", flexDirection: "column", gap: 20, justifyContent: "center" }}>
+        {/* Card 1: Pandas vs NumPy std ddof */}
         <div
           style={{
             borderRadius: 20,
-            background: showRule ? "rgba(244,63,94,0.06)" : "rgba(244,63,94,0.13)",
-            border: `2px solid ${showRule ? "rgba(244,63,94,0.32)" : COLORS.crimson}`,
-            padding: "20px 24px",
+            padding: "22px 24px",
+            background: !isLeak ? "rgba(251,191,36,0.13)" : COLORS.card,
+            border: `2px solid ${!isLeak ? COLORS.amber : "rgba(251,191,36,0.35)"}`,
+            opacity: isLeak ? 0.55 : 1,
             display: "flex",
             flexDirection: "column",
-            gap: 14,
+            gap: 12,
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.crimson }}>
-              ⏱️ 10 万行分组均值耗时对比
-            </span>
-            <span style={{ fontFamily: MONO_FAMILY, fontSize: 16, fontWeight: 800, color: COLORS.crimson, padding: "4px 10px", borderRadius: 8, background: "rgba(244,63,94,0.2)" }}>
-              ~150× 差距
+            <span style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.amber }}>
+              ⚠️ 细节 1：忽略 NaN + ddof=1 vs ddof=0
             </span>
           </div>
-
-          {/* Slow bar */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800 }}>
-              <span style={{ color: COLORS.crimson }}>apply(lambda x: x.mean())</span>
-              <span style={{ color: COLORS.crimson }}>~1,800 ms</span>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div style={{ padding: "12px 14px", borderRadius: 12, background: "#060b14", border: `1.5px solid ${COLORS.emerald}` }}>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 16, fontWeight: 900, color: COLORS.emerald }}>
+                Pandas .std()
+              </div>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.text, marginTop: 4 }}>
+                ddof=1 → 10.0
+              </div>
+              <div style={{ fontFamily: FONT_FAMILY, fontSize: 15, color: COLORS.muted, marginTop: 2 }}>
+                无偏样本标准差 (N-1)
+              </div>
             </div>
-            <div style={{ height: 18, borderRadius: 9, background: "rgba(15,23,42,0.9)", overflow: "hidden" }}>
-              <div style={{ width: "96%", height: "100%", borderRadius: 9, background: COLORS.crimson }} />
-            </div>
-          </div>
-
-          {/* Fast bar */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800 }}>
-              <span style={{ color: COLORS.emerald }}>transform("mean") / agg("mean")</span>
-              <span style={{ color: COLORS.emerald }}>~12 ms</span>
-            </div>
-            <div style={{ height: 18, borderRadius: 9, background: "rgba(15,23,42,0.9)", overflow: "hidden" }}>
-              <div style={{ width: "5%", height: "100%", borderRadius: 9, background: COLORS.emerald }} />
+            <div style={{ padding: "12px 14px", borderRadius: 12, background: "#060b14", border: `1.5px solid ${COLORS.cyan}` }}>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 16, fontWeight: 900, color: COLORS.cyan }}>
+                NumPy np.nanstd()
+              </div>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: COLORS.text, marginTop: 4 }}>
+                ddof=0 → 8.16
+              </div>
+              <div style={{ fontFamily: FONT_FAMILY, fontSize: 15, color: COLORS.muted, marginTop: 2 }}>
+                总体标准差 (N)
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Rule 1: Vectorized first */}
+        {/* Card 2: bfill Leakage vs ffill safe */}
         <div
           style={{
-            borderRadius: 18,
-            padding: "18px 22px",
-            background: showRule && !showWhen ? "rgba(52,211,153,0.14)" : COLORS.card,
-            border: `2px solid ${showRule && !showWhen ? COLORS.emerald : showRule ? "rgba(52,211,153,0.45)" : COLORS.cardBorder}`,
-            opacity: showRule ? 1 : 0.42,
+            borderRadius: 20,
+            padding: "22px 24px",
+            background: isSafe
+              ? "rgba(52,211,153,0.13)"
+              : isLeak
+              ? "rgba(244,63,94,0.14)"
+              : COLORS.card,
+            border: `2px solid ${
+              isSafe ? COLORS.emerald : isLeak ? COLORS.crimson : COLORS.cardBorder
+            }`,
+            opacity: isLeak ? 1 : 0.45,
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
           }}
         >
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 21, fontWeight: 900, color: COLORS.emerald, marginBottom: 6 }}>
-            ✅ 铁律 1：优先内置向量化（C / Cython 加速）
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 22, fontWeight: 900, color: isSafe ? COLORS.emerald : COLORS.crimson }}>
+            {isSafe ? "✅ 铁律：时序建模只用 ffill(limit=...)" : "❌ 细节 2：预测场景乱用 bfill() = 未来函数泄露"}
           </div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 18, color: COLORS.text }}>
-            sum / mean / std / count / rank / transform 全部走底层 C 引擎
-          </div>
-        </div>
-
-        {/* Rule 2: When to use apply */}
-        <div
-          style={{
-            borderRadius: 18,
-            padding: "18px 22px",
-            background: showWhen ? "rgba(56,189,248,0.14)" : COLORS.card,
-            border: `2px solid ${showWhen ? COLORS.cyan : COLORS.cardBorder}`,
-            opacity: showWhen ? 1 : 0.42,
-          }}
-        >
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 21, fontWeight: 900, color: COLORS.cyan, marginBottom: 6 }}>
-            🃏 铁律 2：何时才用 apply（最后王牌）
-          </div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 18, color: COLORS.text }}>
-            需要同时访问多列（如 price × vol 加权均值）或复杂分支逻辑
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ flex: 1, padding: "10px 12px", borderRadius: 10, background: "#060b14", border: "1px solid rgba(52,211,153,0.45)", fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.emerald, textAlign: "center" }}>
+              t-1 (昨日) → ffill
+            </div>
+            <div style={{ flex: 1, padding: "10px 12px", borderRadius: 10, background: "rgba(251,191,36,0.18)", border: `1.5px solid ${COLORS.amber}`, fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 900, color: COLORS.amber, textAlign: "center" }}>
+              t (今日 NaN)
+            </div>
+            <div style={{ flex: 1, padding: "10px 12px", borderRadius: 10, background: "rgba(244,63,94,0.18)", border: `1.5px solid ${COLORS.crimson}`, fontFamily: MONO_FAMILY, fontSize: 17, fontWeight: 800, color: COLORS.crimson, textAlign: "center" }}>
+              bfill ← t+1 (泄露!)
+            </div>
           </div>
         </div>
       </div>
@@ -142,21 +138,21 @@ export const Scene4: React.FC = () => {
       {/* Right CodeWindow */}
       <div style={{ flex: 1.02, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_apply_vs_vectorized.py"
-          badge={showWhen ? "Multi-Col Apply" : showRule ? "Vectorized Fast" : "Python Loop Slow"}
+          title="04_ddof_and_leakage.py"
+          badge={isSafe ? "ffill(limit) Safe" : isLeak ? "Data Leakage!" : "ddof=1 Default"}
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
           activeLines={activeLines}
           accentColor={accent}
           fontSize={19}
-          lineHeight={1.52}
+          lineHeight={1.58}
           output={
-            showWhen
-              ? ["AI: 156.0 | Fin: 128.4  # 跨多列加权均值，apply 不可替代"]
-              : showRule
-              ? ["12 ms vs 1800 ms  # 内置向量化提速 150 倍！"]
-              : ["⚠️ 逐组 Python 循环，大数据量直接卡死"]
+            isSafe
+              ? ["OK! 严格使用历史信息，零未来函数泄露"]
+              : isLeak
+              ? ["⚠️ bfill 把 t+1 价格填入 t，回测虚高、实盘暴雷！"]
+              : ["pd.std(ddof=1)=10.0  !=  np.nanstd(ddof=0)=8.16"]
           }
         />
       </div>
