@@ -1,7 +1,7 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { SCENES_AUDIO } from "../captionsData";
-import { Backdrop } from "../components/Backdrop";
+import { SceneLayout } from "../components/SceneLayout";
 import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
@@ -42,62 +42,23 @@ const CARDS = [
   },
 ];
 
-export const Scene5CheatSheet: React.FC = () => {
+export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const enter = spring({ frame, fps, config: { damping: 18, stiffness: 140 } });
-  const headerY = interpolate(enter, [0, 1], [-18, 0]);
-
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
-      <Backdrop accent={COLORS.amber} />
-
-      <div
-        style={{
-          position: "absolute",
-          top: 96,
-          left: 72,
-          right: 72,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          transform: `translateY(${headerY}px)`,
-          opacity: enter,
-        }}
-      >
-        <div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 48, fontWeight: 900, color: COLORS.text }}>
-            EP.02 一张图速查卡
-          </div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 23, fontWeight: 600, color: COLORS.muted, marginTop: 6 }}>
-            索引对齐、多表合并与数据重塑，四大高频操作一键对照
-          </div>
-        </div>
-        <div
-          style={{
-            fontFamily: MONO_FAMILY,
-            fontSize: 20,
-            fontWeight: 800,
-            color: COLORS.amber,
-            padding: "8px 18px",
-            borderRadius: 12,
-            background: "rgba(251,191,36,0.14)",
-            border: "1.5px solid rgba(251,191,36,0.45)",
-          }}
-        >
-          CHEAT SHEET
-        </div>
-      </div>
-
+    <SceneLayout
+      accent={COLORS.amber}
+      badge="CHEAT SHEET"
+      title="EP.02 一张图速查卡"
+      subtitle="索引对齐、多表合并与数据重塑，四大高频操作一键对照"
+      contentTop={218}
+      contentBottom={212}
+    >
       {/* 2x2 Grid */}
       <div
         style={{
-          position: "absolute",
-          top: 218,
-          left: 72,
-          right: 72,
-          bottom: 212,
+          flex: 1,
           display: "grid",
           gridTemplateColumns: "1fr 1fr",
           gridTemplateRows: "1fr 1fr",
@@ -174,6 +135,6 @@ export const Scene5CheatSheet: React.FC = () => {
           );
         })}
       </div>
-    </div>
+    </SceneLayout>
   );
 };

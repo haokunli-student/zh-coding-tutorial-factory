@@ -7,7 +7,7 @@ import { cueFrame } from "../utils/cue";
 
 const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 270);
 
-export const Scene6OutroTeaser: React.FC = () => {
+export const Scene6: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
