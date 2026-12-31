@@ -944,64 +944,73 @@ def _configure_weixin_channels_options(page, fr, ctx: dict) -> None:
         except Exception as e:
             print(f"  视频号：添加到合集异常（不阻塞）：{e}", file=sys.stderr)
 
-    # 3) 参加活动（实时 DOM: .post-activity-wrap / .activity-display-wrap，默认文本「不参与活动」）
+    # 3) 参加活动（实时 DOM: 必须点内层 .activity-display-wrap，绝不能点外层 .post-activity-wrap；
+    #    仅在可见的 .activity-filter-wrap 内用原生 value setter 填 input[placeholder*="搜索活动"]，
+    #    禁止兜底到通用 input.weui-desktop-form__input 或盲用 page.keyboard.type，否则会误输进短标题框！）
     activity = (ctx.get("activity") or "").strip()
     if activity:
         try:
             opened = fr.evaluate("""() => {
-                const trigger = document.querySelector('.activity-display-wrap, .post-activity-wrap, .activity-display');
+                const trigger = document.querySelector('.activity-display-wrap')
+                    || document.querySelector('.activity-display');
                 if (!trigger) return false;
                 trigger.scrollIntoView({block: 'center'});
                 trigger.click();
                 return true;
             }""")
             if opened:
-                page.wait_for_timeout(900)
-                focused = fr.evaluate("""() => {
-                    const scope = document.querySelector('.activity-filter-wrap') || document;
-                    const inp = scope.querySelector('input[placeholder*="搜索活动"]')
-                        || scope.querySelector('input[placeholder*="搜索"]')
-                        || scope.querySelector('input.weui-desktop-form__input');
-                    if (!inp) return false;
+                page.wait_for_timeout(1000)
+                search_res = fr.evaluate("""(kw) => {
+                    const fw = document.querySelector('.activity-filter-wrap');
+                    if (!fw || getComputedStyle(fw).display === 'none') {
+                        return { ok: false, reason: 'filter-wrap-hidden' };
+                    }
+                    const inp = fw.querySelector('input[placeholder*="搜索活动"]');
+                    if (!inp || inp.offsetParent === null) {
+                        return { ok: false, reason: 'search-input-hidden' };
+                    }
                     inp.scrollIntoView({block: 'center'});
                     inp.focus();
-                    inp.select();
-                    return true;
-                }""")
-                if focused:
-                    page.wait_for_timeout(200)
-                    page.keyboard.press("Control+a")
-                    page.keyboard.press("Backspace")
-                    page.keyboard.type(activity, delay=60)
-                    page.wait_for_timeout(300)
-                    page.keyboard.press("Enter")
-                    fr.evaluate("""() => {
-                        const scope = document.querySelector('.activity-filter-wrap') || document;
-                        const searchBtn = scope.querySelector('button.weui-desktop-search__btn');
-                        if (searchBtn) searchBtn.click();
-                    }""")
+                    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+                    if (setter) setter.call(inp, kw);
+                    else inp.value = kw;
+                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                    inp.dispatchEvent(new Event('change', { bubbles: true }));
+                    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                    inp.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                    const btn = fw.querySelector('button.weui-desktop-search__btn');
+                    if (btn) btn.click();
+                    return { ok: true, val: inp.value, clickedBtn: !!btn };
+                }""", activity)
+                if search_res.get("ok"):
                     page.wait_for_timeout(2500)
                     pick_res = fr.evaluate("""() => {
-                        const scope = document.querySelector('.activity-filter-wrap') || document;
-                        const all = [...scope.querySelectorAll('.option-item, .activity-item')].filter(el => el.offsetParent !== null);
-                        const names = all.map(el => (el.innerText || '').trim().replace(/\\n+/g, ' '));
+                        const fw = document.querySelector('.activity-filter-wrap');
+                        if (!fw) return { picked: null, count: 0, displayAfter: '' };
+                        const all = [...fw.querySelectorAll('.option-item')].filter(el => el.offsetParent !== null);
+                        const names = all.map(el => (el.innerText || '').trim().replace(/\\s+/g, ' '));
                         const valid = all.filter(el => {
                             const t = (el.innerText || '').trim();
                             return t && !t.includes('不参与活动') && t.length <= 120;
                         });
                         if (valid.length > 0) {
+                            const pickedText = (valid[0].innerText || '').trim().replace(/\\s+/g, ' ');
                             valid[0].click();
-                            return { picked: (valid[0].innerText || '').trim().replace(/\\n+/g, ' '), count: all.length };
+                            return { picked: pickedText, count: all.length };
                         }
                         return { picked: null, count: all.length, sample: names.slice(0, 5) };
                     }""")
+                    page.wait_for_timeout(600)
+                    display_after = fr.evaluate("""() => {
+                        const d = document.querySelector('.activity-display-wrap');
+                        return d ? (d.innerText || '').trim().replace(/\\s+/g, ' ') : '';
+                    }""")
                     if pick_res.get("picked"):
-                        print(f"  视频号：参加活动搜「{activity}」-> 已选 {pick_res['picked']}", file=sys.stderr)
+                        print(f"  视频号：参加活动搜「{activity}」-> 已选 {pick_res['picked']} (显示: {display_after})", file=sys.stderr)
                     else:
                         print(f"  视频号：参加活动搜「{activity}」-> 未找到搜索结果 (count={pick_res.get('count')}, sample={pick_res.get('sample')})", file=sys.stderr)
-                    page.wait_for_timeout(600)
                 else:
-                    print(f"  视频号：参加活动搜「{activity}」-> 未找到搜索框", file=sys.stderr)
+                    print(f"  视频号：参加活动搜「{activity}」-> 未定位到活动搜索框 ({search_res.get('reason')})", file=sys.stderr)
             else:
                 print(f"  视频号：参加活动搜「{activity}」-> 未找到入口", file=sys.stderr)
         except Exception as e:

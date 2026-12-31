@@ -96,6 +96,9 @@ jobs:
           if ($meta.collection) {
             $cmdArgs += @("--collection", $meta.collection)
           }
+          if ($meta.activity) {
+            $cmdArgs += @("--activity", $meta.activity)
+          }
           Write-Host "Running web_publisher.py for $($meta.episode_id)..."
           & $py @cmdArgs 2>&1 | Tee-Object -FilePath $logPath
           $rc = $LASTEXITCODE

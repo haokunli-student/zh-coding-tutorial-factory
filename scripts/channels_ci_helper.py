@@ -120,6 +120,7 @@ def cmd_prepare(args: argparse.Namespace) -> None:
         "desc": desc,
         "tags": tags,
         "collection": collection,
+        "activity": str(meta.get("activity", "AI科普")).strip(),
         "video": str(video_path),
         "cover": str(cover_path),
     }
