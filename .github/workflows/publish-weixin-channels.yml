@@ -10,8 +10,11 @@ permissions:
 
 jobs:
   publish_channels:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows, weixin-channels]
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: powershell
     # Strict owner-only guard (repo is public)
     if: |
       github.actor == github.repository_owner &&
@@ -23,118 +26,99 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - name: Resolve Python executable
+        id: py
+        run: |
+          $py = if (Get-Command python -ErrorAction SilentlyContinue) {
+            (Get-Command python).Source
+          } else {
+            Join-Path $env:LOCALAPPDATA "Programs\Python\Python311\python.exe"
+          }
+          if (-not (Test-Path $py)) {
+            throw "Python executable not found: $py"
+          }
+          Write-Host "Using Python: $py"
+          "exe=$py" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
-      - name: Check WEIXIN_CHANNELS_PROFILE_B64 secret
+      - name: Check local ChannelsProfile login state
         env:
-          WEIXIN_CHANNELS_PROFILE_B64: ${{ secrets.WEIXIN_CHANNELS_PROFILE_B64 }}
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUM: ${{ github.event.issue.number }}
         run: |
-          if [ -z "$WEIXIN_CHANNELS_PROFILE_B64" ]; then
-            gh issue comment "$ISSUE_NUM" --body "⚠️ 未检测到 GitHub Secret \`WEIXIN_CHANNELS_PROFILE_B64\`，无法在云端发布微信视频号。
-
-          请先在本机完成扫码登录并上传浏览器登录态（或在本地直接运行 \`tools/weixin-channels/channels_publish.ps1 -Exec\`）。"
+          $py = "${{ steps.py.outputs.exe }}"
+          $profileDir = Join-Path $env:USERPROFILE ".easel-browser-profiles\ChannelsProfile"
+          if (-not (Test-Path $profileDir)) {
+            $msg = "⚠️ 本机 Self-Hosted Runner 未检测到微信视频号登录态（``$profileDir``）。请先在本机运行 ``channels_login.ps1`` 扫码登录后再评论 ``/publish-channels`` 重试。"
+            & $py scripts/channels_ci_helper.py comment --body $msg
             exit 1
-          fi
-          echo "Secret WEIXIN_CHANNELS_PROFILE_B64 is present."
-
-      - name: Install Playwright and Chromium
-        run: |
-          pip install --no-cache-dir playwright
-          python -m playwright install chromium --with-deps
+          }
+          Write-Host "Found local ChannelsProfile: $profileDir"
 
       - name: Extract episodeId and download Release assets
         id: ep
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUM: ${{ github.event.issue.number }}
         run: |
-          gh issue view "$ISSUE_NUM" --json body --jq '.body' > /tmp/issue_body.md
-          python - <<'PY'
-          import json, os, pathlib, re
-          body = pathlib.Path('/tmp/issue_body.md').read_text(encoding='utf-8')
-          m = re.search(r'<!--\s*episode_id:\s*([A-Za-z0-9._-]+)\s*-->', body)
-          if not m:
-              raise SystemExit('Could not extract episode_id marker from issue body')
-          ep_id = m.group(1)
-          mb = re.search(r'```json\s+bili-meta\s*\r?\n([\s\S]*?)\r?\n```', body)
-          meta = json.loads(mb.group(1)) if mb else {}
-          title = str(meta.get('title', ep_id))[:22]
-          desc = str(meta.get('desc', '')).splitlines()[0][:200]
-          tags = ' '.join('#' + str(t).strip() for t in meta.get('tags', [])[:5] if str(t).strip())
-          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
-              out.write(f"episode_id={ep_id}\n")
-              out.write(f"title={title}\n")
-              out.write(f"desc={desc}\n")
-              out.write(f"tags={tags}\n")
-          PY
-          EP_ID=$(python -c "import re,pathlib; m=re.search(r'<!--\s*episode_id:\s*([A-Za-z0-9._-]+)\s*-->', pathlib.Path('/tmp/issue_body.md').read_text(encoding='utf-8')); print(m.group(1))")
-          mkdir -p /tmp/release_assets
-          gh release download "ep-${EP_ID}" \
-            --pattern "${EP_ID}-final.mp4" \
-            --pattern "${EP_ID}-cover-3x4.png" \
-            --dir /tmp/release_assets \
-            --clobber
-          ls -lh /tmp/release_assets
+          $py = "${{ steps.py.outputs.exe }}"
+          $assetDir = Join-Path $env:RUNNER_TEMP "channels_assets"
+          $metaPath = Join-Path $assetDir "meta.json"
+          & $py scripts/channels_ci_helper.py prepare --out-dir $assetDir --meta-out $metaPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $meta = Get-Content -Path $metaPath -Raw -Encoding utf8 | ConvertFrom-Json
+          "episode_id=$($meta.episode_id)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "meta_path=$metaPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "asset_dir=$assetDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
-      - name: Restore ChannelsProfile and publish
+      - name: Publish to WeChat Channels using local profile
         id: upload
-        env:
-          WEIXIN_CHANNELS_PROFILE_B64: ${{ secrets.WEIXIN_CHANNELS_PROFILE_B64 }}
-          EP_ID: ${{ steps.ep.outputs.episode_id }}
-          TITLE: ${{ steps.ep.outputs.title }}
-          DESC: ${{ steps.ep.outputs.desc }}
-          TAGS: ${{ steps.ep.outputs.tags }}
         run: |
-          mkdir -p /tmp/channels-profile
-          python -c "import os,base64,pathlib; pathlib.Path('/tmp/profile.tar.gz').write_bytes(base64.b64decode(os.environ['WEIXIN_CHANNELS_PROFILE_B64'].strip()))"
-          tar -xzf /tmp/profile.tar.gz -C /tmp/channels-profile
-          rm -f /tmp/profile.tar.gz
-          set +e
-          python tools/weixin-channels/web_publisher.py publish \
-            --platform weixin-channels \
-            --media "/tmp/release_assets/${EP_ID}-final.mp4" \
-            --cover "/tmp/release_assets/${EP_ID}-cover-3x4.png" \
-            --title "$TITLE" \
-            --desc "$DESC" \
-            --tags "$TAGS" \
-            --original \
-            --collection "Pandas精讲" \
-            --no-location \
-            --profile-base /tmp/channels-profile \
-            --exec \
-            2>&1 | tee /tmp/channels_upload.log
-          RC=${PIPESTATUS[0]}
-          set -e
-          exit $RC
-
-      - name: Cleanup profile credentials
-        if: always()
-        run: rm -rf /tmp/channels-profile /tmp/profile.tar.gz
+          $py = "${{ steps.py.outputs.exe }}"
+          $metaPath = "${{ steps.ep.outputs.meta_path }}"
+          $meta = Get-Content -Path $metaPath -Raw -Encoding utf8 | ConvertFrom-Json
+          $profileBase = Join-Path $env:USERPROFILE ".easel-browser-profiles"
+          $logPath = Join-Path $env:RUNNER_TEMP "channels_upload.log"
+          $cmdArgs = @(
+            "tools/weixin-channels/web_publisher.py", "publish",
+            "--platform", "weixin-channels",
+            "--media", $meta.video,
+            "--cover", $meta.cover,
+            "--title", $meta.title,
+            "--desc", $meta.desc,
+            "--tags", $meta.tags,
+            "--original",
+            "--no-location",
+            "--profile-base", $profileBase,
+            "--exec"
+          )
+          if ($meta.collection) {
+            $cmdArgs += @("--collection", $meta.collection)
+          }
+          Write-Host "Running web_publisher.py for $($meta.episode_id)..."
+          & $py @cmdArgs 2>&1 | Tee-Object -FilePath $logPath
+          $rc = $LASTEXITCODE
+          "log_path=$logPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          exit $rc
 
       - name: Comment result on Issue
         if: always() && steps.upload.outcome != 'skipped'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUM: ${{ github.event.issue.number }}
-          EP_ID: ${{ steps.ep.outputs.episode_id }}
-          OUTCOME: ${{ steps.upload.outcome }}
         run: |
-          LOG_TAIL=$(tail -n 25 /tmp/channels_upload.log || true)
-          if [ "$OUTCOME" = "success" ]; then
-            gh issue comment "$ISSUE_NUM" --body "✅ \`${EP_ID}\` 已自动发布至微信视频号！
+          $py = "${{ steps.py.outputs.exe }}"
+          $logPath = Join-Path $env:RUNNER_TEMP "channels_upload.log"
+          $outcome = "${{ steps.upload.outcome }}"
+          $epId = "${{ steps.ep.outputs.episode_id }}"
+          & $py scripts/channels_ci_helper.py comment --outcome $outcome --episode-id $epId --log-file $logPath
 
-          \`\`\`text
-          ${LOG_TAIL}
-          \`\`\`"
-          else
-            gh issue comment "$ISSUE_NUM" --body "❌ \`${EP_ID}\` 微信视频号自动发布失败：
-
-          \`\`\`text
-          ${LOG_TAIL}
-          \`\`\`"
-          fi
+      - name: Cleanup temporary assets
+        if: always()
+        run: |
+          $assetDir = Join-Path $env:RUNNER_TEMP "channels_assets"
+          $logPath = Join-Path $env:RUNNER_TEMP "channels_upload.log"
+          if (Test-Path $assetDir) { Remove-Item -Path $assetDir -Recurse -Force -ErrorAction SilentlyContinue }
+          if (Test-Path $logPath) { Remove-Item -Path $logPath -Force -ErrorAction SilentlyContinue }

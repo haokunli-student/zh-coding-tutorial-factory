@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Pure-stdlib helper for WeChat Channels self-hosted GitHub Actions workflow."""
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+
+def api_headers(token: str, accept: str = "application/vnd.github+json") -> dict:
+    return {
+        "Authorization": f"Bearer {token}",
+        "Accept": accept,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "zh-coding-tutorial-factory-channels-helper",
+    }
+
+
+def api_get_json(url: str, token: str) -> dict:
+    req = urllib.request.Request(url, headers=api_headers(token))
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def api_download(url: str, token: str, dest: pathlib.Path) -> None:
+    req = urllib.request.Request(
+        url,
+        headers=api_headers(token, accept="application/octet-stream"),
+    )
+    with urllib.request.urlopen(req, timeout=300) as resp, dest.open("wb") as fh:
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk:
+                break
+            fh.write(chunk)
+
+
+def api_post_json(url: str, token: str, payload: dict) -> dict:
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = api_headers(token)
+    headers["Content-Type"] = "application/json; charset=utf-8"
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def require_env(name: str) -> str:
+    val = os.environ.get(name, "").strip()
+    if not val:
+        raise SystemExit(f"Missing required environment variable: {name}")
+    return val
+
+
+def cmd_prepare(args: argparse.Namespace) -> None:
+    token = require_env("GITHUB_TOKEN")
+    repo = require_env("GITHUB_REPOSITORY")
+    issue_num = require_env("ISSUE_NUM")
+
+    issue = api_get_json(f"https://api.github.com/repos/{repo}/issues/{issue_num}", token)
+    body = issue.get("body") or ""
+
+    m = re.search(r"<!--\s*episode_id:\s*([A-Za-z0-9._-]+)\s*-->", body)
+    if not m:
+        raise SystemExit("Could not extract episode_id marker from issue body")
+    ep_id = m.group(1)
+
+    mb = re.search(r"```json\s+bili-meta\s*\r?\n([\s\S]*?)\r?\n```", body)
+    meta = json.loads(mb.group(1)) if mb else {}
+
+    title = str(meta.get("title", ep_id)).strip()[:22]
+    desc_raw = str(meta.get("desc", "")).strip()
+    desc = desc_raw.splitlines()[0][:200] if desc_raw else ""
+    tags_list = meta.get("tags", [])
+    tags = " ".join(
+        "#" + str(t).strip()
+        for t in tags_list[:5]
+        if str(t).strip()
+    )
+
+    collection = str(meta.get("collection", "")).strip()
+    if not collection:
+        if ep_id.startswith("pandas-"):
+            collection = "Pandas精讲"
+        elif ep_id.startswith("numpy-"):
+            collection = "NumPy精讲"
+
+    release_tag = f"ep-{ep_id}"
+    release = api_get_json(
+        f"https://api.github.com/repos/{repo}/releases/tags/{release_tag}",
+        token,
+    )
+    assets = {a["name"]: a for a in release.get("assets", [])}
+
+    out_dir = pathlib.Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    video_name = f"{ep_id}-final.mp4"
+    cover_name = f"{ep_id}-cover-3x4.png"
+
+    if video_name not in assets:
+        raise SystemExit(f"Release {release_tag} is missing required asset: {video_name}")
+    if cover_name not in assets:
+        raise SystemExit(f"Release {release_tag} is missing required asset: {cover_name}")
+
+    video_path = out_dir / video_name
+    cover_path = out_dir / cover_name
+
+    print(f"Downloading {video_name} from release {release_tag}...")
+    api_download(assets[video_name]["url"], token, video_path)
+    print(f"Downloading {cover_name} from release {release_tag}...")
+    api_download(assets[cover_name]["url"], token, cover_path)
+
+    meta_out = {
+        "episode_id": ep_id,
+        "title": title,
+        "desc": desc,
+        "tags": tags,
+        "collection": collection,
+        "video": str(video_path),
+        "cover": str(cover_path),
+    }
+    meta_out_path = pathlib.Path(args.meta_out)
+    meta_out_path.parent.mkdir(parents=True, exist_ok=True)
+    meta_out_path.write_text(json.dumps(meta_out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Prepared metadata: {meta_out_path}")
+    print(f"  episode_id={ep_id}, title={title}, collection={collection or '(none)'}")
+
+
+def cmd_comment(args: argparse.Namespace) -> None:
+    token = require_env("GITHUB_TOKEN")
+    repo = require_env("GITHUB_REPOSITORY")
+    issue_num = require_env("ISSUE_NUM")
+
+    if args.body:
+        comment_body = args.body
+    else:
+        log_tail = ""
+        if args.log_file:
+            p = pathlib.Path(args.log_file)
+            if p.exists():
+                text = p.read_text(encoding="utf-8", errors="replace")
+                lines = text.splitlines()[-25:]
+                log_tail = "\n".join(lines)
+        ep_id = args.episode_id or "unknown"
+        if args.outcome == "success":
+            comment_body = (
+                f"✅ `{ep_id}` 已自动发布至微信视频号！（via 本机 Self-Hosted Runner）\n\n"
+                f"```text\n{log_tail}\n```"
+            )
+        else:
+            comment_body = (
+                f"❌ `{ep_id}` 微信视频号自动发布失败（Issue 保持打开状态，排查后可再次评论 `/publish-channels` 重试）：\n\n"
+                f"```text\n{log_tail}\n```"
+            )
+
+    api_post_json(
+        f"https://api.github.com/repos/{repo}/issues/{issue_num}/comments",
+        token,
+        {"body": comment_body},
+    )
+    print(f"Posted comment to issue #{issue_num}.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="WeChat Channels CI helper")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_prep = sub.add_parser("prepare", help="Fetch issue metadata and download release assets")
+    p_prep.add_argument("--out-dir", required=True)
+    p_prep.add_argument("--meta-out", required=True)
+    p_prep.set_defaults(func=cmd_prepare)
+
+    p_cmt = sub.add_parser("comment", help="Post result comment to the GitHub issue")
+    p_cmt.add_argument("--outcome", default="failure")
+    p_cmt.add_argument("--episode-id", default="")
+    p_cmt.add_argument("--log-file", default="")
+    p_cmt.add_argument("--body", default="")
+    p_cmt.set_defaults(func=cmd_comment)
+
+    args = parser.parse_args()
+    try:
+        args.func(args)
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        raise SystemExit(f"GitHub API HTTP {exc.code}: {err_body}")
+
+
+if __name__ == "__main__":
+    main()

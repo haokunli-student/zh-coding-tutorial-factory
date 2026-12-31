@@ -20,7 +20,7 @@ jobs:
       !github.event.issue.pull_request &&
       startsWith(github.event.issue.title, '[Review] Publish ') &&
       (
-        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '/publish')) ||
+        (github.event_name == 'issue_comment' && (contains(github.event.comment.body, '/publish-all') || (contains(github.event.comment.body, '/publish') && !contains(github.event.comment.body, '/publish-channels')))) ||
         (github.event_name == 'issues' && github.event.label.name == 'approved')
       )
 
