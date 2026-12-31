@@ -86,6 +86,7 @@ def build_upload_cmd(
 ) -> list[str]:
     return [
         "biliup",
+        "--yes",
         "-u",
         str(cookie),
         "upload",
