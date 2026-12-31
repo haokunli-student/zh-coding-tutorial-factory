@@ -11,18 +11,23 @@ on:
   workflow_dispatch:
     inputs:
       preview_only:
-        description: "Only render cover + scene preview stills (fast QA)"
+        description: "Only render cover + scene preview stills + QA contact sheet (fast QA)"
         type: boolean
         required: false
         default: false
       publish_release:
-        description: "Upload final MP4 and 3:4 cover to GitHub Release"
+        description: "Upload final MP4, 3:4 cover, and QA sheet to GitHub Release"
         type: boolean
         required: false
         default: true
 
 permissions:
   contents: write
+  issues: write
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   render:
@@ -75,18 +80,6 @@ jobs:
           fi
           ls -lh public/fonts/NotoSansSC-VF.ttf
 
-      - name: Synthesize pure-stdlib BGM and SFX
-        run: python scripts/build_sfx_bgm.py
-
-      - name: Synthesize edge-tts voiceovers and WordBoundary cues
-        run: python scripts/build_audio.py
-
-      - name: Type-check Remotion project
-        run: npx tsc --noEmit
-
-      - name: Render 3:4 cover and scene preview stills
-        run: python scripts/render_previews.py
-
       - name: Read episodeId
         id: meta
         run: |
@@ -94,13 +87,39 @@ jobs:
           echo "episode_id=${EP_ID}" >> "$GITHUB_OUTPUT"
           echo "Episode ID: ${EP_ID}"
 
+      - name: Synthesize pure-stdlib BGM and SFX
+        run: python scripts/build_sfx_bgm.py
+
+      - name: Synthesize edge-tts voiceovers and WordBoundary cues
+        run: python scripts/build_audio.py
+
+      - name: Verify episode cues and guardrails
+        run: python scripts/verify_episode.py
+
+      - name: Type-check Remotion project
+        id: tsc
+        run: |
+          mkdir -p out
+          if npx tsc --noEmit > out/tsc_log.txt 2>&1; then
+            echo "status=PASS" >> "$GITHUB_OUTPUT"
+            echo "TypeScript check passed."
+          else
+            echo "status=FAIL" >> "$GITHUB_OUTPUT"
+            cat out/tsc_log.txt
+            exit 1
+          fi
+
+      - name: Render 3:4 cover, scene previews, and QA sheet
+        run: python scripts/render_previews.py
+
       - name: Render full 1080p MP4 and master audio (-14 LUFS)
         if: ${{ inputs.preview_only != true }}
         run: |
           EP_ID="${{ steps.meta.outputs.episode_id }}"
           npx remotion render MainVideo out/video-raw.mp4 --codec h264 --crf 17 --overwrite
-          python scripts/master_audio.py out/video-raw.mp4 "out/${EP_ID}-final.mp4"
+          python scripts/master_audio.py out/video-raw.mp4 "out/${EP_ID}-final.mp4" | tee out/loudness_log.txt
           cp out/cover_3x4.png "out/${EP_ID}-cover-3x4.png"
+          cp out/qa_sheet.png "out/${EP_ID}-qa-sheet.png"
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
@@ -109,8 +128,11 @@ jobs:
           path: |
             out/*-final.mp4
             out/*-cover-3x4.png
+            out/*-qa-sheet.png
             out/cover_3x4.png
+            out/qa_sheet.png
             out/s*.png
+            out/verify_report.md
           if-no-files-found: warn
           retention-days: 30
 
@@ -123,10 +145,87 @@ jobs:
           TAG="ep-${EP_ID}"
           MP4="out/${EP_ID}-final.mp4"
           COVER="out/${EP_ID}-cover-3x4.png"
+          QA="out/${EP_ID}-qa-sheet.png"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$MP4" "$COVER" --clobber
+            gh release upload "$TAG" "$MP4" "$COVER" "$QA" --clobber
           else
-            gh release create "$TAG" "$MP4" "$COVER" \
-              --title "${EP_ID} (1080p + 3:4 Cover)" \
+            gh release create "$TAG" "$MP4" "$COVER" "$QA" \
+              --title "${EP_ID} (1080p + 3:4 Cover + QA Sheet)" \
               --notes "Automated Remotion build for \`${EP_ID}\` (1920x1080 30fps h264 + -14 LUFS aac)."
           fi
+
+      - name: Report Build Status to GitHub Issue (MCP-readable feedback loop)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+          EP_ID: ${{ steps.meta.outputs.episode_id }}
+          TSC_STATUS: ${{ steps.tsc.outputs.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPO_SLUG: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          import os, pathlib, subprocess
+
+          ep_id = os.environ.get("EP_ID") or "unknown"
+          job_status = os.environ.get("JOB_STATUS", "unknown").upper()
+          tsc_status = os.environ.get("TSC_STATUS") or "SKIPPED"
+          run_url = os.environ.get("RUN_URL", "")
+          repo = os.environ.get("REPO_SLUG", "")
+          sha = os.environ.get("COMMIT_SHA", "")[:7]
+          icon = "✅" if job_status == "SUCCESS" else "❌"
+
+          parts = [
+              f"## {icon} Build Status: `{ep_id}` ({job_status})",
+              f"- **Commit**: `{sha}` | **TypeCheck**: `{tsc_status}` | **Workflow**: {run_url}",
+              f"- **Release**: https://github.com/{repo}/releases/tag/ep-{ep_id}",
+              "",
+          ]
+
+          verify_path = pathlib.Path("out/verify_report.md")
+          if verify_path.exists():
+              parts.append(verify_path.read_text(encoding="utf-8").strip())
+              parts.append("")
+
+          tsc_path = pathlib.Path("out/tsc_log.txt")
+          if tsc_status == "FAIL" and tsc_path.exists():
+              err_lines = tsc_path.read_text(encoding="utf-8").splitlines()[:40]
+              parts.append("#### TypeScript Errors (top 40 lines)")
+              parts.append("```text")
+              parts.extend(err_lines)
+              parts.append("```")
+              parts.append("")
+
+          loud_path = pathlib.Path("out/loudness_log.txt")
+          if loud_path.exists():
+              loud_lines = loud_path.read_text(encoding="utf-8").splitlines()[-15:]
+              parts.append("#### Audio Mastering Summary")
+              parts.append("```text")
+              parts.extend(loud_lines)
+              parts.append("```")
+
+          body = "\n".join(parts)
+          body_file = pathlib.Path("out/issue_comment.md")
+          body_file.write_text(body, encoding="utf-8")
+
+          res = subprocess.run(
+              ["gh", "issue", "list", "--state", "open", "--search", "Build Status Report in:title", "--json", "number,title", "--jq", ".[0].number"],
+              capture_output=True, text=True, check=False
+          )
+          issue_num = res.stdout.strip()
+          if not issue_num:
+              create = subprocess.run(
+                  ["gh", "issue", "create", "--title", "Build Status Report", "--body", "Automated CI verification & build logs for GitHub MCP self-healing."],
+                  capture_output=True, text=True, check=True
+              )
+              issue_url = create.stdout.strip()
+              issue_num = issue_url.rstrip("/").split("/")[-1]
+
+          subprocess.run(
+              ["gh", "issue", "comment", issue_num, "--body-file", str(body_file)],
+              check=True
+          )
+          print(f"Posted build report to Issue #{issue_num}")
+          PY
