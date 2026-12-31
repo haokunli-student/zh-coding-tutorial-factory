@@ -870,9 +870,13 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
                 (d.innerText || '').includes('编辑个人主页卡片') ||
                 (d.innerText || '').includes('上传封面'));
             if (coverDlgs.length === 0) return { state: 'dialog-closed' };
+            // rect=0x0 的「确定」是隐藏模板按钮（实测连点无效、locator 也找不到），必须忽略，
+            // 否则会永远卡在它上面而点不到父弹窗真正可见的「确认」。
             const btns = coverDlgs.flatMap(d => [...d.querySelectorAll('button')])
-                .filter(b => getComputedStyle(b).display !== 'none'
-                    && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled'));
+                .filter(b => { const r = b.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0
+                        && getComputedStyle(b).display !== 'none'
+                        && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled'); });
             const texts = btns.map(b => (b.innerText || '').trim());
             for (const label of ['确定', '使用此素材', '确认', '完成', '保存']) {
                 const btn = btns.find(b => (b.innerText || '').trim() === label);
