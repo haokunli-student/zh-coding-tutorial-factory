@@ -5,7 +5,7 @@ import { Backdrop } from "../components/Backdrop";
 import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
-const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 270);
+const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 250);
 
 export const Scene6: React.FC = () => {
   const frame = useCurrentFrame();
@@ -69,7 +69,7 @@ export const Scene6: React.FC = () => {
         {/* EP.03 Next Card */}
         <div
           style={{
-            width: 1120,
+            width: 1180,
             borderRadius: 28,
             padding: "36px 46px",
             background: teaserOn ? "rgba(11,17,32,0.96)" : "rgba(11,17,32,0.68)",
@@ -101,12 +101,12 @@ export const Scene6: React.FC = () => {
             </span>
           </div>
 
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 40, fontWeight: 900, color: COLORS.text }}>
-            3. 分组聚合（groupby）、透视统计与窗口函数
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 38, fontWeight: 900, color: COLORS.text, whiteSpace: "nowrap" }}>
+            3. 分组运算核心（groupby：agg / transform / apply）
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>
-            {["groupby / agg", "transform", "rolling / window"].map((tag, i) => {
+            {["Split-Apply-Combine", "agg / transform / apply", "rank / cut / qcut"].map((tag, i) => {
               const col = i === 0 ? COLORS.cyan : i === 1 ? COLORS.emerald : COLORS.violet;
               return (
                 <div

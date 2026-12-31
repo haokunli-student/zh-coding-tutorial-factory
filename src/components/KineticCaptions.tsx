@@ -20,7 +20,7 @@ function displayCharLen(s: string): number {
 }
 
 function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
-  // Pass 1: merge snake_case chains (e.g. fill_value, one_to_one, many_to_one, pivot_table)
+  // Pass 1: merge snake_case chains (e.g. fill_value, one_to_one, many_to_one, pivot_table, set_index, reset_index)
   const pass1: WordTiming[] = [];
   for (let i = 0; i < words.length; i++) {
     let acc = { ...words[i] };
@@ -38,7 +38,7 @@ function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
     pass1.push(acc);
   }
 
-  // Pass 2: merge df/pd/s1 + method/attr -> e.g. pd.merge, pd.concat, pd.melt, s1.add
+  // Pass 2: merge df/pd/s1 + method/attr
   const out: WordTiming[] = [];
   for (let i = 0; i < pass1.length; i++) {
     const cur = pass1[i];
@@ -46,7 +46,7 @@ function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
     if (
       cur.text === "pd" &&
       next &&
-      ["merge", "concat", "melt", "pivot_table", "DataFrame", "Series"].includes(next.text)
+      ["merge", "concat", "melt", "pivot_table", "DataFrame", "Series", "cut", "qcut"].includes(next.text)
     ) {
       out.push({
         text: `pd.${next.text}`,
@@ -61,9 +61,22 @@ function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
     if (
       (cur.text === "df" || cur.text === "s1") &&
       next &&
-      ["index", "columns", "dtypes", "shape", "loc", "iloc", "sort_values", "sort_index", "add", "pivot", "pivot_table"].includes(
-        next.text
-      )
+      [
+        "index",
+        "columns",
+        "dtypes",
+        "shape",
+        "loc",
+        "iloc",
+        "sort_values",
+        "sort_index",
+        "add",
+        "pivot",
+        "pivot_table",
+        "set_index",
+        "reset_index",
+        "groupby",
+      ].includes(next.text)
     ) {
       out.push({
         text: `${cur.text}.${next.text}`,

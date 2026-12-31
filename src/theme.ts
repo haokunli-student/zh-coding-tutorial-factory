@@ -74,7 +74,6 @@ const CRIMSON_TERMS = [
   "传染",
   "缺失",
   "爆掉",
-  "防爆",
   "大坑",
   "报错",
   "重复",
@@ -85,6 +84,8 @@ const EMERALD_TERMS = [
   "fill_value",
   "ignore_index",
   "pivot_table",
+  "reset_index",
+  "set_index",
   "many_to_one",
   "one_to_one",
   "validate",
@@ -96,12 +97,17 @@ const EMERALD_TERMS = [
   "right_on",
   "id_vars",
   "groupby",
+  "transform",
+  "apply",
+  "agg",
   "原地拦停",
   "自动聚合",
   "优雅避坑",
   "干净利落",
   "全部打通",
   "一键折叠",
+  "一键打平",
+  "精准定位",
   "重置连续行号",
   "补齐",
   "防爆",
@@ -113,6 +119,7 @@ const AMBER_TERMS = [
   "axis=1",
   "inner",
   "left",
+  "right",
   "outer",
   "columns",
   "values",
@@ -127,12 +134,14 @@ const AMBER_TERMS = [
   "横向",
   "交集",
   "并集",
+  "元组",
   "第二集",
   "第三集",
   "下一集",
   "十万行",
   "两行",
   "四行",
+  "四种方式",
   "四大核心",
 ];
 
@@ -140,6 +149,7 @@ const CYAN_TERMS = [
   "Pandas",
   "DataFrame",
   "Series",
+  "MultiIndex",
   "Excel",
   "SQL",
   "merge",
@@ -150,15 +160,15 @@ const CYAN_TERMS = [
   "索引自动对齐",
   "自动对齐",
   "索引对齐",
+  "索引重塑",
+  "多层索引",
   "多表合并",
   "数据重塑",
   "长宽表互转",
   "长表转宽表",
   "宽表转长表",
   "透视宽表",
-  "透视统计",
-  "分组聚合",
-  "窗口函数",
+  "分组运算",
   "关联键",
   "速查卡",
   "索引",
@@ -178,6 +188,8 @@ export function classifyToken(raw: string): HighlightKind {
     t.includes("fill_value") ||
     t.includes("ignore_index") ||
     t.includes("pivot_table") ||
+    t.includes("reset_index") ||
+    t.includes("set_index") ||
     t.includes("validate") ||
     t.includes("one_to_one") ||
     t.includes("many_to_one") ||
