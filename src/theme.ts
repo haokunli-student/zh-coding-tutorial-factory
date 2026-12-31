@@ -60,115 +60,108 @@ export function useNotoFont(): boolean {
 }
 
 const CRIMSON_TERMS = [
-  "SettingWithCopyWarning",
-  ".iloc",
-  "iloc",
-  "左闭右开",
-  "链式索引",
-  "链式赋值",
-  "临时拷贝",
-  "警告",
+  "MergeError",
+  "笛卡尔积",
+  "行数爆炸",
+  "内存瞬间爆掉",
+  "重复翻倍",
+  "多对多",
+  "隐蔽大坑",
+  "线上事故",
+  "直接报错",
+  "NaN",
+  "空值",
+  "传染",
+  "缺失",
+  "爆掉",
+  "防爆",
   "大坑",
-  "改丢",
-  "纹丝不动",
-  "少一行",
-  "多一行",
-  "全盘皆错",
-  "写错",
-  "写混",
-  "踩坑",
-  "严禁",
-  "and",
-  "or",
-  "拷贝",
-  "不含",
+  "报错",
+  "重复",
+  "硬加",
 ];
 
 const EMERALD_TERMS = [
-  ".sort_values",
-  "sort_values",
-  ".sort_index",
-  "sort_index",
-  ".isin",
-  "isin",
-  ".copy",
-  "copy",
-  ".loc",
-  "loc",
-  "DataFrame",
-  "Series",
-  "原地赋值",
-  "两边都包含",
-  "包含",
-  "超级表格",
-  "一步到位",
-  "断开联系",
-  "隔离",
-  "优雅",
-  "干脆利落",
-  "彻底打通",
-  "绝不踩坑",
-  "告别警告",
+  "fill_value",
+  "ignore_index",
+  "pivot_table",
+  "many_to_one",
+  "one_to_one",
+  "validate",
+  "aggfunc",
+  "pd.merge",
+  "pd.concat",
+  "pd.melt",
+  "left_on",
+  "right_on",
+  "id_vars",
+  "groupby",
+  "原地拦停",
+  "自动聚合",
+  "优雅避坑",
+  "干净利落",
+  "全部打通",
+  "一键折叠",
+  "重置连续行号",
+  "补齐",
+  "防爆",
+  "避坑",
 ];
 
 const AMBER_TERMS = [
-  "df.index",
-  "df.columns",
-  "df.dtypes",
-  "df.shape",
+  "axis=0",
+  "axis=1",
+  "inner",
+  "left",
+  "outer",
   "columns",
-  "dtypes",
+  "values",
   "index",
-  "shape",
-  "右端点",
+  "sum",
+  "mean",
+  "True",
   "行标签",
   "列标签",
   "行号",
-  "列号",
-  "第0行",
-  "第1行",
-  "第2行",
-  "ascending",
-  "False",
-  "100",
-  "第一集",
+  "纵向",
+  "横向",
+  "交集",
+  "并集",
   "第二集",
+  "第三集",
   "下一集",
-  "四大属性",
-  "四大模块",
-  "两种",
-  "十倍",
-  "几行几列",
-  "0",
-  "1",
-  "2",
+  "十万行",
+  "两行",
+  "四行",
+  "四大核心",
 ];
 
 const CYAN_TERMS = [
   "Pandas",
-  "NumPy",
-  "Python",
-  "布尔掩码",
-  "条件筛选",
-  "多条件",
-  "按位运算符",
-  "小括号",
-  "括号",
-  "排序",
-  "降序",
-  "切片",
-  "索引",
-  "一维数组",
-  "二维表格",
-  "行索引",
+  "DataFrame",
+  "Series",
+  "Excel",
+  "SQL",
+  "merge",
+  "concat",
+  "pivot",
+  "melt",
+  "add",
+  "索引自动对齐",
   "自动对齐",
+  "索引对齐",
   "多表合并",
   "数据重塑",
+  "长宽表互转",
+  "长表转宽表",
+  "宽表转长表",
+  "透视宽表",
+  "透视统计",
+  "分组聚合",
+  "窗口函数",
+  "关联键",
   "速查卡",
-  "榜一",
-  "列名",
-  "数据类型",
-  "属性",
+  "索引",
 ];
 
 export type HighlightKind = "none" | "crimson" | "emerald" | "amber" | "cyan";
@@ -176,13 +169,29 @@ export type HighlightKind = "none" | "crimson" | "emerald" | "amber" | "cyan";
 export function classifyToken(raw: string): HighlightKind {
   const t = raw.trim();
   if (!t) return "none";
-  // Longest / most specific terms checked first so .iloc never falls through to .loc
-  if (t.includes("SettingWithCopyWarning")) return "crimson";
-  if (t.includes(".iloc") || t.includes("iloc")) return "crimson";
-  if (t.includes(".loc") || t.includes("loc")) return "emerald";
-  if (t.includes("sort_values") || t.includes("sort_index") || t.includes("isin") || t.includes("copy")) {
+
+  // Longest / most specific terms checked first
+  if (t.includes("MergeError") || t.includes("笛卡尔积") || t.includes("行数爆炸") || t === "NaN") {
+    return "crimson";
+  }
+  if (
+    t.includes("fill_value") ||
+    t.includes("ignore_index") ||
+    t.includes("pivot_table") ||
+    t.includes("validate") ||
+    t.includes("one_to_one") ||
+    t.includes("many_to_one") ||
+    t.includes("aggfunc") ||
+    t.includes("left_on") ||
+    t.includes("right_on") ||
+    t.includes("id_vars") ||
+    t.includes("pd.merge") ||
+    t.includes("pd.concat") ||
+    t.includes("pd.melt")
+  ) {
     return "emerald";
   }
+
   for (const w of CRIMSON_TERMS) {
     if (t.includes(w)) return "crimson";
   }

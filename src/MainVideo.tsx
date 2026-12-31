@@ -3,20 +3,20 @@ import { AbsoluteFill, Audio, Loop, Sequence, staticFile } from "remotion";
 import { SCENES_AUDIO, SERIES_LABEL } from "./captionsData";
 import { ColorGrade } from "./components/ColorGrade";
 import { KineticCaptions } from "./components/KineticCaptions";
-import { Scene1SeriesDataFrame } from "./scenes/Scene1SeriesDataFrame";
-import { Scene2LocVsIloc } from "./scenes/Scene2LocVsIloc";
-import { Scene3FilterSort } from "./scenes/Scene3FilterSort";
-import { Scene4SettingWithCopy } from "./scenes/Scene4SettingWithCopy";
+import { Scene1IndexAlignment } from "./scenes/Scene1IndexAlignment";
+import { Scene2MergeConcat } from "./scenes/Scene2MergeConcat";
+import { Scene3PivotMelt } from "./scenes/Scene3PivotMelt";
+import { Scene4ManyToManyTrap } from "./scenes/Scene4ManyToManyTrap";
 import { Scene5CheatSheet } from "./scenes/Scene5CheatSheet";
 import { Scene6OutroTeaser } from "./scenes/Scene6OutroTeaser";
 import { COLORS, FONT_FAMILY, MONO_FAMILY, useNotoFont } from "./theme";
 import { cueFrame } from "./utils/cue";
 
 const SCENE_COMPONENTS = [
-  Scene1SeriesDataFrame,
-  Scene2LocVsIloc,
-  Scene3FilterSort,
-  Scene4SettingWithCopy,
+  Scene1IndexAlignment,
+  Scene2MergeConcat,
+  Scene3PivotMelt,
+  Scene4ManyToManyTrap,
   Scene5CheatSheet,
   Scene6OutroTeaser,
 ];
@@ -32,11 +32,11 @@ export const MainVideo: React.FC = () => {
   });
 
   const warningCue = SCENES_AUDIO[3]
-    ? cueFrame(SCENES_AUDIO[3].words, "SettingWithCopyWarning", 119)
-    : 119;
+    ? cueFrame(SCENES_AUDIO[3].words, "行数爆炸", 130)
+    : 130;
   const sheetCue = SCENES_AUDIO[4]
-    ? cueFrame(SCENES_AUDIO[4].words, "看表", 91)
-    : 91;
+    ? cueFrame(SCENES_AUDIO[4].words, "自动对齐", 85)
+    : 85;
 
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bg, fontFamily: FONT_FAMILY }}>

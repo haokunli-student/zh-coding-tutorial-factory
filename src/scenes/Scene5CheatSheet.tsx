@@ -10,34 +10,34 @@ const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
   {
     num: "01",
-    title: "看表四大属性",
-    code: "df.index / columns / dtypes / shape",
-    desc: "Series 一维带索引 · DataFrame 每列共享行索引",
-    cue: cueFrame(WORDS, "看表", 91),
+    title: "索引自动对齐",
+    code: "s1.add(s2, fill_value=0)",
+    desc: "直接相加缺失处补 NaN · 用 add + fill_value=0 干净补齐",
+    cue: cueFrame(WORDS, "自动对齐", 85),
     color: COLORS.amber,
   },
   {
     num: "02",
-    title: "切片边界口诀",
-    code: ".loc['a':'c'] 含右  vs  .iloc[0:2] 不含右",
-    desc: "标签闭区间（3 行） · 整数位置左闭右开（2 行）",
-    cue: cueFrame(WORDS, "切片", 216),
+    title: "多表合并双招",
+    code: "pd.merge(how/on) · concat(axis=0/1)",
+    desc: "按键连用 merge(left_on/right_on) · 堆叠用 concat + ignore_index",
+    cue: cueFrame(WORDS, "多表合并", 230),
     color: COLORS.emerald,
   },
   {
     num: "03",
-    title: "筛选与排序",
-    code: "(cond1) & (cond2) · .isin() · sort_*",
-    desc: "多条件必套括号 · 按值 sort_values · 按标 sort_index",
-    cue: cueFrame(WORDS, "多条件", 342),
+    title: "长宽表互转",
+    code: "pivot_table(aggfunc)  ↔  pd.melt()",
+    desc: "重复键必用 pivot_table 聚合 · 宽转长用 melt 固定 id_vars",
+    cue: cueFrame(WORDS, "长宽表", 420),
     color: COLORS.cyan,
   },
   {
     num: "04",
-    title: "安全赋值铁律",
-    code: 'df.loc[cond, "col"] = val  /  .copy()',
-    desc: "严禁 df[cond]['col'] 链式赋值，彻底告别 Warning",
-    cue: cueFrame(WORDS, "改数据", 546),
+    title: "防行数爆炸铁律",
+    code: 'validate="one_to_one" / "many_to_one"',
+    desc: "严防多对多笛卡尔积，键意外重复即抛 MergeError 拦停",
+    cue: cueFrame(WORDS, "validate", 580),
     color: COLORS.crimson,
   },
 ];
@@ -68,10 +68,10 @@ export const Scene5CheatSheet: React.FC = () => {
       >
         <div>
           <div style={{ fontFamily: FONT_FAMILY, fontSize: 48, fontWeight: 900, color: COLORS.text }}>
-            EP.01 一张图速查卡
+            EP.02 一张图速查卡
           </div>
           <div style={{ fontFamily: FONT_FAMILY, fontSize: 23, fontWeight: 600, color: COLORS.muted, marginTop: 6 }}>
-            写 Pandas 前扫一眼，四大高频考点绝不写错
+            索引对齐、多表合并与数据重塑，四大高频操作一键对照
           </div>
         </div>
         <div
@@ -153,7 +153,7 @@ export const Scene5CheatSheet: React.FC = () => {
               <div
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 22,
+                  fontSize: 21,
                   fontWeight: 800,
                   color: card.color,
                   background: "#060b14",
@@ -167,7 +167,7 @@ export const Scene5CheatSheet: React.FC = () => {
                 {card.code}
               </div>
 
-              <div style={{ fontFamily: FONT_FAMILY, fontSize: 21, fontWeight: 600, color: COLORS.muted }}>
+              <div style={{ fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: 600, color: COLORS.muted }}>
                 {card.desc}
               </div>
             </div>

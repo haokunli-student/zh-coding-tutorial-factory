@@ -20,40 +20,53 @@ function displayCharLen(s: string): number {
 }
 
 function mergeIdentifierTokens(words: WordTiming[]): WordTiming[] {
-  // Pass 1: merge "sort" + "_" + "values" / "index" into a single token
+  // Pass 1: merge snake_case chains (e.g. fill_value, one_to_one, many_to_one, pivot_table)
   const pass1: WordTiming[] = [];
   for (let i = 0; i < words.length; i++) {
-    const cur = words[i];
-    const next = words[i + 1];
-    const next2 = words[i + 2];
-    if (next && next2 && next.text === "_") {
-      pass1.push({
-        text: `${cur.text}_${next2.text}`,
-        startSec: cur.startSec,
+    let acc = { ...words[i] };
+    while (i + 2 < words.length && words[i + 1].text === "_") {
+      const next2 = words[i + 2];
+      acc = {
+        text: `${acc.text}_${next2.text}`,
+        startSec: acc.startSec,
         endSec: next2.endSec,
-        startFrame: cur.startFrame,
+        startFrame: acc.startFrame,
         endFrame: next2.endFrame,
-      });
+      };
       i += 2;
-      continue;
     }
-    pass1.push(cur);
+    pass1.push(acc);
   }
 
-  // Pass 2: merge "df" + attr -> "df.<attr>"
+  // Pass 2: merge df/pd/s1 + method/attr -> e.g. pd.merge, pd.concat, pd.melt, s1.add
   const out: WordTiming[] = [];
   for (let i = 0; i < pass1.length; i++) {
     const cur = pass1[i];
     const next = pass1[i + 1];
     if (
-      cur.text === "df" &&
+      cur.text === "pd" &&
       next &&
-      ["index", "columns", "dtypes", "shape", "loc", "iloc", "sort_values", "sort_index"].includes(
+      ["merge", "concat", "melt", "pivot_table", "DataFrame", "Series"].includes(next.text)
+    ) {
+      out.push({
+        text: `pd.${next.text}`,
+        startSec: cur.startSec,
+        endSec: next.endSec,
+        startFrame: cur.startFrame,
+        endFrame: next.endFrame,
+      });
+      i += 1;
+      continue;
+    }
+    if (
+      (cur.text === "df" || cur.text === "s1") &&
+      next &&
+      ["index", "columns", "dtypes", "shape", "loc", "iloc", "sort_values", "sort_index", "add", "pivot", "pivot_table"].includes(
         next.text
       )
     ) {
       out.push({
-        text: `df.${next.text}`,
+        text: `${cur.text}.${next.text}`,
         startSec: cur.startSec,
         endSec: next.endSec,
         startFrame: cur.startFrame,

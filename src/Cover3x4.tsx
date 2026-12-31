@@ -60,7 +60,7 @@ export const Cover3x4: React.FC = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              PANDAS 系列 · 第 01 集
+              PANDAS 系列 · 第 02 集
             </span>
           </div>
           <div
@@ -76,15 +76,15 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            EP.01
+            EP.02
           </div>
         </div>
 
-        {/* 3-Line Headline (whiteSpace: nowrap on every row, <= 25 chars total) */}
+        {/* 3-Line Headline (whiteSpace: nowrap on every row, 23 chars total <= 25) */}
         <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 10 }}>
           <div
             style={{
-              fontSize: 82,
+              fontSize: 84,
               fontWeight: 900,
               color: COLORS.text,
               lineHeight: 1.08,
@@ -92,23 +92,23 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            Pandas入门第1集
+            Pandas第2集
           </div>
           <div
             style={{
-              fontSize: 78,
+              fontSize: 82,
               fontWeight: 900,
               lineHeight: 1.1,
               whiteSpace: "nowrap",
               letterSpacing: -1,
             }}
           >
-            <span style={{ color: COLORS.emerald }}>loc含右</span>{" "}
-            <span style={{ color: COLORS.crimson }}>iloc左闭右开</span>
+            <span style={{ color: COLORS.cyan }}>merge</span>
+            <span style={{ color: COLORS.crimson }}>防爆坑</span>
           </div>
           <div
             style={{
-              fontSize: 80,
+              fontSize: 84,
               fontWeight: 900,
               color: COLORS.amber,
               lineHeight: 1.08,
@@ -116,11 +116,11 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            告别链式赋值坑
+            对齐重塑全通
           </div>
         </div>
 
-        {/* Center Visual Comparison: .loc vs .iloc */}
+        {/* Center Visual Comparison: Many-to-Many Explosion vs validate Guardrail */}
         <div
           style={{
             borderRadius: 30,
@@ -134,66 +134,7 @@ export const Cover3x4: React.FC = () => {
           }}
         >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
-            {/* .loc card */}
-            <div
-              style={{
-                borderRadius: 22,
-                background: "rgba(52,211,153,0.1)",
-                border: `2.5px solid ${COLORS.emerald}`,
-                padding: "22px 20px",
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: MONO_FAMILY,
-                  fontSize: 30,
-                  fontWeight: 900,
-                  color: COLORS.emerald,
-                  textAlign: "center",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                .loc['a':'c']
-              </div>
-              <div
-                style={{
-                  fontSize: 22,
-                  fontWeight: 800,
-                  color: COLORS.emerald,
-                  textAlign: "center",
-                }}
-              >
-                ✓ 包含右端点（3 行）
-              </div>
-              {[
-                { k: "'a'", v: "102.5" },
-                { k: "'b'", v: "98.0" },
-                { k: "'c'", v: "115.2" },
-              ].map((r) => (
-                <div
-                  key={r.k}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "12px 18px",
-                    borderRadius: 12,
-                    background: "rgba(52,211,153,0.18)",
-                    border: "1.5px solid rgba(52,211,153,0.5)",
-                    fontFamily: MONO_FAMILY,
-                    fontSize: 26,
-                    fontWeight: 800,
-                  }}
-                >
-                  <span style={{ color: COLORS.amber }}>{r.k}</span>
-                  <span style={{ color: COLORS.text }}>{r.v}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* .iloc card */}
+            {/* Bad: Many-to-Many */}
             <div
               style={{
                 borderRadius: 22,
@@ -208,14 +149,14 @@ export const Cover3x4: React.FC = () => {
               <div
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 30,
+                  fontSize: 28,
                   fontWeight: 900,
                   color: COLORS.crimson,
                   textAlign: "center",
                   whiteSpace: "nowrap",
                 }}
               >
-                .iloc[0:2]
+                pd.merge(A, B)
               </div>
               <div
                 style={{
@@ -223,39 +164,98 @@ export const Cover3x4: React.FC = () => {
                   fontWeight: 800,
                   color: COLORS.crimson,
                   textAlign: "center",
+                  whiteSpace: "nowrap",
                 }}
               >
-                ✕ 不含第 2 行（2 行）
+                ✕ 多对多笛卡尔积爆炸
               </div>
               {[
-                { k: "0", v: "102.5", inc: true },
-                { k: "1", v: "98.0", inc: true },
-                { k: "2", v: "115.2", inc: false },
+                { k: "id=101", v: "2 行 × 2 行" },
+                { k: "结果行数", v: "→ 4 行 (翻倍!)" },
+                { k: "10万行表", v: "内存瞬间爆掉" },
               ].map((r) => (
                 <div
                   key={r.k}
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    padding: "12px 18px",
+                    padding: "12px 16px",
                     borderRadius: 12,
-                    background: r.inc ? "rgba(251,191,36,0.16)" : "rgba(244,63,94,0.12)",
-                    border: `1.5px solid ${r.inc ? "rgba(251,191,36,0.55)" : "rgba(244,63,94,0.45)"}`,
+                    background: "rgba(244,63,94,0.14)",
+                    border: "1.5px solid rgba(244,63,94,0.45)",
                     fontFamily: MONO_FAMILY,
-                    fontSize: 26,
+                    fontSize: 21,
                     fontWeight: 800,
-                    opacity: r.inc ? 1 : 0.45,
-                    textDecoration: r.inc ? "none" : "line-through",
                   }}
                 >
-                  <span style={{ color: r.inc ? COLORS.amber : COLORS.crimson }}>{r.k}</span>
-                  <span style={{ color: r.inc ? COLORS.text : COLORS.crimson }}>{r.v}</span>
+                  <span style={{ color: COLORS.amber }}>{r.k}</span>
+                  <span style={{ color: COLORS.crimson }}>{r.v}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Good: validate guardrail */}
+            <div
+              style={{
+                borderRadius: 22,
+                background: "rgba(52,211,153,0.1)",
+                border: `2.5px solid ${COLORS.emerald}`,
+                padding: "22px 20px",
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: MONO_FAMILY,
+                  fontSize: 26,
+                  fontWeight: 900,
+                  color: COLORS.emerald,
+                  textAlign: "center",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                validate="many_to_one"
+              </div>
+              <div
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: COLORS.emerald,
+                  textAlign: "center",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                ✓ 键重复原地拦停
+              </div>
+              {[
+                { k: "1对1", v: "one_to_one" },
+                { k: "多对1", v: "many_to_one" },
+                { k: "异常", v: "MergeError" },
+              ].map((r) => (
+                <div
+                  key={r.k}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "12px 16px",
+                    borderRadius: 12,
+                    background: "rgba(52,211,153,0.18)",
+                    border: "1.5px solid rgba(52,211,153,0.5)",
+                    fontFamily: MONO_FAMILY,
+                    fontSize: 21,
+                    fontWeight: 800,
+                  }}
+                >
+                  <span style={{ color: COLORS.amber }}>{r.k}</span>
+                  <span style={{ color: COLORS.text }}>{r.v}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Bottom Safe Assignment Pill */}
+          {/* Bottom Summary Pill */}
           <div
             style={{
               padding: "18px 24px",
@@ -263,28 +263,30 @@ export const Cover3x4: React.FC = () => {
               background: "#060b14",
               border: "2px solid rgba(251,191,36,0.4)",
               fontFamily: MONO_FAMILY,
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: 800,
               color: COLORS.text,
               textAlign: "center",
               whiteSpace: "nowrap",
             }}
           >
-            <span style={{ color: COLORS.crimson }}>SettingWithCopyWarning</span>{" "}
-            <span style={{ color: COLORS.amber }}>→</span>{" "}
-            <span style={{ color: COLORS.emerald }}>.loc / .copy()</span>
+            <span style={{ color: COLORS.cyan }}>add(fill_value=0)</span>{" "}
+            <span style={{ color: COLORS.amber }}>·</span>{" "}
+            <span style={{ color: COLORS.emerald }}>merge / concat</span>{" "}
+            <span style={{ color: COLORS.amber }}>·</span>{" "}
+            <span style={{ color: COLORS.violet }}>pivot_table / melt</span>
           </div>
         </div>
 
         {/* Footer Tags */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 14 }}>
-            {["Series / DataFrame", "& | ~ / .isin()", "sort_values"].map((t) => (
+            {["索引自动对齐", "SQL风格合并", "长宽表互转"].map((t) => (
               <div
                 key={t}
                 style={{
-                  fontFamily: MONO_FAMILY,
-                  fontSize: 21,
+                  fontFamily: FONT_FAMILY,
+                  fontSize: 22,
                   fontWeight: 800,
                   color: COLORS.cyan,
                   padding: "10px 18px",

@@ -5,7 +5,7 @@ import { Backdrop } from "../components/Backdrop";
 import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
-const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 289);
+const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 270);
 
 export const Scene6OutroTeaser: React.FC = () => {
   const frame = useCurrentFrame();
@@ -50,7 +50,7 @@ export const Scene6OutroTeaser: React.FC = () => {
             letterSpacing: 1.5,
           }}
         >
-          PANDAS SERIES · EP.01 COMPLETED
+          PANDAS SERIES · EP.02 COMPLETED
         </div>
 
         <div
@@ -63,10 +63,10 @@ export const Scene6OutroTeaser: React.FC = () => {
             lineHeight: 1.25,
           }}
         >
-          表格结构 &amp; 索引切片 · <span style={{ color: COLORS.emerald }}>彻底打通</span>
+          索引对齐 · 多表合并 · 数据重塑 <span style={{ color: COLORS.emerald }}>全部打通</span>
         </div>
 
-        {/* EP.02 Next Card */}
+        {/* EP.03 Next Card */}
         <div
           style={{
             width: 1120,
@@ -94,7 +94,7 @@ export const Scene6OutroTeaser: React.FC = () => {
                 border: "1.5px solid rgba(251,191,36,0.4)",
               }}
             >
-              EP.02 NEXT ▸ 下集预告
+              EP.03 NEXT ▸ 下集预告
             </span>
             <span style={{ fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: 700, color: COLORS.muted }}>
               点赞收藏不迷路
@@ -102,11 +102,11 @@ export const Scene6OutroTeaser: React.FC = () => {
           </div>
 
           <div style={{ fontFamily: FONT_FAMILY, fontSize: 40, fontWeight: 900, color: COLORS.text }}>
-            2. 索引自动对齐、多表合并与数据重塑
+            3. 分组聚合（groupby）、透视统计与窗口函数
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>
-            {["Index Alignment", "merge / concat", "pivot / melt"].map((tag, i) => {
+            {["groupby / agg", "transform", "rolling / window"].map((tag, i) => {
               const col = i === 0 ? COLORS.cyan : i === 1 ? COLORS.emerald : COLORS.violet;
               return (
                 <div
