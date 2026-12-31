@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,12 +73,66 @@ def validate_metadata(meta: dict) -> tuple[str, int, int, list[str], str]:
     return title, tid, copyright_flag, tags, desc
 
 
+def build_upload_cmd(
+    cookie: Path,
+    video: Path,
+    cover: Path,
+    title: str,
+    tid: int,
+    desc: str,
+    tags: list[str],
+    copyright_flag: int,
+    submit_mode: str,
+) -> list[str]:
+    return [
+        "biliup",
+        "-u",
+        str(cookie),
+        "upload",
+        str(video),
+        "--submit",
+        submit_mode,
+        "--title",
+        title,
+        "--tid",
+        str(tid),
+        "--desc",
+        desc,
+        "--tag",
+        ",".join(tags),
+        "--cover",
+        str(cover),
+        "--copyright",
+        str(copyright_flag),
+    ]
+
+
+def run_upload(cmd: list[str]) -> tuple[int, str]:
+    res = subprocess.run(
+        cmd,
+        env=direct_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    output = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
+    if output:
+        print(output)
+    return res.returncode, output
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Publish video to Bilibili using biliup")
     parser.add_argument("--issue-body-file", help="Path to GitHub Issue markdown body")
     parser.add_argument("--video", required=True, help="Path to final MP4")
     parser.add_argument("--cover", required=True, help="Path to 16:9 cover PNG/JPG")
     parser.add_argument("--cookie", required=True, help="Path to biliup cookies.json")
+    parser.add_argument(
+        "--submit",
+        default="web",
+        choices=["web", "b-cut-android", "app", "client"],
+        help="Bilibili submit API channel (default: web to avoid 21566)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Validate and print command only")
     args = parser.parse_args()
 
@@ -93,30 +148,23 @@ def main() -> None:
             if not p.exists():
                 raise FileNotFoundError(f"Missing {label}: {p}")
 
-    cmd = [
-        "biliup",
-        "-u",
-        str(cookie),
-        "upload",
-        str(video),
-        "--title",
-        title,
-        "--tid",
-        str(tid),
-        "--desc",
-        desc,
-        "--tag",
-        ",".join(tags),
-        "--cover",
-        str(cover),
-        "--copyright",
-        str(copyright_flag),
-    ]
+    cmd = build_upload_cmd(
+        cookie=cookie,
+        video=video,
+        cover=cover,
+        title=title,
+        tid=tid,
+        desc=desc,
+        tags=tags,
+        copyright_flag=copyright_flag,
+        submit_mode=args.submit,
+    )
 
     print("=== Bilibili Publish Summary ===")
     print(f"Title     : {title}")
     print(f"TID       : {tid}")
     print(f"Copyright : {copyright_flag}")
+    print(f"Submit    : {args.submit}")
     print(f"Tags ({len(tags):2d}) : {','.join(tags)}")
     print(f"Video     : {video}")
     print(f"Cover     : {cover}")
@@ -126,17 +174,28 @@ def main() -> None:
         print(" ".join(cmd))
         return
 
-    res = subprocess.run(
-        cmd,
-        env=direct_env(),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    output = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
-    print(output)
-    if res.returncode != 0:
-        sys.exit(res.returncode)
+    rc, output = run_upload(cmd)
+    if rc != 0 and "21566" in output and args.submit != "b-cut-android":
+        print(
+            f"\nDetected Bilibili risk-control code 21566 with submit='{args.submit}'. "
+            "Waiting 5s and retrying with --submit b-cut-android..."
+        )
+        time.sleep(5)
+        fallback_cmd = build_upload_cmd(
+            cookie=cookie,
+            video=video,
+            cover=cover,
+            title=title,
+            tid=tid,
+            desc=desc,
+            tags=tags,
+            copyright_flag=copyright_flag,
+            submit_mode="b-cut-android",
+        )
+        rc, output = run_upload(fallback_cmd)
+
+    if rc != 0:
+        sys.exit(rc)
 
     bv = re.search(r"BV[0-9A-Za-z]{10}", output)
     if bv:
