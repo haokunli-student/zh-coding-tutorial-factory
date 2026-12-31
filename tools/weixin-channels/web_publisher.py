@@ -870,21 +870,26 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
                 (d.innerText || '').includes('编辑个人主页卡片') ||
                 (d.innerText || '').includes('上传封面'));
             if (coverDlgs.length === 0) return { state: 'dialog-closed' };
-            // rect=0x0 的「确定」是隐藏模板按钮（实测连点无效、locator 也找不到），必须忽略，
-            // 否则会永远卡在它上面而点不到父弹窗真正可见的「确认」。
-            const btns = coverDlgs.flatMap(d => [...d.querySelectorAll('button')])
-                .filter(b => { const r = b.getBoundingClientRect();
-                    return r.width > 0 && r.height > 0
-                        && getComputedStyle(b).display !== 'none'
-                        && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled'); });
-            const texts = btns.map(b => (b.innerText || '').trim());
-            for (const label of ['确定', '使用此素材', '确认', '完成', '保存']) {
-                const btn = btns.find(b => (b.innerText || '').trim() === label);
-                if (btn) {
-                    const r = btn.getBoundingClientRect();
+            // 实测弹窗内所有 <button> rect 都是 0x0（隐藏模板），真正可点的确认控件
+            // 可能是 div/span/a。故按精确文本在所有元素里找 rect>0 的最小者。
+            const labels = ['确定', '使用此素材', '确认', '完成', '保存'];
+            const els = coverDlgs.flatMap(d => [...d.querySelectorAll('button, a, div, span')])
+                .filter(el => labels.includes((el.innerText || '').trim())
+                    && getComputedStyle(el).display !== 'none');
+            const texts = els.map(el => { const r = el.getBoundingClientRect();
+                return (el.innerText || '').trim() + '<' + el.tagName.toLowerCase()
+                    + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + '>'; });
+            for (const label of labels) {
+                const cands = els.filter(el => (el.innerText || '').trim() === label)
+                    .map(el => ({ el, r: el.getBoundingClientRect() }))
+                    .filter(c => c.r.width > 0 && c.r.height > 0)
+                    .sort((a, b) => a.r.width * a.r.height - b.r.width * b.r.height);
+                if (cands.length) {
+                    const { el, r } = cands[0];
                     return { state: 'candidate', label, texts,
                              x: r.x + r.width / 2, y: r.y + r.height / 2,
-                             w: r.width, h: r.height, cls: btn.className };
+                             w: r.width, h: r.height,
+                             cls: el.tagName.toLowerCase() + '.' + el.className };
                 }
             }
             const preview = coverDlgs.some(d => {
@@ -906,8 +911,11 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
             try:
                 if method == 0:
                     fr.evaluate("""(label) => {
-                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .weui-desktop-dialog button')]
-                            .find(b => (b.innerText || '').trim() === label && !b.disabled);
+                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .edit-cover-dialog div, .edit-cover-dialog span, .weui-desktop-dialog button, .weui-desktop-dialog div')]
+                            .filter(b => (b.innerText || '').trim() === label)
+                            .map(b => ({ b, r: b.getBoundingClientRect() }))
+                            .filter(c => c.r.width > 0 && c.r.height > 0)
+                            .sort((a, b2) => a.r.width * a.r.height - b2.r.width * b2.r.height)[0]?.b;
                         if (btn) btn.click();
                     }""", label)
                 elif method == 1:
@@ -919,8 +927,11 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
                                      (fr_box["y"] if fr_box else 0) + state["y"])
                 else:
                     fr.evaluate("""(label) => {
-                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .weui-desktop-dialog button')]
-                            .find(b => (b.innerText || '').trim() === label && !b.disabled);
+                        const btn = [...document.querySelectorAll('.edit-cover-dialog button, .edit-cover-dialog div, .edit-cover-dialog span, .weui-desktop-dialog button, .weui-desktop-dialog div')]
+                            .filter(b => (b.innerText || '').trim() === label)
+                            .map(b => ({ b, r: b.getBoundingClientRect() }))
+                            .filter(c => c.r.width > 0 && c.r.height > 0)
+                            .sort((a, b2) => a.r.width * a.r.height - b2.r.width * b2.r.height)[0]?.b;
                         if (btn) btn.focus();
                     }""", label)
                     page.keyboard.press("Enter")
