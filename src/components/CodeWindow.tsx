@@ -12,6 +12,8 @@ export interface CodeWindowProps {
   accentColor?: string;
   fontSize?: number;
   lineHeight?: number;
+  /** Automatically shrink fontSize slightly when long lines risk horizontal overflow */
+  autoFit?: boolean;
   style?: React.CSSProperties;
 }
 
@@ -46,6 +48,14 @@ const DATA_VARS = new Set([
   "long",
   "res",
 ]);
+
+function visualLineLength(line: string): number {
+  let len = 0;
+  for (const ch of line) {
+    len += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 1.85 : 1.0;
+  }
+  return len;
+}
 
 function renderHighlightedLine(line: string): React.ReactNode {
   const commentIdx = line.indexOf("#");
@@ -121,9 +131,15 @@ export const CodeWindow: React.FC<CodeWindowProps> = ({
   accentColor = COLORS.cyan,
   fontSize = 24,
   lineHeight = 1.62,
+  autoFit = true,
   style,
 }) => {
   const hasSpotlight = activeLines.length > 0;
+  const maxVisualLen = lines.reduce((m, l) => Math.max(m, visualLineLength(l)), 0);
+  const effectiveFontSize =
+    autoFit && maxVisualLen > 48
+      ? Math.max(15, Math.floor(fontSize * Math.min(1, 52 / maxVisualLen)))
+      : fontSize;
 
   return (
     <div
@@ -191,7 +207,7 @@ export const CodeWindow: React.FC<CodeWindowProps> = ({
         style={{
           padding: "18px 0",
           fontFamily: MONO_FAMILY,
-          fontSize,
+          fontSize: effectiveFontSize,
           lineHeight,
           display: "flex",
           flexDirection: "column",
@@ -221,7 +237,7 @@ export const CodeWindow: React.FC<CodeWindowProps> = ({
                 style={{
                   width: 34,
                   color: isActive ? accentColor : "#475569",
-                  fontSize: Math.max(16, fontSize - 4),
+                  fontSize: Math.max(14, effectiveFontSize - 4),
                   userSelect: "none",
                   textAlign: "right",
                   marginRight: 18,
@@ -245,7 +261,7 @@ export const CodeWindow: React.FC<CodeWindowProps> = ({
             background: "#060b14",
             padding: "12px 22px",
             fontFamily: MONO_FAMILY,
-            fontSize: Math.max(18, fontSize - 3),
+            fontSize: Math.max(16, effectiveFontSize - 2),
             lineHeight: 1.5,
             display: "flex",
             flexDirection: "column",

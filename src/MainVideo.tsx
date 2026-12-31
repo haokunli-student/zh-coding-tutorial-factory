@@ -3,23 +3,16 @@ import { AbsoluteFill, Audio, Loop, Sequence, staticFile } from "remotion";
 import { SCENES_AUDIO, SERIES_LABEL } from "./captionsData";
 import { ColorGrade } from "./components/ColorGrade";
 import { KineticCaptions } from "./components/KineticCaptions";
-import { Scene1IndexAlignment } from "./scenes/Scene1IndexAlignment";
-import { Scene2MergeConcat } from "./scenes/Scene2MergeConcat";
-import { Scene3PivotMelt } from "./scenes/Scene3PivotMelt";
-import { Scene4ManyToManyTrap } from "./scenes/Scene4ManyToManyTrap";
-import { Scene5CheatSheet } from "./scenes/Scene5CheatSheet";
-import { Scene6OutroTeaser } from "./scenes/Scene6OutroTeaser";
+import { Scene1 } from "./scenes/Scene1";
+import { Scene2 } from "./scenes/Scene2";
+import { Scene3 } from "./scenes/Scene3";
+import { Scene4 } from "./scenes/Scene4";
+import { Scene5 } from "./scenes/Scene5";
+import { Scene6 } from "./scenes/Scene6";
 import { COLORS, FONT_FAMILY, MONO_FAMILY, useNotoFont } from "./theme";
 import { cueFrame } from "./utils/cue";
 
-const SCENE_COMPONENTS = [
-  Scene1IndexAlignment,
-  Scene2MergeConcat,
-  Scene3PivotMelt,
-  Scene4ManyToManyTrap,
-  Scene5CheatSheet,
-  Scene6OutroTeaser,
-];
+const SCENE_COMPONENTS = [Scene1, Scene2, Scene3, Scene4, Scene5, Scene6];
 
 export const MainVideo: React.FC = () => {
   useNotoFont();
