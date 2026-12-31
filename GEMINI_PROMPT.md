@@ -17,7 +17,7 @@
 - 下集预告：（填写下集标题）
 
 【必须修改的文件（固定文件名，直接原地覆盖）】
-1. `episode.config.json`：更新 episodeId、seriesLabel、scenes（6 个场景口播稿；`xingWords` 中保留读 xíng 的词如 执行/运行/可行/银行/行业/行为/进行/不行/并行，脚本会自动把其余表行列的“行”映射为“航”送入 edge-tts 并在字幕里还原为“行”）。
+1. `episode.config.json`：更新 `episodeId`、`seriesLabel`、`scenes`（6 个场景口播稿；`xingWords` 保护读 xíng 的词）以及可选的 `bilibili` 对象（`title` ≤80 字、`tid`、`copyright`、`tags` ≤10 个、`desc`；未填章节时 CI 会自动按真实时长追加 `【本集章节】`）。
 2. `src/scenes/Scene1.tsx` ~ `Scene6.tsx`：原地覆盖 6 个场景（`Scene1..5` 统一包裹 `<SceneLayout>` 强制字幕安全区）。
    - **禁止硬编码帧号**！一律使用 `cueFrame(SCENES_AUDIO[idx].words, "台词关键词", fallback)` 实现按词自动对齐。
    - **不要改场景文件名**，保持 `Scene1.tsx` ~ `Scene6.tsx`，仅需同步更新 `src/MainVideo.tsx` 中的 `warningCue` / `sheetCue` 关键词。
@@ -32,7 +32,7 @@
 
 【提交与追踪】
 - 提交推送到 `main` 后，给我 Actions 链接与 Release 下载链接（tag 为 `ep-<episodeId>`，内含 MP4、3:4 封面与 `qa_sheet.png` 审片拼图）；
-- 渲染结束后，你可以让我读取仓库 `Build Status Report` Issue 的最新评论，自动检查 `cueFrame` 命中率、TypeScript 报错和响度结果。
+- 渲染结束后，你可以让我读取仓库 `Build Status Report` Issue 的最新评论，自动检查 `cueFrame` 命中率、TypeScript 报错和响度结果；同时会自动创建 `[Review] Publish <episodeId> to Bilibili` 审核 Issue，我核对无误后评论 `/publish`（或贴 `approved` 标签）即可自动投稿 B 站。
 ```
 
 ---

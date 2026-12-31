@@ -17,6 +17,19 @@ GitHub Actions (`ubuntu-latest`)
   7. `npx remotion render MainVideo` + `scripts/master_audio.py`（两遍 `-14 LUFS`）
   8. 上传 Artifacts、发布 GitHub Release (`ep-<episodeId>`)
   9. 自动将完整构建体检报告写入 `Build Status Report` Issue（供 Gemini MCP 读取自愈）
+  10. `scripts/open_review_issue.py` 自动创建/更新 `[Review] Publish <episodeId> to Bilibili` 审核 Issue（内嵌可编辑 `bili-meta` JSON）
+仓库所有者核对无误后在 Issue 评论 `/publish`（或添加 `approved` 标签）
+  ── `.github/workflows/publish-bilibili.yml` ──▶
+  使用 `BILI_COOKIES_B64` Secret + `biliup-rs` 自动投稿 B 站并回写结果/关闭 Issue
+```
+
+## 一次性配置 B 站自动投稿 Secret
+
+在本机扫码生成 `cookies.json` 后，执行一次：
+
+```powershell
+$b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\Haokun LI\.gemini\antigravity\scratch\bili-uploader\cookies.json"))
+gh secret set BILI_COOKIES_B64 --repo haokunli-student/zh-coding-tutorial-factory --body $b64
 ```
 
 ## 目录结构

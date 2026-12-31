@@ -154,6 +154,13 @@ jobs:
               --notes "Automated Remotion build for \`${EP_ID}\` (1920x1080 30fps h264 + -14 LUFS aac)."
           fi
 
+      - name: Open or update Bilibili Review Issue
+        if: ${{ inputs.preview_only != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/open_review_issue.py
+
       - name: Report Build Status to GitHub Issue (MCP-readable feedback loop)
         if: always()
         env:
