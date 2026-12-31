@@ -150,7 +150,7 @@ def cmd_comment(args: argparse.Namespace) -> None:
             p = pathlib.Path(args.log_file)
             if p.exists():
                 text = p.read_text(encoding="utf-8", errors="replace")
-                lines = text.splitlines()[-25:]
+                lines = text.splitlines()[-40:]
                 log_tail = "\n".join(lines)
         ep_id = args.episode_id or "unknown"
         if args.outcome == "success":

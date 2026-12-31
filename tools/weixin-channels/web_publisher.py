@@ -681,164 +681,202 @@ def _fill_first_visible(page, sel: str, val: str) -> None:
         el.fill(val)
 
 
-def _upload_weixin_channels_cover(page, fr, cover_path: str) -> None:
-    """在视频号创作器 iframe 内上传自定义 3:4 个人主页封面。"""
+def _upload_weixin_channels_cover(page, fr, cover_path: str) -> bool:
+    """在视频号创作器 iframe 内上传自定义 3:4 个人主页封面。
+
+    返回 True 仅当弹窗确认完成且主卡片封面图 URL 已变化（实证生效）。
+    旧实现的问题（EP.02 实测 no-inner/no-outer、封面被静默丢弃）：
+    1. 遍历 page.frames 时先在主页面命中通用 input[type=file][accept*=image]，
+       文件被塞进无关 input，封面弹窗永远等不到裁剪/确认按钮；
+    2. 只等 10s 就关弹窗丢弃，且调用方无条件标记 cover_applied=True。
+    """
     p = Path(cover_path).expanduser()
     if not p.is_file():
-        print(f"  视频号：封面文件不存在，跳过 -> {cover_path}", file=sys.stderr)
-        return
-    try:
-        # Wait for default cover generation/upload to complete (max 60s)
-        for _ in range(30):
-            ready = fr.evaluate("""() => {
-                const w = document.querySelector('.vertical-cover-wrap');
-                if (!w) return false;
-                const txt = w.innerText || '';
-                if (txt.includes('生成中') || txt.includes('上传中') || txt.includes('处理中')) return false;
-                const img = w.querySelector('img[src]');
-                const edit = w.querySelector('.vertical-img-wrap, .edit-btn');
-                return (img && img.offsetParent !== null) || (edit && edit.offsetParent !== null);
+        print(f"  视频号：封面文件不存在 -> {cover_path}", file=sys.stderr)
+        return False
+    for attempt in (1, 2):
+        try:
+            if _try_upload_weixin_channels_cover(page, fr, p, attempt):
+                return True
+        except Exception as e:
+            print(f"  视频号：上传封面第 {attempt} 次异常：{e}", file=sys.stderr)
+        # 清理可能残留的封面弹窗，避免阻塞重试/后续步骤
+        try:
+            fr.evaluate("""() => {
+                const vis = el => { const r = el.getBoundingClientRect();
+                    const s = getComputedStyle(el);
+                    return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; };
+                const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
+                if (!dlg) return;
+                const closer = dlg.querySelector('.weui-desktop-dialog__close-btn, button[aria-label="关闭"]')
+                    || [...dlg.querySelectorAll('button')].find(b => vis(b) && (b.innerText || '').trim() === '取消');
+                if (closer) closer.click();
             }""")
-            if ready:
-                break
-            page.wait_for_timeout(2000)
+            page.wait_for_timeout(800)
+        except Exception:
+            pass
+    print(f"  视频号：上传封面「{p.name}」-> 两次尝试均未生效", file=sys.stderr)
+    return False
 
-        # Open cover edit dialog and poll until visible (max 5s)
-        opened = fr.evaluate("""() => {
+
+def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
+    vis_js = """const vis = el => { const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; };"""
+    # 记录上传前主卡片封面 URL，事后以 URL 变化为生效实证
+    before_src = fr.evaluate("""() => {
+        const img = document.querySelector('.vertical-cover-wrap img.vertical-img-size, .vertical-cover-wrap img');
+        return img ? (img.currentSrc || img.src || '') : '';
+    }""")
+    # 等默认封面生成完成（最多 60s）
+    for _ in range(30):
+        ready = fr.evaluate("""() => {
             const w = document.querySelector('.vertical-cover-wrap');
             if (!w) return false;
-            const target = w.querySelector('.vertical-img-wrap, .edit-btn') || w;
-            target.scrollIntoView({block: 'center'});
-            target.click();
-            return true;
+            const txt = w.innerText || '';
+            if (txt.includes('生成中') || txt.includes('上传中') || txt.includes('处理中')) return false;
+            return !!w.querySelector('.edit-btn, .vertical-img-wrap');
         }""")
-        if not opened:
-            print("  视频号：上传封面 -> 未找到 .vertical-cover-wrap", file=sys.stderr)
-            return
-        dlg_ready = False
-        for _ in range(10):
-            page.wait_for_timeout(500)
-            if fr.evaluate("""() => {
-                const d = document.querySelector('.edit-cover-dialog');
-                return !!d && d.offsetParent !== null;
-            }"""):
-                dlg_ready = True
-                break
-        if not dlg_ready:
-            print("  视频号：上传封面 -> 弹窗未挂载 (.edit-cover-dialog hidden)", file=sys.stderr)
-            return
+        if ready:
+            break
+        page.wait_for_timeout(2000)
+    # 打开「编辑个人主页卡片」弹窗：优先点 .edit-btn（封面图与它并列、叠在其上）
+    opened = fr.evaluate("""() => {
+        const w = document.querySelector('.vertical-cover-wrap');
+        if (!w) return false;
+        const target = w.querySelector('.edit-btn') || w.querySelector('.vertical-img-wrap') || w;
+        target.scrollIntoView({block: 'center'});
+        target.click();
+        return true;
+    }""")
+    if not opened:
+        print("  视频号：上传封面 -> 未找到 .vertical-cover-wrap", file=sys.stderr)
+        return False
+    dlg_ready = False
+    for _ in range(20):
+        page.wait_for_timeout(500)
+        if fr.evaluate("""() => {
+            %s
+            const d = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
+            return !!d;
+        }""" % vis_js):
+            dlg_ready = True
+            break
+    if not dlg_ready:
+        print("  视频号：上传封面 -> 弹窗未出现 (.edit-cover-dialog not visible)", file=sys.stderr)
+        return False
+    # 诊断：弹窗内 input 与按钮清单（失败时日志即证据）
+    diag = fr.evaluate("""() => {
+        %s
+        const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
+        if (!dlg) return 'no-visible-dialog';
+        const inputs = [...dlg.querySelectorAll('input[type="file"]')]
+            .map(i => i.getAttribute('accept') || '(no-accept)');
+        const btns = [...dlg.querySelectorAll('button')]
+            .filter(vis).map(b => (b.innerText || '').trim() + (b.disabled ? '(disabled)' : ''));
+        return 'inputs=' + JSON.stringify(inputs) + ' buttons=' + JSON.stringify(btns);
+    }""" % vis_js)
+    print(f"  视频号：封面弹窗诊断（第 {attempt} 次）{diag}", file=sys.stderr)
 
-        # 3) 「编辑个人主页卡片」弹窗里没有单独 tab，右侧虚线方框「+ 上传封面」本身就是上传触发区！
-        #    直接用 Playwright locator / query_selector_all 遍历 image input 塞文件，
-        #    否则用 bounding_box 真实点击「+ 上传封面」触发 file_chooser。
-        uploaded = False
+    uploaded = False
+    if attempt == 1:
+        # 只塞「可见的封面弹窗」内的 file input，绝不跨 frame 用通用选择器
+        for sel in ('.edit-cover-dialog:visible input[type="file"]',
+                    '.edit-cover-dialog:visible .single-cover-uploader-wrap input[type="file"]'):
+            loc = fr.locator(sel)
+            if loc.count() > 0:
+                loc.first.set_input_files(str(p))
+                uploaded = True
+                print(f"  视频号：封面文件已写入弹窗 input（{sel}）", file=sys.stderr)
+                break
+    if not uploaded:
+        # 回退/第二次尝试：真实点击「+ 上传封面」框，触发 file_chooser
         try:
-            for cand_fr in page.frames:
-                for sel in (
-                    '.edit-cover-dialog input[type="file"]',
-                    '.single-cover-uploader-wrap input[type="file"]',
-                    'input[type="file"][accept*="image"]',
-                ):
-                    loc = cand_fr.locator(sel)
-                    if loc.count() > 0:
-                        loc.first.set_input_files(str(p))
-                        uploaded = True
-                        break
-                if uploaded:
-                    break
+            box = fr.evaluate("""() => {
+                %s
+                const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis);
+                if (!dlg) return null;
+                const el = dlg.querySelector('.single-cover-uploader-wrap, .upload-icon, .cover-upload')
+                    || [...dlg.querySelectorAll('div, span')].find(x => vis(x) && (x.innerText || '').trim() === '上传封面');
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return { x: r.x + r.width / 2, y: r.y + Math.max(12, r.height * 0.35) };
+            }""" % vis_js)
+            if box:
+                fr_el = fr.frame_element()
+                fr_box = fr_el.bounding_box() if fr_el else None
+                abs_x = (fr_box["x"] if fr_box else 0) + box["x"]
+                abs_y = (fr_box["y"] if fr_box else 0) + box["y"]
+                with page.expect_file_chooser(timeout=8000) as fc_info:
+                    page.mouse.click(abs_x, abs_y)
+                fc_info.value.set_files(str(p))
+                uploaded = True
+                print("  视频号：封面文件已通过 file_chooser 写入", file=sys.stderr)
         except Exception as e:
-            print(f"  视频号：locator 直塞封面异常，尝试点击 + 框：{e}", file=sys.stderr)
+            print(f"  视频号：点击 + 上传框触发 file_chooser 失败：{e}", file=sys.stderr)
+    if not uploaded:
+        print("  视频号：上传封面 -> 未能写入封面文件", file=sys.stderr)
+        return False
 
-        if not uploaded:
-            try:
-                box = fr.evaluate("""() => {
-                    const dlg = document.querySelector('.edit-cover-dialog');
-                    if (!dlg) return null;
-                    const el = dlg.querySelector('.single-cover-uploader-wrap, .upload-icon, .cover-upload')
-                        || [...dlg.querySelectorAll('div, span')].find(x => (x.innerText || '').trim() === '上传封面');
-                    if (!el) return null;
-                    const r = el.getBoundingClientRect();
-                    return { x: r.x + r.width / 2, y: r.y + Math.max(12, r.height * 0.35) };
-                }""")
-                if box:
-                    # Also offset by the iframe's own bounding box on the outer page
-                    fr_el = fr.frame_element()
-                    fr_box = fr_el.bounding_box() if fr_el else {"x": 0, "y": 0}
-                    abs_x = (fr_box["x"] if fr_box else 0) + box["x"]
-                    abs_y = (fr_box["y"] if fr_box else 0) + box["y"]
-                    with page.expect_file_chooser(timeout=8000) as fc_info:
-                        page.mouse.click(abs_x, abs_y)
-                    fc_info.value.set_files(str(p))
-                    uploaded = True
-            except Exception as e:
-                print(f"  视频号：点击 + 上传框触发 file_chooser 失败：{e}", file=sys.stderr)
+    # 等预览/裁剪 UI 并依次点确认：裁剪「确定」-> 父弹窗「确认」（最多 90s，
+    # 含图片上传到 CDN 的时间；旧实现只等 10s 且按钮可见性用 offsetParent 判定）
+    clicked = []
+    last_btns = None
+    for _ in range(180):
+        page.wait_for_timeout(500)
+        state = fr.evaluate("""() => {
+            %s
+            const dlgs = [...document.querySelectorAll('.edit-cover-dialog, .weui-desktop-dialog, [role="dialog"]')]
+                .filter(vis);
+            const coverDlgs = dlgs.filter(d =>
+                d.classList.contains('edit-cover-dialog') ||
+                (d.innerText || '').includes('裁剪封面') ||
+                (d.innerText || '').includes('编辑个人主页卡片') ||
+                (d.innerText || '').includes('上传封面'));
+            if (coverDlgs.length === 0) return { state: 'dialog-closed' };
+            const btns = coverDlgs.flatMap(d => [...d.querySelectorAll('button')])
+                .filter(b => vis(b) && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled'));
+            const texts = btns.map(b => (b.innerText || '').trim());
+            for (const label of ['确定', '使用此素材', '确认', '完成', '保存']) {
+                const btn = btns.find(b => (b.innerText || '').trim() === label);
+                if (btn) { btn.click(); return { state: 'clicked', label, texts }; }
+            }
+            const preview = coverDlgs.some(d => {
+                const img = d.querySelector('.single-cover-uploader-wrap img, img');
+                return img && img.naturalWidth > 0;
+            });
+            return { state: 'waiting', texts, preview };
+        }""" % vis_js)
+        if state.get("state") == "dialog-closed":
+            break
+        if state.get("state") == "clicked":
+            clicked.append(state.get("label"))
+            print(f"  视频号：封面确认点击「{state.get('label')}」", file=sys.stderr)
+            page.wait_for_timeout(1000)
+            continue
+        btns_key = ",".join(state.get("texts") or [])
+        if btns_key != last_btns:
+            last_btns = btns_key
+            print(f"  视频号：封面弹窗等待中 buttons=[{btns_key}] preview={state.get('preview')}",
+                  file=sys.stderr)
+    else:
+        print(f"  视频号：上传封面 -> 90s 内弹窗未关闭 clicked={clicked}", file=sys.stderr)
+        return False
 
-        if not uploaded:
-            print("  视频号：上传封面 -> 未能写入封面文件", file=sys.stderr)
-            return
-
-        # Poll for enabled primary buttons while image uploads to CDN (max 10s)
-        step_confirm = 'no-inner'
-        outer_confirm = 'no-outer'
-        for _ in range(20):
-            page.wait_for_timeout(500)
-            state = fr.evaluate("""() => {
-                const dlg = document.querySelector('.edit-cover-dialog');
-                if (!dlg || dlg.offsetParent === null) return 'no-dialog';
-                const btns = [...dlg.querySelectorAll('button.weui-desktop-btn_primary')].filter(b =>
-                    b.offsetParent !== null && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled')
-                );
-                const inner = btns.find(b => (b.innerText || '').trim() === '确定');
-                if (inner) { inner.click(); return 'clicked-确定'; }
-                const outer = btns.find(b => (b.innerText || '').trim() === '确认');
-                if (outer) { outer.click(); return 'clicked-确认'; }
-                return 'waiting';
-            }""")
-            if state == 'clicked-确定':
-                step_confirm = 'clicked-确定'
-                break
-            if state == 'clicked-确认':
-                outer_confirm = 'clicked-确认'
-                break
-            if state == 'no-dialog':
-                step_confirm = 'no-dialog'
-                outer_confirm = 'no-dialog'
-                break
-
-        # If inner crop confirm was clicked, poll up to 8s for outer confirm
-        if step_confirm == 'clicked-确定' and outer_confirm != 'clicked-确认':
-            for _ in range(16):
-                page.wait_for_timeout(500)
-                state = fr.evaluate("""() => {
-                    const dlg = document.querySelector('.edit-cover-dialog');
-                    if (!dlg || dlg.offsetParent === null) return 'no-dialog';
-                    const btn = [...dlg.querySelectorAll('button.weui-desktop-btn_primary')].find(b =>
-                        b.offsetParent !== null && (b.innerText || '').trim() === '确认' &&
-                        !b.disabled && !b.classList.contains('weui-desktop-btn_disabled')
-                    );
-                    if (btn) { btn.click(); return 'clicked-确认'; }
-                    return 'waiting';
-                }""")
-                if state in ('clicked-确认', 'no-dialog'):
-                    outer_confirm = state
-                    break
-
-        page.wait_for_timeout(800)
-        # Dismiss leftover cover dialog so it cannot block subsequent steps
-        still_open = fr.evaluate("""() => {
-            const dlg = document.querySelector('.edit-cover-dialog');
-            if (!dlg || dlg.offsetParent === null) return false;
-            const closer = dlg.querySelector('.weui-desktop-dialog__close-btn, button[aria-label="关闭"]')
-                || [...dlg.querySelectorAll('button')].find(b => b.offsetParent !== null && (b.innerText || '').trim() === '取消');
-            if (closer) { closer.click(); return true; }
-            return true;
+    # 实证：主卡片封面 URL 必须变化（最多等 20s）
+    for _ in range(40):
+        page.wait_for_timeout(500)
+        src = fr.evaluate("""() => {
+            const img = document.querySelector('.vertical-cover-wrap img.vertical-img-size, .vertical-cover-wrap img');
+            return img ? (img.currentSrc || img.src || '') : '';
         }""")
-        if still_open:
-            page.keyboard.press("Escape")
-            page.wait_for_timeout(400)
-        print(f"  视频号：上传封面「{p.name}」-> {step_confirm} / {outer_confirm}", file=sys.stderr)
-    except Exception as e:
-        print(f"  视频号：上传封面异常（不阻塞）：{e}", file=sys.stderr)
+        if src and src != before_src:
+            print(f"  视频号：上传封面「{p.name}」-> 已生效 clicked={clicked} 主卡片封面 URL 已更新",
+                  file=sys.stderr)
+            return True
+    print(f"  视频号：上传封面 -> 弹窗已关 clicked={clicked} 但主卡片封面 URL 未变化"
+          f"（before={before_src[:80]}）", file=sys.stderr)
+    return False
 
 
 def _configure_weixin_channels_options(page, fr, ctx: dict) -> None:
@@ -1238,7 +1276,9 @@ def _publish_weixin_channels(page, ctx: dict) -> None:
                 }""", desc)
                 page.wait_for_timeout(1200)
             if not cover_applied and ctx.get("cover"):
-                _upload_weixin_channels_cover(page, fr, ctx["cover"])
+                if not _upload_weixin_channels_cover(page, fr, ctx["cover"]):
+                    raise RuntimeError(
+                        "封面上传未生效，已中止发布以免发出无自定义封面的视频；详见上方封面诊断日志")
                 cover_applied = True
             if not options_applied and (
                 ctx.get("no_location") or ctx.get("collection") or ctx.get("activity") or ctx.get("original")
@@ -1324,6 +1364,8 @@ def _publish_weixin_channels(page, ctx: dict) -> None:
             if not published:
                 last_err = "发表后未跳转（可能未提交），换新 frame 重试"
         except Exception as e:
+            if "封面上传未生效" in str(e):
+                raise
             last_err = e
             page.wait_for_timeout(3000)   # frame may have reloaded; retry with fresh frame
     if not published:
