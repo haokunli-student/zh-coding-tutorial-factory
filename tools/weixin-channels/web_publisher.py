@@ -790,15 +790,35 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
 
     uploaded = False
     if attempt == 1:
-        # 只塞「可见的封面弹窗」内的 file input，绝不跨 frame 用通用选择器
-        for sel in ('.edit-cover-dialog input[type="file"]',
-                    '.edit-cover-dialog .single-cover-uploader-wrap input[type="file"]'):
-            loc = fr.locator(sel)
-            if loc.count() > 0:
-                loc.first.set_input_files(str(p))
-                uploaded = True
-                print(f"  视频号：封面文件已写入弹窗 input（{sel}）", file=sys.stderr)
-                break
+        # 只塞封面弹窗内的 file input，绝不跨 frame 用通用选择器。
+        # 实测 Playwright locator 对该 input count=0（弹窗根 rect=0x0），
+        # 故用 JS DataTransfer 把文件直接赋给弹窗内 input 并派发 change/input。
+        try:
+            import base64 as _b64
+            b64 = _b64.b64encode(p.read_bytes()).decode("ascii")
+            mime = "image/png" if p.suffix.lower() == ".png" else "image/jpeg"
+            injected = fr.evaluate("""([b64, name, mime]) => {
+                %s
+                const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis)
+                    || document.querySelector('.edit-cover-dialog');
+                if (!dlg) return 'no-dialog';
+                const input = dlg.querySelector('input[type="file"]');
+                if (!input) return 'no-input';
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const file = new File([bytes], name, { type: mime });
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                input.files = dt.files;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                return 'files=' + input.files.length + ' name=' + (input.files[0] || {}).name;
+            }""" % vis_js, [b64, p.name, mime])
+            print(f"  视频号：封面 DataTransfer 注入 -> {injected}", file=sys.stderr)
+            uploaded = str(injected).startswith("files=1")
+        except Exception as e:
+            print(f"  视频号：封面 DataTransfer 注入异常：{e}", file=sys.stderr)
     if not uploaded:
         # 回退/第二次尝试：真实点击「+ 上传封面」框，触发 file_chooser
         try:
@@ -813,12 +833,15 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
                 return { x: r.x + r.width / 2, y: r.y + Math.max(12, r.height * 0.35) };
             }""" % vis_js)
             if box:
-                fr_el = fr.frame_element()
-                fr_box = fr_el.bounding_box() if fr_el else None
-                abs_x = (fr_box["x"] if fr_box else 0) + box["x"]
-                abs_y = (fr_box["y"] if fr_box else 0) + box["y"]
                 with page.expect_file_chooser(timeout=8000) as fc_info:
-                    page.mouse.click(abs_x, abs_y)
+                    fr.evaluate("""() => {
+                        %s
+                        const dlg = [...document.querySelectorAll('.edit-cover-dialog')].find(vis)
+                            || document.querySelector('.edit-cover-dialog');
+                        const el = dlg && (dlg.querySelector('.single-cover-uploader-wrap, .upload-icon, .cover-upload')
+                            || [...dlg.querySelectorAll('div, span')].find(x => (x.innerText || '').trim() === '上传封面'));
+                        if (el) el.click();
+                    }""" % vis_js)
                 fc_info.value.set_files(str(p))
                 uploaded = True
                 print("  视频号：封面文件已通过 file_chooser 写入", file=sys.stderr)
@@ -845,7 +868,8 @@ def _try_upload_weixin_channels_cover(page, fr, p: Path, attempt: int) -> bool:
                 (d.innerText || '').includes('上传封面'));
             if (coverDlgs.length === 0) return { state: 'dialog-closed' };
             const btns = coverDlgs.flatMap(d => [...d.querySelectorAll('button')])
-                .filter(b => vis(b) && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled'));
+                .filter(b => getComputedStyle(b).display !== 'none'
+                    && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled'));
             const texts = btns.map(b => (b.innerText || '').trim());
             for (const label of ['确定', '使用此素材', '确认', '完成', '保存']) {
                 const btn = btns.find(b => (b.innerText || '').trim() === label);
