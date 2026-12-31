@@ -688,17 +688,22 @@ def _upload_weixin_channels_cover(page, fr, cover_path: str) -> None:
         print(f"  视频号：封面文件不存在，跳过 -> {cover_path}", file=sys.stderr)
         return
     try:
-        # 1) 等默认封面「生成中」消失（最多 60s）
+        # Wait for default cover generation/upload to complete (max 60s)
         for _ in range(30):
             ready = fr.evaluate("""() => {
                 const w = document.querySelector('.vertical-cover-wrap');
-                return !!w && !(w.innerText || '').includes('生成中');
+                if (!w) return false;
+                const txt = w.innerText || '';
+                if (txt.includes('生成中') || txt.includes('上传中') || txt.includes('处理中')) return false;
+                const img = w.querySelector('img[src]');
+                const edit = w.querySelector('.vertical-img-wrap, .edit-btn');
+                return (img && img.offsetParent !== null) || (edit && edit.offsetParent !== null);
             }""")
             if ready:
                 break
             page.wait_for_timeout(2000)
 
-        # 2) 打开「编辑个人主页卡片」弹窗
+        # Open cover edit dialog and poll until visible (max 5s)
         opened = fr.evaluate("""() => {
             const w = document.querySelector('.vertical-cover-wrap');
             if (!w) return false;
@@ -710,7 +715,18 @@ def _upload_weixin_channels_cover(page, fr, cover_path: str) -> None:
         if not opened:
             print("  视频号：上传封面 -> 未找到 .vertical-cover-wrap", file=sys.stderr)
             return
-        page.wait_for_timeout(1200)
+        dlg_ready = False
+        for _ in range(10):
+            page.wait_for_timeout(500)
+            if fr.evaluate("""() => {
+                const d = document.querySelector('.edit-cover-dialog');
+                return !!d && d.offsetParent !== null;
+            }"""):
+                dlg_ready = True
+                break
+        if not dlg_ready:
+            print("  视频号：上传封面 -> 弹窗未挂载 (.edit-cover-dialog hidden)", file=sys.stderr)
+            return
 
         # 3) 「编辑个人主页卡片」弹窗里没有单独 tab，右侧虚线方框「+ 上传封面」本身就是上传触发区！
         #    直接用 Playwright locator / query_selector_all 遍历 image input 塞文件，
@@ -761,32 +777,65 @@ def _upload_weixin_channels_cover(page, fr, cover_path: str) -> None:
             print("  视频号：上传封面 -> 未能写入封面文件", file=sys.stderr)
             return
 
-        # 4) 等待图片载入与裁切框出现，先点内层「确定」（若有），再点外层「确认」
-        page.wait_for_timeout(2200)
-        step_confirm = fr.evaluate("""() => {
-            const dlg = document.querySelector('.edit-cover-dialog');
-            if (!dlg) return 'no-dialog';
-            const btns = [...dlg.querySelectorAll('button.weui-desktop-btn_primary')].filter(b =>
-                b.offsetParent !== null && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled')
-            );
-            const inner = btns.find(b => (b.innerText || '').trim() === '确定');
-            if (inner) { inner.click(); return 'clicked-确定'; }
-            return 'no-inner';
-        }""")
-        if step_confirm == 'clicked-确定':
-            page.wait_for_timeout(1200)
+        # Poll for enabled primary buttons while image uploads to CDN (max 10s)
+        step_confirm = 'no-inner'
+        outer_confirm = 'no-outer'
+        for _ in range(20):
+            page.wait_for_timeout(500)
+            state = fr.evaluate("""() => {
+                const dlg = document.querySelector('.edit-cover-dialog');
+                if (!dlg || dlg.offsetParent === null) return 'no-dialog';
+                const btns = [...dlg.querySelectorAll('button.weui-desktop-btn_primary')].filter(b =>
+                    b.offsetParent !== null && !b.disabled && !b.classList.contains('weui-desktop-btn_disabled')
+                );
+                const inner = btns.find(b => (b.innerText || '').trim() === '确定');
+                if (inner) { inner.click(); return 'clicked-确定'; }
+                const outer = btns.find(b => (b.innerText || '').trim() === '确认');
+                if (outer) { outer.click(); return 'clicked-确认'; }
+                return 'waiting';
+            }""")
+            if state == 'clicked-确定':
+                step_confirm = 'clicked-确定'
+                break
+            if state == 'clicked-确认':
+                outer_confirm = 'clicked-确认'
+                break
+            if state == 'no-dialog':
+                step_confirm = 'no-dialog'
+                outer_confirm = 'no-dialog'
+                break
 
-        outer_confirm = fr.evaluate("""() => {
+        # If inner crop confirm was clicked, poll up to 8s for outer confirm
+        if step_confirm == 'clicked-确定' and outer_confirm != 'clicked-确认':
+            for _ in range(16):
+                page.wait_for_timeout(500)
+                state = fr.evaluate("""() => {
+                    const dlg = document.querySelector('.edit-cover-dialog');
+                    if (!dlg || dlg.offsetParent === null) return 'no-dialog';
+                    const btn = [...dlg.querySelectorAll('button.weui-desktop-btn_primary')].find(b =>
+                        b.offsetParent !== null && (b.innerText || '').trim() === '确认' &&
+                        !b.disabled && !b.classList.contains('weui-desktop-btn_disabled')
+                    );
+                    if (btn) { btn.click(); return 'clicked-确认'; }
+                    return 'waiting';
+                }""")
+                if state in ('clicked-确认', 'no-dialog'):
+                    outer_confirm = state
+                    break
+
+        page.wait_for_timeout(800)
+        # Dismiss leftover cover dialog so it cannot block subsequent steps
+        still_open = fr.evaluate("""() => {
             const dlg = document.querySelector('.edit-cover-dialog');
-            if (!dlg) return 'no-dialog';
-            const btn = [...dlg.querySelectorAll('button.weui-desktop-btn_primary')].find(b =>
-                b.offsetParent !== null && (b.innerText || '').trim() === '确认' &&
-                !b.disabled && !b.classList.contains('weui-desktop-btn_disabled')
-            );
-            if (btn) { btn.click(); return 'clicked-确认'; }
-            return 'no-outer';
+            if (!dlg || dlg.offsetParent === null) return false;
+            const closer = dlg.querySelector('.weui-desktop-dialog__close-btn, button[aria-label="关闭"]')
+                || [...dlg.querySelectorAll('button')].find(b => b.offsetParent !== null && (b.innerText || '').trim() === '取消');
+            if (closer) { closer.click(); return true; }
+            return true;
         }""")
-        page.wait_for_timeout(1200)
+        if still_open:
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(400)
         print(f"  视频号：上传封面「{p.name}」-> {step_confirm} / {outer_confirm}", file=sys.stderr)
     except Exception as e:
         print(f"  视频号：上传封面异常（不阻塞）：{e}", file=sys.stderr)
@@ -830,34 +879,48 @@ def _configure_weixin_channels_options(page, fr, ctx: dict) -> None:
         except Exception as e:
             print(f"  视频号：不显示位置设置异常（不阻塞）：{e}", file=sys.stderr)
 
-    # 2) 添加到合集（实时 DOM: div.post-album-display-wrap -> 下拉 .filter-wrap；找不到点 .create a 创建新合集）
+    # 2) Add to collection (poll async list before creating; always dismiss modal)
     collection = (ctx.get("collection") or "").strip()
     if collection:
         try:
-            opened = fr.evaluate("""() => {
-                const trigger = document.querySelector('.post-album-display-wrap, .album-item');
-                if (!trigger) return false;
-                trigger.scrollIntoView({block: 'center'});
-                trigger.click();
-                return true;
-            }""")
+            already_sel = fr.evaluate("""(name) => {
+                const disp = document.querySelector('.post-album-display-wrap');
+                return !!disp && (disp.innerText || '').includes(name);
+            }""", collection)
+            if already_sel:
+                print(f"  视频号：添加到合集「{collection}」-> 已是当前合集", file=sys.stderr)
+                opened = False
+            else:
+                opened = fr.evaluate("""() => {
+                    const trigger = document.querySelector('.post-album-display-wrap, .album-item');
+                    if (!trigger) return false;
+                    trigger.scrollIntoView({block: 'center'});
+                    trigger.click();
+                    return true;
+                }""")
             if opened:
-                page.wait_for_timeout(900)
-                picked = fr.evaluate("""(name) => {
-                    const wrap = document.querySelector('.filter-wrap') || document;
-                    const els = [...wrap.querySelectorAll('div, li, span, a')].filter(el => {
-                        if (el.offsetParent === null) return false;
-                        const t = (el.innerText || '').trim();
-                        return t.includes(name) && !t.includes('创建') && t.length <= 60;
-                    });
-                    els.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
-                    if (els.length > 0) { els[0].click(); return (els[0].innerText || '').trim(); }
-                    return null;
-                }""", collection)
+                # Poll up to 5s for async collection dropdown items to render
+                picked = None
+                for _ in range(10):
+                    page.wait_for_timeout(500)
+                    picked = fr.evaluate("""(name) => {
+                        const wrap = document.querySelector('.filter-wrap');
+                        if (!wrap || getComputedStyle(wrap).display === 'none') return null;
+                        const els = [...wrap.querySelectorAll('div, li, span, a')].filter(el => {
+                            if (el.offsetParent === null) return false;
+                            const t = (el.innerText || '').trim();
+                            return t.includes(name) && !t.includes('创建') && t.length <= 60;
+                        });
+                        els.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
+                        if (els.length > 0) { els[0].click(); return (els[0].innerText || '').trim(); }
+                        return null;
+                    }""", collection)
+                    if picked:
+                        break
                 if picked:
                     print(f"  视频号：添加到合集「{collection}」-> 已选择 {picked}", file=sys.stderr)
                 else:
-                    # 找不到目标合集 -> 自动点击「创建新合集」
+                    # Target collection missing -> click create link
                     clicked_create = fr.evaluate("""() => {
                         const a = document.querySelector('.filter-wrap .create a, .create a')
                             || [...document.querySelectorAll('a, button, div')].find(el =>
@@ -899,20 +962,37 @@ def _configure_weixin_channels_options(page, fr, ctx: dict) -> None:
                             return 'clicked:' + (btn.innerText || '').trim();
                         }""")
                         print(f"  视频号：合集「{collection}」不存在 -> 自动创建 ({filled} / {created_btn})", file=sys.stderr)
-                        page.wait_for_timeout(1200)
-                        # 关闭「已创建合集」成功弹窗（点「我知道了」）
-                        dismissed = fr.evaluate("""() => {
-                            const btn = [...document.querySelectorAll('button, a')].find(b => {
-                                if (b.offsetParent === null) return false;
-                                const t = (b.innerText || '').trim();
-                                return t === '我知道了' || t === '知道了';
-                            });
-                            if (btn) { btn.click(); return true; }
-                            return false;
+                        # Poll for "我知道了" / "知道了" modal confirmation or close stray dialog
+                        dismissed = False
+                        for _ in range(6):
+                            page.wait_for_timeout(400)
+                            dismissed = fr.evaluate("""() => {
+                                const btn = [...document.querySelectorAll('button, a')].find(b => {
+                                    if (b.offsetParent === null) return false;
+                                    const t = (b.innerText || '').trim();
+                                    return t === '我知道了' || t === '知道了';
+                                });
+                                if (btn) { btn.click(); return true; }
+                                return false;
+                            }""")
+                            if dismissed:
+                                break
+                        # Force-close any lingering collection dialog (e.g. duplicate-name error)
+                        closed_stray = fr.evaluate("""() => {
+                            const dlg = [...document.querySelectorAll('.weui-desktop-dialog, [role="dialog"]')]
+                                .find(d => d.offsetParent !== null && (d.innerText || '').includes('合集'));
+                            if (!dlg) return false;
+                            const closer = dlg.querySelector('.weui-desktop-dialog__close-btn, button[aria-label="关闭"]')
+                                || [...dlg.querySelectorAll('button')].find(b => b.offsetParent !== null && (b.innerText || '').trim() === '取消');
+                            if (closer) { closer.click(); return true; }
+                            return true;
                         }""")
-                        print(f"  视频号：关闭「已创建合集」弹窗 -> {dismissed}", file=sys.stderr)
-                        page.wait_for_timeout(800)
-                        # 如果当前合集还没自动选中，重新打开下拉选上刚创建的合集
+                        if closed_stray:
+                            page.keyboard.press("Escape")
+                            page.wait_for_timeout(400)
+                        print(f"  视频号：关闭「已创建合集」弹窗 -> {dismissed or closed_stray}", file=sys.stderr)
+                        page.wait_for_timeout(600)
+                        # Reopen dropdown and poll up to 4s to select the collection
                         selected_now = fr.evaluate("""(name) => {
                             const disp = document.querySelector('.post-album-display-wrap');
                             if (!disp) return 'no-disp';
@@ -921,25 +1001,30 @@ def _configure_weixin_channels_options(page, fr, ctx: dict) -> None:
                             return 'reopened';
                         }""", collection)
                         if selected_now == 'reopened':
-                            page.wait_for_timeout(900)
-                            picked2 = fr.evaluate("""(name) => {
-                                const wrap = document.querySelector('.filter-wrap') || document;
-                                const els = [...wrap.querySelectorAll('div, li, span, a')].filter(el => {
-                                    if (el.offsetParent === null) return false;
-                                    const t = (el.innerText || '').trim();
-                                    return t.includes(name) && !t.includes('创建') && t.length <= 60;
-                                });
-                                els.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
-                                if (els.length > 0) { els[0].click(); return (els[0].innerText || '').trim(); }
-                                return null;
-                            }""", collection)
+                            picked2 = None
+                            for _ in range(8):
+                                page.wait_for_timeout(500)
+                                picked2 = fr.evaluate("""(name) => {
+                                    const wrap = document.querySelector('.filter-wrap');
+                                    if (!wrap || getComputedStyle(wrap).display === 'none') return null;
+                                    const els = [...wrap.querySelectorAll('div, li, span, a')].filter(el => {
+                                        if (el.offsetParent === null) return false;
+                                        const t = (el.innerText || '').trim();
+                                        return t.includes(name) && !t.includes('创建') && t.length <= 60;
+                                    });
+                                    els.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
+                                    if (els.length > 0) { els[0].click(); return (els[0].innerText || '').trim(); }
+                                    return null;
+                                }""", collection)
+                                if picked2:
+                                    break
                             print(f"  视频号：重选新合集「{collection}」-> {picked2 or '未找到'}", file=sys.stderr)
                         else:
                             print(f"  视频号：合集选中状态 -> {selected_now}", file=sys.stderr)
                     else:
                         print(f"  视频号：合集「{collection}」不存在且未找到「创建新合集」按钮", file=sys.stderr)
                 page.wait_for_timeout(500)
-            else:
+            elif not already_sel:
                 print(f"  视频号：添加到合集「{collection}」-> 未找到入口", file=sys.stderr)
         except Exception as e:
             print(f"  视频号：添加到合集异常（不阻塞）：{e}", file=sys.stderr)
@@ -983,23 +1068,41 @@ def _configure_weixin_channels_options(page, fr, ctx: dict) -> None:
                     return { ok: true, val: inp.value, clickedBtn: !!btn };
                 }""", activity)
                 if search_res.get("ok"):
-                    page.wait_for_timeout(2500)
-                    pick_res = fr.evaluate("""() => {
-                        const fw = document.querySelector('.activity-filter-wrap');
-                        if (!fw) return { picked: null, count: 0, displayAfter: '' };
-                        const all = [...fw.querySelectorAll('.option-item')].filter(el => el.offsetParent !== null);
-                        const names = all.map(el => (el.innerText || '').trim().replace(/\\s+/g, ' '));
-                        const valid = all.filter(el => {
-                            const t = (el.innerText || '').trim();
-                            return t && !t.includes('不参与活动') && t.length <= 120;
-                        });
-                        if (valid.length > 0) {
-                            const pickedText = (valid[0].innerText || '').trim().replace(/\\s+/g, ' ');
-                            valid[0].click();
-                            return { picked: pickedText, count: all.length };
-                        }
-                        return { picked: null, count: all.length, sample: names.slice(0, 5) };
-                    }""")
+                    # Poll up to 6s for async activity options; retry search event once at 3s
+                    pick_res = {"picked": None, "count": 0, "sample": []}
+                    for attempt in range(12):
+                        page.wait_for_timeout(500)
+                        pick_res = fr.evaluate("""() => {
+                            const fw = document.querySelector('.activity-filter-wrap');
+                            if (!fw) return { picked: null, count: 0, sample: [] };
+                            const all = [...fw.querySelectorAll('.option-item')].filter(el => el.offsetParent !== null);
+                            const names = all.map(el => (el.innerText || '').trim().replace(/\\s+/g, ' '));
+                            const valid = all.filter(el => {
+                                const t = (el.innerText || '').trim();
+                                return t && !t.includes('不参与活动') && t.length <= 120;
+                            });
+                            if (valid.length > 0) {
+                                const pickedText = (valid[0].innerText || '').trim().replace(/\\s+/g, ' ');
+                                valid[0].click();
+                                return { picked: pickedText, count: all.length, sample: names.slice(0, 5) };
+                            }
+                            return { picked: null, count: all.length, sample: names.slice(0, 5) };
+                        }""")
+                        if pick_res.get("picked"):
+                            break
+                        if attempt == 5:
+                            # Re-trigger search strictly inside .activity-filter-wrap
+                            fr.evaluate("""() => {
+                                const fw = document.querySelector('.activity-filter-wrap');
+                                if (!fw || getComputedStyle(fw).display === 'none') return;
+                                const inp = fw.querySelector('input[placeholder*="搜索活动"]');
+                                if (inp && inp.offsetParent !== null) {
+                                    inp.dispatchEvent(new Event('compositionend', { bubbles: true }));
+                                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                                }
+                                const btn = fw.querySelector('button.weui-desktop-search__btn');
+                                if (btn) btn.click();
+                            }""")
                     page.wait_for_timeout(600)
                     display_after = fr.evaluate("""() => {
                         const d = document.querySelector('.activity-display-wrap');
@@ -1151,19 +1254,31 @@ def _publish_weixin_channels(page, ctx: dict) -> None:
                     print(f"  视频号：[stop-before-submit] 截图失败: {se}", file=sys.stderr)
                 published = True
                 break
-            # 真机 2026-08 验证的可靠提交法：该 composer 是 OOPIF——Playwright locator 解析不到、
-            # evaluate 合成点击不被视频号信任（校验 isTrusted）。故 evaluate 聚焦发表按钮 →
-            # page.keyboard 按 Enter（CDP 系统级注入的可信键盘事件，路由到聚焦元素触发真实提交）。
-            # 成功标志：约 6s 后 URL 从 /post/create 跳到 /post/list。切勿在 Enter 后再点其它「确认」按钮（会打断提交）。
-            print("  视频号：聚焦发表并按 Enter…", file=sys.stderr)
-            status = fr.evaluate("""() => {
-                const b = [...document.querySelectorAll('button')].find(x => (x.innerText||'').trim() === '发表');
-                if (!b) return 'no-btn';
-                if (b.disabled || b.getAttribute('disabled') !== null) return 'disabled';
-                b.scrollIntoView({block: 'center'});
-                b.focus();
-                return document.activeElement === b ? 'focused' : 'not-focused';
+            # Dismiss any stray dialog overlay before checking the publish button
+            fr.evaluate("""() => {
+                const dlg = [...document.querySelectorAll('.weui-desktop-dialog, [role="dialog"]')]
+                    .find(d => d.offsetParent !== null);
+                if (!dlg) return;
+                const closer = dlg.querySelector('.weui-desktop-dialog__close-btn, button[aria-label="关闭"]');
+                if (closer) closer.click();
             }""")
+            # Check both disabled attribute and WeUI disabled CSS class before clicking
+            status_info = fr.evaluate("""() => {
+                const b = [...document.querySelectorAll('button')].find(x => (x.innerText||'').trim() === '发表');
+                if (!b) return { state: 'no-btn' };
+                if (b.disabled || b.getAttribute('disabled') !== null || b.classList.contains('weui-desktop-btn_disabled')) {
+                    return { state: 'disabled' };
+                }
+                b.scrollIntoView({block: 'center'});
+                const r = b.getBoundingClientRect();
+                b.focus();
+                return {
+                    state: document.activeElement === b ? 'focused' : 'ready',
+                    x: r.x + r.width / 2,
+                    y: r.y + r.height / 2,
+                };
+            }""")
+            status = status_info.get("state", "no-btn")
             print(f"  视频号：发表按钮状态={status}", file=sys.stderr)
             if status == 'disabled':
                 last_err = "发表按钮 disabled（视频可能还在处理）"
@@ -1173,19 +1288,51 @@ def _publish_weixin_channels(page, ctx: dict) -> None:
                 last_err = "未找到发表按钮"
                 page.wait_for_timeout(3000)
                 continue
-            page.keyboard.press("Enter")   # 可信提交
-            # 等 URL 离开创作页 = 提交成功（真机 ~6s 跳 /post/list）
-            for _ in range(12):
-                page.wait_for_timeout(2000)
+            # Use trusted CDP mouse click first (works even without OS foreground window focus)
+            clicked_mouse = False
+            try:
+                fr_el = fr.frame_element()
+                fr_box = fr_el.bounding_box() if fr_el else None
+                if fr_box and status_info.get("x") is not None:
+                    abs_x = fr_box["x"] + status_info["x"]
+                    abs_y = fr_box["y"] + status_info["y"]
+                    print("  视频号：点击发表按钮（CDP mouse.click）…", file=sys.stderr)
+                    page.mouse.click(abs_x, abs_y)
+                    clicked_mouse = True
+            except Exception as me:
+                print(f"  视频号：mouse.click 异常，回退 Enter：{me}", file=sys.stderr)
+            if clicked_mouse:
+                page.wait_for_timeout(4000)
                 if "post/create" not in (page.url or "").lower():
                     published = True
                     break
+            # Fallback to trusted Enter press if still on create page
+            print("  视频号：聚焦发表并按 Enter…", file=sys.stderr)
+            page.keyboard.press("Enter")
+            for _ in range(12):
+                page.wait_for_timeout(2000)
+                cur_url = (page.url or "").lower()
+                if "post/create" not in cur_url:
+                    published = True
+                    break
+                try:
+                    if fr.evaluate("() => (document.body.innerText || '').includes('发表成功')"):
+                        published = True
+                        break
+                except Exception:
+                    pass
             if not published:
                 last_err = "发表后未跳转（可能未提交），换新 frame 重试"
         except Exception as e:
             last_err = e
-            page.wait_for_timeout(3000)   # 多半是 frame 刚重载，换新 frame 重试
+            page.wait_for_timeout(3000)   # frame may have reloaded; retry with fresh frame
     if not published:
+        fail_shot = str(Path.cwd() / "channels-publish-fail.png")
+        try:
+            page.screenshot(path=fail_shot, full_page=True)
+            print(f"  视频号：失败现场截图已保存 -> {fail_shot}", file=sys.stderr)
+        except Exception as se:
+            print(f"  视频号：失败截图保存异常 -> {se}", file=sys.stderr)
         raise RuntimeError(f"视频号发表未成功（创作器反复重载或选择器失效）：{last_err}")
     page.wait_for_timeout(3000)
 

@@ -203,10 +203,17 @@ def cmd_run_publish(args: argparse.Namespace) -> None:
     activity = str(meta.get("activity", "")).strip()
     if activity:
         cmd.extend(["--activity", activity])
+    if getattr(args, "stop_before_submit", False):
+        cmd.append("--stop-before-submit")
 
     log_path = pathlib.Path(args.log_file)
     log_path.parent.mkdir(parents=True, exist_ok=True)
+    # Strip proxy env vars so local WeChat Channels requests always connect directly
     env = dict(os.environ)
+    for key in ("http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+        env.pop(key, None)
+    env["no_proxy"] = "*"
+    env["NO_PROXY"] = "*"
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
 
@@ -233,6 +240,12 @@ def cmd_run_publish(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    # Ensure Windows GBK consoles never crash when streaming UTF-8 emoji/symbols
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(description="WeChat Channels CI helper")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -245,6 +258,7 @@ def main() -> None:
     p_pub.add_argument("--meta", required=True)
     p_pub.add_argument("--profile-base", required=True)
     p_pub.add_argument("--log-file", required=True)
+    p_pub.add_argument("--stop-before-submit", action="store_true")
     p_pub.set_defaults(func=cmd_run_publish)
 
     p_cmt = sub.add_parser("comment", help="Post result comment to the GitHub issue")
