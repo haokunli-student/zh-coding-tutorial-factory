@@ -23,7 +23,7 @@ GitHub Actions (`ubuntu-latest`)
   使用 `BILI_COOKIES_B64` Secret + `biliup-rs` 自动投稿 B 站并回写结果/关闭 Issue
 仓库所有者评论 `/publish-channels`（或 `/publish-all`）
   ── `.github/workflows/publish-weixin-channels.yml` ──▶
-  使用 `WEIXIN_CHANNELS_PROFILE_B64` Secret + `tools/weixin-channels/web_publisher.py` 自动上传 3:4 封面、设置不显示位置、合集（无则自动创建）与声明原创后发布微信视频号
+  在本机 Windows Self-Hosted Runner（标签 `self-hosted, windows, weixin-channels`，需保持在线）上，使用本地浏览器登录态 `~/.easel-browser-profiles/ChannelsProfile`（无需 Secret），经 `scripts/channels_ci_helper.py` 调用 `tools/weixin-channels/web_publisher.py` 自动上传 3:4 封面、设置不显示位置、合集（无则自动创建）与声明原创后发布微信视频号
 ```
 
 ## 一次性配置 B 站自动投稿 Secret
@@ -43,6 +43,6 @@ gh secret set BILI_COOKIES_B64 --repo haokunli-student/zh-coding-tutorial-factor
 - `src/Cover3x4.tsx`：`1080×1440` 3:4 封面（Remotion `Still`）
 - `src/components/`：`SceneLayout`（字幕安全区统一壳子）、`CodeWindow`（超长行字号自适应）、`KineticCaptions`、`Backdrop`、`ColorGrade`
 - `src/scenes/Scene1.tsx..Scene6.tsx`：固定命名的 6 个场景组件（每集原地覆盖，避免旧文件堆积）
-- `scripts/`：`build_sfx_bgm.py`、`build_audio.py`、`verify_episode.py`、`render_previews.py`、`master_audio.py`
-- `.github/workflows/render.yml`：云端自动渲染、发布 Release 与 Issue 回执工作流
+- `scripts/`：渲染用 `build_sfx_bgm.py`、`build_audio.py`、`verify_episode.py`、`render_previews.py`、`master_audio.py`、`open_review_issue.py`；发布用 `publish_bilibili.py`、`channels_ci_helper.py`（改发布脚本不会触发重渲染）
+- `.github/workflows/`：`render.yml` 云端自动渲染、发布 Release 与 Issue 回执；`publish-bilibili.yml` / `publish-weixin-channels.yml` 在审核 Issue 被批准后自动投稿
 - `GEMINI_PROMPT.md`：可直接复制给 Gemini C 端 App 的操作提示词
