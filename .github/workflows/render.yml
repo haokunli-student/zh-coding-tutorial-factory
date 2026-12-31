@@ -1,0 +1,132 @@
+name: Render Chinese Coding Tutorial Video
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "episode.config.json"
+      - "src/**"
+      - "scripts/**"
+      - ".github/workflows/render.yml"
+  workflow_dispatch:
+    inputs:
+      preview_only:
+        description: "Only render cover + scene preview stills (fast QA)"
+        type: boolean
+        required: false
+        default: false
+      publish_release:
+        description: "Upload final MP4 and 3:4 cover to GitHub Release"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install edge-tts
+        run: pip install --no-cache-dir edge-tts
+
+      - name: Ensure ffmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Ensure Remotion headless Chromium
+        run: npx remotion browser ensure
+
+      - name: Cache NotoSansSC-VF.ttf font
+        uses: actions/cache@v4
+        with:
+          path: public/fonts/NotoSansSC-VF.ttf
+          key: notosanssc-vf-v1
+
+      - name: Download NotoSansSC-VF.ttf if missing
+        run: |
+          mkdir -p public/fonts
+          if [ ! -s public/fonts/NotoSansSC-VF.ttf ]; then
+            curl -fsSL -o public/fonts/NotoSansSC-VF.ttf \
+              "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
+          fi
+          ls -lh public/fonts/NotoSansSC-VF.ttf
+
+      - name: Synthesize pure-stdlib BGM and SFX
+        run: python scripts/build_sfx_bgm.py
+
+      - name: Synthesize edge-tts voiceovers and WordBoundary cues
+        run: python scripts/build_audio.py
+
+      - name: Type-check Remotion project
+        run: npx tsc --noEmit
+
+      - name: Render 3:4 cover and scene preview stills
+        run: python scripts/render_previews.py
+
+      - name: Read episodeId
+        id: meta
+        run: |
+          EP_ID=$(python -c "import json; print(json.load(open('episode.config.json', encoding='utf-8'))['episodeId'])")
+          echo "episode_id=${EP_ID}" >> "$GITHUB_OUTPUT"
+          echo "Episode ID: ${EP_ID}"
+
+      - name: Render full 1080p MP4 and master audio (-14 LUFS)
+        if: ${{ inputs.preview_only != true }}
+        run: |
+          EP_ID="${{ steps.meta.outputs.episode_id }}"
+          npx remotion render MainVideo out/video-raw.mp4 --codec h264 --crf 17 --overwrite
+          python scripts/master_audio.py out/video-raw.mp4 "out/${EP_ID}-final.mp4"
+          cp out/cover_3x4.png "out/${EP_ID}-cover-3x4.png"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.episode_id }}-outputs
+          path: |
+            out/*-final.mp4
+            out/*-cover-3x4.png
+            out/cover_3x4.png
+            out/s*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.preview_only != true && (github.event_name == 'push' || inputs.publish_release == true) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EP_ID="${{ steps.meta.outputs.episode_id }}"
+          TAG="ep-${EP_ID}"
+          MP4="out/${EP_ID}-final.mp4"
+          COVER="out/${EP_ID}-cover-3x4.png"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$MP4" "$COVER" --clobber
+          else
+            gh release create "$TAG" "$MP4" "$COVER" \
+              --title "${EP_ID} (1080p + 3:4 Cover)" \
+              --notes "Automated Remotion build for \`${EP_ID}\` (1920x1080 30fps h264 + -14 LUFS aac)."
+          fi

@@ -1,0 +1,8 @@
+node_modules/
+out/
+public/audio/*.mp3
+public/audio/*.wav
+public/fonts/*.ttf
+__pycache__/
+*.pyc
+.DS_Store

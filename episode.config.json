@@ -1,0 +1,40 @@
+{
+  "episodeId": "pandas-ep01",
+  "seriesLabel": "PANDAS SERIES · EP.01",
+  "voice": "zh-CN-YunxiNeural",
+  "rate": "+8%",
+  "fps": 30,
+  "xingWords": ["执行", "运行", "可行", "银行", "行业", "行为"],
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "SeriesDataFrame",
+      "text": "进入全新Pandas系列第一集！如果说NumPy是纯数字矩阵，那Pandas就是给数据装上了名字和表头的超级表格。先分清两大核心结构：Series是带索引的一维数组，DataFrame是带行标签和列标签的二维表格，你可以把DataFrame的每一列都看作一个共享行索引的Series！拿到一张表，第一件事就是看四大属性：df.index查行标签，df.columns查列名，df.dtypes查每列数据类型，df.shape一眼看清几行几列。"
+    },
+    {
+      "id": "scene2",
+      "title": "LocVsIloc",
+      "text": "接下来是Pandas最高频也最容易写混的一对兄弟：.loc和.iloc！记住一句话：.loc按行标签和列标签取值，.iloc只认从0开始的整数行号和列号。它们最大的生死差异在切片上：.loc切片是两边都包含，写df.loc['a':'c']，右端点c也会被切进来；而.iloc跟Python列表一样是左闭右开，写df.iloc[0:2]，只取第0行和第1行，不含第2行！这个细节写错，少一行或多一行，后面全盘皆错。"
+    },
+    {
+      "id": "scene3",
+      "title": "FilterSort",
+      "text": "查完单行单列，实战中最常用的是条件筛选和排序。多条件组合千万别写Python的and、or，必须用按位运算符&、|、~，而且每个条件一定要套小括号！如果条件是匹配多个候选值，用.isin()比写一长串or优雅十倍。筛选完想找榜一或恢复顺序？按数值排行用df.sort_values('score', ascending=False)降序排列；想按行标签重新归位，就调df.sort_index()，干脆利落！"
+    },
+    {
+      "id": "scene4",
+      "title": "SettingWithCopy",
+      "text": "最后是无数人踩过的经典大坑：修改数据时弹出SettingWithCopyWarning警告！为什么会这样？因为你写了链式索引df[cond]['score'] = 100。Pandas先执行df[cond]可能返回一个临时拷贝，再对它赋值，改完原表纹丝不动，数据直接改丢！规范写法只有两种：想直接改原表，必须用单步.loc原地赋值，写df.loc[cond, 'score'] = 100；想切出子表独立修改，先显式调.copy()断开联系，从此彻底告别警告！"
+    },
+    {
+      "id": "scene5",
+      "title": "CheatSheet",
+      "text": "把第一集四大模块浓缩成一张速查卡：看表先查index、columns、dtypes、shape；切片牢记.loc含右端点、.iloc左闭右开；多条件套括号用&、|、~配.isin()，排序认准sort_values和sort_index；改数据严禁链式赋值，认准.loc一步到位或.copy()隔离！"
+    },
+    {
+      "id": "scene6",
+      "title": "OutroTeaser",
+      "text": "第一集就把Pandas最核心的表格结构和索引切片彻底打通了！点赞收藏，写代码前翻出来对照一下绝不踩坑。下一集第二集，我们硬核拆解：索引自动对齐、多表合并与数据重塑，不见不散！"
+    }
+  ]
+}
