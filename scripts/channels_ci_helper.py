@@ -195,6 +195,9 @@ def cmd_run_publish(args: argparse.Namespace) -> None:
         "--no-location",
         "--profile-base",
         str(args.profile_base),
+        # 有头模式：headless 下封面弹窗内容 rect 全为 0x0（确认按钮不可点），
+        # 本机 runner 在用户桌面会话中，可直接有头运行。
+        "--headed",
         "--exec",
     ]
     collection = str(meta.get("collection", "")).strip()
