@@ -60,118 +60,92 @@ export function useNotoFont(): boolean {
 }
 
 const CRIMSON_TERMS = [
-  "MergeError",
-  "笛卡尔积",
-  "行数爆炸",
-  "内存瞬间爆掉",
-  "重复翻倍",
-  "多对多",
-  "隐蔽大坑",
-  "线上事故",
-  "直接报错",
-  "NaN",
-  "空值",
-  "传染",
-  "缺失",
-  "爆掉",
+  "groupby.apply",
+  "性能大坑",
+  "慢几十倍",
+  "逐组循环",
+  "绝对别用",
+  "卡你几秒钟",
+  "lambda",
+  "apply",
+  "黑盒",
   "大坑",
-  "报错",
-  "重复",
-  "硬加",
+  "乱用",
+  "最慢",
+  "丢掉",
 ];
 
 const EMERALD_TERMS = [
-  "fill_value",
-  "ignore_index",
-  "pivot_table",
-  "reset_index",
-  "set_index",
-  "many_to_one",
-  "one_to_one",
-  "validate",
-  "aggfunc",
-  "pd.merge",
-  "pd.concat",
-  "pd.melt",
-  "left_on",
-  "right_on",
-  "id_vars",
-  "groupby",
+  "pct_change",
   "transform",
-  "apply",
+  "pd.qcut",
+  "pd.cut",
+  "groupby",
+  "qcut",
+  "rank",
   "agg",
-  "原地拦停",
-  "自动聚合",
-  "优雅避坑",
-  "干净利落",
-  "全部打通",
-  "一键折叠",
-  "一键打平",
-  "精准定位",
-  "重置连续行号",
-  "补齐",
-  "防爆",
-  "避坑",
+  "向量化加速",
+  "内置向量化",
+  "向量化",
+  "广播回原表",
+  "行数不变",
+  "一模一样",
+  "一步到位",
+  "精准算",
+  "彻底打通",
+  "绝不写混",
+  "性能铁律",
+  "几毫秒",
+  "王牌",
 ];
 
 const AMBER_TERMS = [
-  "axis=0",
-  "axis=1",
-  "inner",
-  "left",
-  "right",
-  "outer",
-  "columns",
-  "values",
-  "index",
-  "sum",
+  "Split-Apply-Combine",
+  "Split",
+  "Apply",
+  "Combine",
+  "Z-score",
   "mean",
-  "True",
-  "行标签",
-  "列标签",
-  "行号",
-  "纵向",
-  "横向",
-  "交集",
-  "并集",
-  "元组",
-  "第二集",
+  "sum",
+  "行数变少",
+  "压缩成一行",
+  "等宽切分",
+  "等频切分",
+  "分位数",
+  "组内排名",
+  "组内占比",
+  "组内去均值",
+  "标准化",
+  "涨跌幅",
   "第三集",
+  "第四集",
   "下一集",
+  "第一步",
+  "第二步",
+  "第三步",
   "十万行",
-  "两行",
-  "四行",
-  "四种方式",
   "四大核心",
 ];
 
 const CYAN_TERMS = [
   "Pandas",
+  "Python",
   "DataFrame",
   "Series",
-  "MultiIndex",
-  "Excel",
-  "SQL",
-  "merge",
-  "concat",
-  "pivot",
-  "melt",
-  "add",
-  "索引自动对齐",
-  "自动对齐",
-  "索引对齐",
-  "索引重塑",
-  "多层索引",
-  "多表合并",
-  "数据重塑",
-  "长宽表互转",
-  "长表转宽表",
-  "宽表转长表",
-  "透视宽表",
+  "cut",
   "分组运算",
-  "关联键",
+  "黄金流水线",
+  "离散化分箱",
+  "数值分箱",
+  "用户分层",
+  "特征工程",
+  "滑动窗口",
+  "序列移位",
+  "缺失值处理",
+  "时间序列",
   "速查卡",
-  "索引",
+  "分组键",
+  "分箱",
 ];
 
 export type HighlightKind = "none" | "crimson" | "emerald" | "amber" | "cyan";
@@ -181,27 +155,21 @@ export function classifyToken(raw: string): HighlightKind {
   if (!t) return "none";
 
   // Longest / most specific terms checked first
-  if (t.includes("MergeError") || t.includes("笛卡尔积") || t.includes("行数爆炸") || t === "NaN") {
+  if (t.includes("groupby.apply") || t.includes("性能大坑") || t.includes("lambda")) {
     return "crimson";
   }
   if (
-    t.includes("fill_value") ||
-    t.includes("ignore_index") ||
-    t.includes("pivot_table") ||
-    t.includes("reset_index") ||
-    t.includes("set_index") ||
-    t.includes("validate") ||
-    t.includes("one_to_one") ||
-    t.includes("many_to_one") ||
-    t.includes("aggfunc") ||
-    t.includes("left_on") ||
-    t.includes("right_on") ||
-    t.includes("id_vars") ||
-    t.includes("pd.merge") ||
-    t.includes("pd.concat") ||
-    t.includes("pd.melt")
+    t.includes("pct_change") ||
+    t.includes("transform") ||
+    t.includes("pd.qcut") ||
+    t.includes("pd.cut") ||
+    t.includes("qcut") ||
+    t.includes("groupby")
   ) {
     return "emerald";
+  }
+  if (t === "Apply" || t.includes("Split") || t.includes("Combine")) {
+    return "amber";
   }
 
   for (const w of CRIMSON_TERMS) {

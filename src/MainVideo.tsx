@@ -25,11 +25,11 @@ export const MainVideo: React.FC = () => {
   });
 
   const warningCue = SCENES_AUDIO[3]
-    ? cueFrame(SCENES_AUDIO[3].words, "行数爆炸", 130)
-    : 130;
+    ? cueFrame(SCENES_AUDIO[3].words, "性能大坑", 110)
+    : 110;
   const sheetCue = SCENES_AUDIO[4]
-    ? cueFrame(SCENES_AUDIO[4].words, "自动对齐", 85)
-    : 85;
+    ? cueFrame(SCENES_AUDIO[4].words, "底层逻辑", 60)
+    : 60;
 
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bg, fontFamily: FONT_FAMILY }}>

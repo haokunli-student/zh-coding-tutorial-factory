@@ -31,6 +31,7 @@ const PY_KEYWORDS = new Set([
   "True",
   "False",
   "None",
+  "lambda",
 ]);
 
 const DATA_VARS = new Set([
@@ -38,16 +39,10 @@ const DATA_VARS = new Set([
   "pd",
   "df",
   "sub",
-  "s1",
-  "s2",
-  "df1",
-  "df2",
-  "orders",
-  "users",
-  "wide",
-  "long",
+  "g",
+  "grp",
   "res",
-  "mi",
+  "summary",
 ]);
 
 function visualLineLength(line: string): number {
@@ -64,7 +59,7 @@ function renderHighlightedLine(line: string): React.ReactNode {
   const commentPart = commentIdx >= 0 ? line.slice(commentIdx) : "";
 
   const tokens = codePart.split(
-    /(\b(?:import|as|from|for|in|def|return|print|sum|range|True|False|None|np|pd|df|sub|s1|s2|df1|df2|orders|users|wide|long|res|mi)\b|\.[a-zA-Z_]\w*|\d+(?:\.\d+)?|"[^"]*"|'[^']*')/g
+    /(\b(?:import|as|from|for|in|def|return|print|sum|range|True|False|None|lambda|np|pd|df|sub|g|grp|res|summary)\b|\.[a-zA-Z_]\w*|\d+(?:\.\d+)?|"[^"]*"|'[^']*')/g
   );
 
   return (

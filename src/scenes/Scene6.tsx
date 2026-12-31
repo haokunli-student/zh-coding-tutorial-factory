@@ -50,7 +50,7 @@ export const Scene6: React.FC = () => {
             letterSpacing: 1.5,
           }}
         >
-          PANDAS SERIES · EP.02 COMPLETED
+          PANDAS SERIES · EP.03 COMPLETED
         </div>
 
         <div
@@ -63,13 +63,13 @@ export const Scene6: React.FC = () => {
             lineHeight: 1.25,
           }}
         >
-          索引对齐 · 多表合并 · 数据重塑 <span style={{ color: COLORS.emerald }}>全部打通</span>
+          groupby 分组运算核心 · <span style={{ color: COLORS.emerald }}>彻底打通</span>
         </div>
 
-        {/* EP.03 Next Card */}
+        {/* EP.04 Next Card */}
         <div
           style={{
-            width: 1180,
+            width: 1160,
             borderRadius: 28,
             padding: "36px 46px",
             background: teaserOn ? "rgba(11,17,32,0.96)" : "rgba(11,17,32,0.68)",
@@ -94,26 +94,26 @@ export const Scene6: React.FC = () => {
                 border: "1.5px solid rgba(251,191,36,0.4)",
               }}
             >
-              EP.03 NEXT ▸ 下集预告
+              EP.04 NEXT ▸ 下集预告
             </span>
             <span style={{ fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: 700, color: COLORS.muted }}>
               点赞收藏不迷路
             </span>
           </div>
 
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 38, fontWeight: 900, color: COLORS.text, whiteSpace: "nowrap" }}>
-            3. 分组运算核心（groupby：agg / transform / apply）
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 40, fontWeight: 900, color: COLORS.text, whiteSpace: "nowrap" }}>
+            4. 滑动窗口、序列移位与缺失值处理
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>
-            {["Split-Apply-Combine", "agg / transform / apply", "rank / cut / qcut"].map((tag, i) => {
+            {["shift / diff / resample", "rolling / expanding / ewm", "isna / fillna / ddof=1"].map((tag, i) => {
               const col = i === 0 ? COLORS.cyan : i === 1 ? COLORS.emerald : COLORS.violet;
               return (
                 <div
                   key={tag}
                   style={{
                     fontFamily: MONO_FAMILY,
-                    fontSize: 20,
+                    fontSize: 19,
                     fontWeight: 800,
                     color: col,
                     padding: "8px 18px",

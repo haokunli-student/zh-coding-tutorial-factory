@@ -1,40 +1,40 @@
 {
-  "episodeId": "pandas-ep02",
-  "seriesLabel": "PANDAS SERIES · EP.02",
+  "episodeId": "pandas-ep03",
+  "seriesLabel": "PANDAS SERIES · EP.03",
   "voice": "zh-CN-YunxiNeural",
   "rate": "+8%",
   "fps": 30,
-  "xingWords": ["执行", "运行", "可行", "银行", "行业", "行为", "进行", "不行", "并行"],
+  "xingWords": ["执行", "运行", "可行", "银行", "行业", "行为", "进行", "不行", "并行", "都行"],
   "scenes": [
     {
       "id": "scene1",
-      "title": "IndexAlignment",
-      "text": "欢迎来到Pandas系列第二集！很多新手刚从Excel转过来，最容易被Pandas的索引自动对齐惊到。两个Series或DataFrame直接相加，Pandas根本不按行号位置硬加，而是先按行标签和列标签自动对齐！只要两边索引对不上，缺失的位置就会直接给你补上NaN，一传染整列全变成空值。想优雅避坑？别直接写加号，改用s1.add(s2, fill_value=0)，先把缺失处按0补齐再运算，干净利落不留NaN！"
+      "title": "SplitApplyCombine",
+      "text": "欢迎来到Pandas系列第三集！今天啃下数据分析最核心的引擎：groupby分组运算！很多同学写groupby总觉得像黑盒，其实它底层就三步黄金流水线：Split-Apply-Combine。第一步Split拆分，按部门或品类等分组键，把一张大表切成若干个独立小组；第二步Apply计算，在每个小组内部各自独立做统计，互不干扰；第三步Combine合并，把各组算完的结果自动拼回一张新表。只要脑子里有这张三步图，后面所有复杂分组代码都能一眼看穿！"
     },
     {
       "id": "scene2",
-      "title": "MergeConcat",
-      "text": "单表对齐搞懂了，实战中更常见的是多表合并，核心就两个大招：pd.merge和pd.concat。先看pd.merge，专门按关联键做SQL风格连接：how='inner'只留交集，how='left'保住左表全部行，how='right'则以右表为准，how='outer'取全并集补NaN；如果两张表的连接列名不一样，别写on，改用left_on和right_on分别指定！再看第二个大招pd.concat，适合同结构表格直接拼装：默认axis=0纵向堆叠行，加ignore_index=True重置连续行号；设axis=1就是横向并排拼列！"
+      "title": "AggVsTransform",
+      "text": "接下来是面试和实战最高频的生死考点：groupby里的agg和transform到底差在哪？核心就看结果行数变不变！先看agg聚合，它会把每个小组压缩成一行，结果行数明显变少，特别适合一次对不同列算多个统计量，比如销售额求和、客单价求均值，一键出汇总报表！再看transform变换，它算完组内统计后，会把结果广播回原表形状，行数一模一样！像组内去均值、做Z-score标准化、或者算每笔订单的组内占比，直接把结果赋成新列，全靠transform一步到位！"
     },
     {
       "id": "scene3",
-      "title": "PivotMeltMultiIndex",
-      "text": "表合并好了，想出报表或喂给模型，往往要做长宽表互转和索引重塑！长表转宽表用pivot，指定index做行、columns做列、values填数值，一秒变透视宽表；如果同一行列组合有重复记录，pivot会直接报错，必须换pivot_table，用aggfunc='sum'或'mean'自动聚合！反过来宽表转长表，先reset_index()把索引变回普通列，再调pd.melt把id_vars固定不动，一键折叠成长表！最后顺手掌握多层索引MultiIndex：用set_index传入两列就能建多层索引，查数据时用.loc传元组('01-01', 'BJ')精准定位，随时还能用reset_index()一键打平！"
+      "title": "RankPctCut",
+      "text": "做完分组统计，实战里还常配两组黄金辅助工具：组内序列运算和离散化分箱！先看组内排序与变化率：在groupby后接rank()能直接算出组内排名，接pct_change()能精准算组内环比涨跌幅，绝不会把A组的末尾串到B组的开头！再看连续数值分箱，pd.cut按数值等宽切分，或者按你给的自定义区间贴标签；而pd.qcut按分位数等频切分，确保每个箱子里样本数量基本相等，做用户分层和特征工程超好用！"
     },
     {
       "id": "scene4",
-      "title": "ManyToManyTrap",
-      "text": "最后来拆一个线上事故级别的隐蔽大坑：多对多merge导致的行数爆炸！假设左表和右表里同一个关联键都出现重复，比如各有两行同ID，一执行pd.merge就会触发笛卡尔积，两行乘两行直接变成四行；放到十万行真实业务表里，内存瞬间爆掉，金额还被重复翻倍！怎么从根源防爆？每次merge都加上validate参数，比如validate='one_to_one'或'many_to_one'，只要键意外重复，Pandas立刻抛出MergeError帮你原地拦停！"
+      "title": "ApplyPerformanceTrap",
+      "text": "最后来拆一个让代码慢几十倍的性能大坑：乱用groupby.apply！apply确实最灵活，想写什么自定义函数都行，但它底层是在Python里逐组循环执行，彻底丢掉了C语言级别的向量化加速！放到十万行数据上，内置mean或transform只需几毫秒，写个lambda配apply直接卡你几秒钟！记住这条性能铁律：能用内置agg、transform或向量化运算解决的，绝对别用apply；只有必须同时访问多列做复杂自定义逻辑时，才把apply当最后王牌！"
     },
     {
       "id": "scene5",
       "title": "CheatSheet",
-      "text": "把第二集四大核心浓缩成速查卡：索引自动对齐怕出空值，用add配fill_value=0补齐；多表合并按列连接认准pd.merge的四种方式，纵向堆叠用concat加ignore_index=True；长宽表互转用pivot_table和pd.melt，多层索引认准set_index和reset_index；做merge必加validate防多对多笛卡尔积行数爆炸！"
+      "text": "把第三集四大核心浓缩成速查卡：底层逻辑牢记Split-Apply-Combine三步流；核心对比看行数，agg每组压成一行，transform广播回原表行数不变；组内排序变化用rank和pct_change，分箱等宽用cut、等频用qcut；性能铁律优先内置向量化，跨多列复杂逻辑才用apply！"
     },
     {
       "id": "scene6",
       "title": "OutroTeaser",
-      "text": "第二集就把Pandas的索引对齐、多表合并与数据重塑全部打通了！点赞收藏，写merge前记得回来查一眼validate参数。下一集第三集，我们硬核拆解分组运算核心：彻底分清groupby里的agg、transform和apply，不见不散！"
+      "text": "第三集就把Pandas最核心的groupby分组运算体系彻底打通了！点赞收藏，写分组统计前翻出来对照一下绝不写混。下一集第四集，我们攻克时间序列与数据清洗核心：滑动窗口、序列移位与缺失值处理，不见不散！"
     }
   ]
 }

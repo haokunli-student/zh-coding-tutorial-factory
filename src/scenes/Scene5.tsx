@@ -10,34 +10,34 @@ const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
   {
     num: "01",
-    title: "索引自动对齐",
-    code: "s1.add(s2, fill_value=0)",
-    desc: "直接相加缺失处补 NaN · 用 add + fill_value=0 干净补齐",
-    cue: cueFrame(WORDS, "自动对齐", 55),
-    color: COLORS.amber,
-  },
-  {
-    num: "02",
-    title: "多表合并双招",
-    code: "merge(inner/left/right/outer) · concat",
-    desc: "按键连用 merge(on/left_on/right_on) · 堆叠用 concat + ignore_index",
-    cue: cueFrame(WORDS, "多表合并", 215),
-    color: COLORS.emerald,
-  },
-  {
-    num: "03",
-    title: "数据重塑与多层索引",
-    code: "pivot_table ↔ melt · set/reset_index",
-    desc: "长宽互转用 pivot_table/melt · MultiIndex 用 .loc[元组] 读写",
-    cue: cueFrame(WORDS, "长宽表", 420),
+    title: "底层三步流",
+    code: "Split → Apply → Combine",
+    desc: "按分组键拆成独立小组 → 组内独立算 → 自动拼回新表",
+    cue: cueFrame(WORDS, "底层逻辑", 60),
     color: COLORS.cyan,
   },
   {
+    num: "02",
+    title: "agg vs transform",
+    code: "agg(压成1行)  vs  transform(行数不变)",
+    desc: "出汇总报表用 agg · 组内去均值/标准化/占比用 transform",
+    cue: cueFrame(WORDS, "核心对比", 210),
+    color: COLORS.amber,
+  },
+  {
+    num: "03",
+    title: "排序变化与分箱",
+    code: "rank / pct_change · cut(等宽) / qcut(等频)",
+    desc: "组内排名与环比绝不串组 · 连续值离散化首选 cut / qcut",
+    cue: cueFrame(WORDS, "组内排序", 460),
+    color: COLORS.emerald,
+  },
+  {
     num: "04",
-    title: "防行数爆炸铁律",
-    code: 'validate="one_to_one" / "many_to_one"',
-    desc: "严防多对多笛卡尔积，键意外重复即抛 MergeError 拦停",
-    cue: cueFrame(WORDS, "validate", 620),
+    title: "apply 性能铁律",
+    code: "优先内置向量化 · 跨多列复杂逻辑才用 apply",
+    desc: "避免在单列简单统计里套 lambda，轻松提速数十上百倍",
+    cue: cueFrame(WORDS, "性能铁律", 680),
     color: COLORS.crimson,
   },
 ];
@@ -50,8 +50,8 @@ export const Scene5: React.FC = () => {
     <SceneLayout
       accent={COLORS.amber}
       badge="CHEAT SHEET"
-      title="EP.02 一张图速查卡"
-      subtitle="索引对齐、多表合并、长宽互转与多层索引，四大高频考点一键对照"
+      title="EP.03 一张图速查卡"
+      subtitle="groupby 三步流、agg/transform/apply 对比与辅助分箱，写前扫一眼"
       contentTop={218}
       contentBottom={212}
     >
@@ -114,7 +114,7 @@ export const Scene5: React.FC = () => {
               <div
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 20,
+                  fontSize: 19,
                   fontWeight: 800,
                   color: card.color,
                   background: "#060b14",

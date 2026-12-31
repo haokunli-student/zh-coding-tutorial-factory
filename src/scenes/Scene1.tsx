@@ -7,269 +7,154 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_ALIGN = cueFrame(WORDS, "自动对齐", 160);
-const CUE_PLUS = cueFrame(WORDS, "直接相加", 240);
-const CUE_NAN = cueFrame(WORDS, "NaN", 460);
-const CUE_ADD = cueFrame(WORDS, "fill_value", 680);
+const CUE_SAC = cueFrame(WORDS, "黄金流水线", 240);
+const CUE_SPLIT = cueFrame(WORDS, "第一步", 350);
+const CUE_APPLY = cueFrame(WORDS, "第二步", 540);
+const CUE_COMBINE = cueFrame(WORDS, "第三步", 720);
 
 const CODE_LINES = [
   "import pandas as pd",
   "",
-  's1 = pd.Series([10, 20, 30], index=["a", "b", "c"])',
-  's2 = pd.Series([5, 15, 25],  index=["b", "c", "d"])',
+  "df = pd.DataFrame({",
+  '    "dept":  ["AI", "AI", "Fin", "Fin"],',
+  '    "sales": [120,  180,  90,    150],',
+  "})",
   "",
-  "# ❌ 直接相加：按索引对齐，缺失处补 NaN",
-  "s1 + s2",
-  "# a: NaN | b: 25.0 | c: 45.0 | d: NaN",
+  "# 1. Split：按分组键拆成独立小组",
+  'grp = df.groupby("dept")',
   "",
-  "# ✅ 安全写法：缺失处先按 0 补齐再运算",
-  "s1.add(s2, fill_value=0)",
-  "# a: 10.0 | b: 25.0 | c: 45.0 | d: 25.0",
+  "# 2. Apply + 3. Combine：组内独立统计并拼回新表",
+  'grp["sales"].sum()',
 ];
 
-const S1_ROWS = [
-  { idx: "a", val: "10" },
-  { idx: "b", val: "20" },
-  { idx: "c", val: "30" },
-];
-
-const S2_ROWS = [
-  { idx: "b", val: "5" },
-  { idx: "c", val: "15" },
-  { idx: "d", val: "25" },
-];
-
-const RES_ROWS = [
-  { idx: "a", raw: "NaN", safe: "10.0", missing: true },
-  { idx: "b", raw: "25.0", safe: "25.0", missing: false },
-  { idx: "c", raw: "45.0", safe: "45.0", missing: false },
-  { idx: "d", raw: "NaN", safe: "25.0", missing: true },
+const STAGES = [
+  {
+    step: "01",
+    name: "Split · 拆分",
+    desc: '按 dept 切成 ["AI"] 和 ["Fin"] 两个独立小组',
+    detail: "AI: [120, 180]  |  Fin: [90, 150]",
+    cue: CUE_SPLIT,
+    color: COLORS.cyan,
+  },
+  {
+    step: "02",
+    name: "Apply · 组内计算",
+    desc: "每组内部各自独立做 sum()，互不干扰",
+    detail: "AI -> 300       |  Fin -> 240",
+    cue: CUE_APPLY,
+    color: COLORS.amber,
+  },
+  {
+    step: "03",
+    name: "Combine · 合并结果",
+    desc: "自动把各组结果按分组键拼回一张新表",
+    detail: "Series: {AI: 300, Fin: 240}",
+    cue: CUE_COMBINE,
+    color: COLORS.emerald,
+  },
 ];
 
 export const Scene1: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const showNaN = frame >= CUE_NAN && frame < CUE_ADD;
-  const showSafe = frame >= CUE_ADD;
-
-  let visibleLines = 4;
-  if (frame >= CUE_PLUS) visibleLines = 8;
-  if (frame >= CUE_ADD) visibleLines = 12;
+  let visibleLines = 6;
+  if (frame >= CUE_SPLIT) visibleLines = 9;
+  if (frame >= CUE_APPLY) visibleLines = 12;
 
   let activeLines: number[] = [];
-  if (frame >= CUE_ALIGN && frame < CUE_PLUS) activeLines = [3, 4];
-  else if (frame >= CUE_PLUS && frame < CUE_NAN) activeLines = [6, 7];
-  else if (frame >= CUE_NAN && frame < CUE_ADD) activeLines = [7, 8];
-  else if (frame >= CUE_ADD) activeLines = [10, 11, 12];
+  if (frame >= CUE_COMBINE) activeLines = [11, 12];
+  else if (frame >= CUE_APPLY) activeLines = [11, 12];
+  else if (frame >= CUE_SPLIT) activeLines = [8, 9];
+  else if (frame >= CUE_SAC) activeLines = [3, 4, 5, 6];
 
-  const accent = showSafe ? COLORS.emerald : showNaN ? COLORS.crimson : COLORS.cyan;
+  const accent =
+    frame >= CUE_COMBINE
+      ? COLORS.emerald
+      : frame >= CUE_APPLY
+      ? COLORS.amber
+      : COLORS.cyan;
 
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / INDEX ALIGNMENT"
+      badge="01 / SPLIT-APPLY-COMBINE"
       title={
         <>
-          索引自动对齐：<span style={{ color: COLORS.crimson }}>直接相加出 NaN</span> vs{" "}
-          <span style={{ color: COLORS.emerald }}>add(fill_value=0)</span>
+          groupby 底层逻辑：<span style={{ color: COLORS.cyan }}>Split</span> →{" "}
+          <span style={{ color: COLORS.amber }}>Apply</span> →{" "}
+          <span style={{ color: COLORS.emerald }}>Combine</span>
         </>
       }
-      subtitle="Pandas 不按行号硬加，而是先按行/列标签对齐，缺啥补 NaN"
+      subtitle="拒绝把 groupby 当黑盒：拆小组 → 组内独立算 → 自动拼回新表"
     >
-      {/* Left Visual: s1 + s2 -> Aligned Result */}
-      <div
-        style={{
-          flex: 1.02,
-          borderRadius: 22,
-          background: COLORS.card,
-          border: `1.5px solid ${COLORS.cardBorder}`,
-          padding: "24px 26px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 20,
-          boxShadow: "0 18px 48px rgba(0,0,0,0.45)",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontFamily: MONO_FAMILY, fontSize: 21, fontWeight: 900, color: accent }}>
-            {showSafe
-              ? "▶ s1.add(s2, fill_value=0)  — 零空值"
-              : showNaN
-              ? "▶ s1 + s2  — 索引对不上自动补 NaN"
-              : "▶ 按索引标签自动对齐（非按行号！）"}
-          </span>
-        </div>
+      {/* Left Visual: 3-Stage Pipeline */}
+      <div style={{ flex: 1.02, display: "flex", flexDirection: "column", gap: 18, justifyContent: "center" }}>
+        {STAGES.map((st, idx) => {
+          const active = frame >= st.cue;
+          const nextCue = idx < STAGES.length - 1 ? STAGES[idx + 1].cue : 9999;
+          const isCurrent = active && frame < nextCue;
 
-        {/* 3-Column Alignment Flow */}
-        <div style={{ display: "flex", alignItems: "center", gap: 16, flex: 1 }}>
-          {/* s1 */}
-          <div style={{ flex: 0.85, display: "flex", flexDirection: "column", gap: 10 }}>
+          return (
             <div
+              key={st.step}
               style={{
-                fontFamily: MONO_FAMILY,
-                fontSize: 19,
-                fontWeight: 900,
-                color: COLORS.cyan,
-                textAlign: "center",
-                padding: "8px 0",
-                borderRadius: 10,
-                background: "rgba(56,189,248,0.12)",
-                border: "1px solid rgba(56,189,248,0.35)",
+                borderRadius: 20,
+                padding: "20px 24px",
+                background: isCurrent ? `${st.color}1c` : COLORS.card,
+                border: `2px solid ${isCurrent ? st.color : active ? `${st.color}66` : COLORS.cardBorder}`,
+                opacity: active ? 1 : 0.42,
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                boxShadow: isCurrent ? `0 16px 40px ${st.color}24` : "0 12px 30px rgba(0,0,0,0.4)",
               }}
             >
-              s1
-            </div>
-            {S1_ROWS.map((r) => (
-              <div
-                key={r.idx}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  padding: "13px 16px",
-                  borderRadius: 12,
-                  background: "rgba(30,41,59,0.7)",
-                  border: "1.5px solid rgba(148,163,184,0.22)",
-                  fontFamily: MONO_FAMILY,
-                  fontSize: 21,
-                  fontWeight: 800,
-                }}
-              >
-                <span style={{ color: COLORS.amber }}>"{r.idx}"</span>
-                <span style={{ color: COLORS.text }}>{r.val}</span>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ fontFamily: MONO_FAMILY, fontSize: 32, fontWeight: 900, color: COLORS.amber }}>
-            +
-          </div>
-
-          {/* s2 */}
-          <div style={{ flex: 0.85, display: "flex", flexDirection: "column", gap: 10 }}>
-            <div
-              style={{
-                fontFamily: MONO_FAMILY,
-                fontSize: 19,
-                fontWeight: 900,
-                color: COLORS.violet,
-                textAlign: "center",
-                padding: "8px 0",
-                borderRadius: 10,
-                background: "rgba(129,140,248,0.12)",
-                border: "1px solid rgba(129,140,248,0.35)",
-              }}
-            >
-              s2
-            </div>
-            {S2_ROWS.map((r) => (
-              <div
-                key={r.idx}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  padding: "13px 16px",
-                  borderRadius: 12,
-                  background: "rgba(30,41,59,0.7)",
-                  border: "1.5px solid rgba(148,163,184,0.22)",
-                  fontFamily: MONO_FAMILY,
-                  fontSize: 21,
-                  fontWeight: 800,
-                }}
-              >
-                <span style={{ color: COLORS.amber }}>"{r.idx}"</span>
-                <span style={{ color: COLORS.text }}>{r.val}</span>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ fontFamily: MONO_FAMILY, fontSize: 32, fontWeight: 900, color: accent }}>
-            →
-          </div>
-
-          {/* Result */}
-          <div style={{ flex: 1.15, display: "flex", flexDirection: "column", gap: 10 }}>
-            <div
-              style={{
-                fontFamily: MONO_FAMILY,
-                fontSize: 18,
-                fontWeight: 900,
-                color: accent,
-                textAlign: "center",
-                padding: "8px 0",
-                borderRadius: 10,
-                background: `${accent}1a`,
-                border: `1.5px solid ${accent}66`,
-              }}
-            >
-              {showSafe ? "s1.add(s2, fill_value=0)" : "s1 + s2"}
-            </div>
-            {RES_ROWS.map((r) => {
-              const isMiss = r.missing;
-              const val = showSafe ? r.safe : r.raw;
-              const bg = isMiss
-                ? showSafe
-                  ? "rgba(52,211,153,0.18)"
-                  : "rgba(244,63,94,0.18)"
-                : "rgba(30,41,59,0.75)";
-              const border = isMiss
-                ? showSafe
-                  ? COLORS.emerald
-                  : COLORS.crimson
-                : "rgba(148,163,184,0.24)";
-              const valColor = isMiss
-                ? showSafe
-                  ? COLORS.emerald
-                  : COLORS.crimson
-                : COLORS.text;
-              return (
-                <div
-                  key={r.idx}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontFamily: FONT_FAMILY, fontSize: 25, fontWeight: 900, color: st.color }}>
+                  {st.name}
+                </span>
+                <span
                   style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "11px 16px",
-                    borderRadius: 12,
-                    background: bg,
-                    border: `1.5px solid ${border}`,
                     fontFamily: MONO_FAMILY,
-                    fontSize: 21,
+                    fontSize: 18,
                     fontWeight: 900,
+                    color: st.color,
+                    padding: "4px 12px",
+                    borderRadius: 10,
+                    background: `${st.color}1f`,
                   }}
                 >
-                  <span style={{ color: COLORS.amber }}>"{r.idx}"</span>
-                  <span style={{ color: valColor }}>{val}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Bottom Rule Pill */}
-        <div
-          style={{
-            padding: "14px 20px",
-            borderRadius: 14,
-            background: showSafe ? "rgba(52,211,153,0.12)" : "rgba(244,63,94,0.12)",
-            border: `1.5px solid ${showSafe ? COLORS.emerald : COLORS.crimson}55`,
-            fontFamily: FONT_FAMILY,
-            fontSize: 20,
-            fontWeight: 800,
-            color: showSafe ? COLORS.emerald : COLORS.crimson,
-            textAlign: "center",
-          }}
-        >
-          {showSafe
-            ? "✅ fill_value=0 先把单边缺失补 0 再相加，彻底告别 NaN 传染！"
-            : "⚠️ 只要一边缺索引（a 或 d），直接相加结果直接变 NaN！"}
-        </div>
+                  STEP {st.step}
+                </span>
+              </div>
+              <div style={{ fontFamily: FONT_FAMILY, fontSize: 19, fontWeight: 600, color: COLORS.text }}>
+                {st.desc}
+              </div>
+              <div
+                style={{
+                  fontFamily: MONO_FAMILY,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  color: active ? COLORS.text : COLORS.muted,
+                  padding: "10px 16px",
+                  borderRadius: 10,
+                  background: "#060b14",
+                  border: `1px solid ${st.color}44`,
+                  whiteSpace: "pre",
+                }}
+              >
+                {st.detail}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Right CodeWindow */}
       <div style={{ flex: 0.98, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_index_alignment.py"
-          badge={showSafe ? "fill_value=0" : "Index Alignment"}
+          title="01_groupby_pipeline.py"
+          badge="Split-Apply-Combine"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -278,10 +163,10 @@ export const Scene1: React.FC = () => {
           fontSize={20}
           lineHeight={1.58}
           output={
-            showSafe
-              ? ["a: 10.0  b: 25.0  c: 45.0  d: 25.0", "OK! 零 NaN，安全运算完成"]
-              : frame >= CUE_NAN
-              ? ["a: NaN   b: 25.0  c: 45.0  d: NaN", "⚠️ a 和 d 缺失导致空值传染"]
+            frame >= CUE_COMBINE
+              ? ["dept", "AI     300", "Fin    240", "Name: sales, dtype: int64"]
+              : frame >= CUE_SPLIT
+              ? ["<DataFrameGroupBy: 2 groups (AI, Fin)>"]
               : undefined
           }
         />

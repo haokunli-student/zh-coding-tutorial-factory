@@ -60,7 +60,7 @@ export const Cover3x4: React.FC = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              PANDAS 系列 · 第 02 集
+              PANDAS 系列 · 第 03 集
             </span>
           </div>
           <div
@@ -76,11 +76,11 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            EP.02
+            EP.03
           </div>
         </div>
 
-        {/* 3-Line Headline (whiteSpace: nowrap on every row, 23 chars total <= 25) */}
+        {/* 3-Line Headline (whiteSpace: nowrap on every row, 22 chars total <= 25) */}
         <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 10 }}>
           <div
             style={{
@@ -92,7 +92,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            Pandas第2集
+            Pandas第3集
           </div>
           <div
             style={{
@@ -103,8 +103,8 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            <span style={{ color: COLORS.cyan }}>merge</span>
-            <span style={{ color: COLORS.crimson }}>防爆坑</span>
+            <span style={{ color: COLORS.emerald }}>groupby</span>
+            <span style={{ color: COLORS.cyan }}>全通</span>
           </div>
           <div
             style={{
@@ -116,11 +116,11 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            对齐重塑全通
+            三招不写混
           </div>
         </div>
 
-        {/* Center Visual Comparison: Many-to-Many Explosion vs validate Guardrail */}
+        {/* Center Visual Comparison: agg vs transform */}
         <div
           style={{
             borderRadius: 30,
@@ -134,12 +134,12 @@ export const Cover3x4: React.FC = () => {
           }}
         >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
-            {/* Bad: Many-to-Many */}
+            {/* agg card */}
             <div
               style={{
                 borderRadius: 22,
-                background: "rgba(244,63,94,0.09)",
-                border: `2.5px solid ${COLORS.crimson}`,
+                background: "rgba(251,191,36,0.09)",
+                border: `2.5px solid ${COLORS.amber}`,
                 padding: "22px 20px",
                 display: "flex",
                 flexDirection: "column",
@@ -149,30 +149,30 @@ export const Cover3x4: React.FC = () => {
               <div
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 28,
+                  fontSize: 30,
                   fontWeight: 900,
-                  color: COLORS.crimson,
+                  color: COLORS.amber,
                   textAlign: "center",
                   whiteSpace: "nowrap",
                 }}
               >
-                pd.merge(A, B)
+                .agg(...)
               </div>
               <div
                 style={{
                   fontSize: 22,
                   fontWeight: 800,
-                  color: COLORS.crimson,
+                  color: COLORS.amber,
                   textAlign: "center",
                   whiteSpace: "nowrap",
                 }}
               >
-                ✕ 多对多笛卡尔积爆炸
+                每组压成 1 行（变少）
               </div>
               {[
-                { k: "id=101", v: "2 行 × 2 行" },
-                { k: "结果行数", v: "→ 4 行 (翻倍!)" },
-                { k: "10万行表", v: "内存瞬间爆掉" },
+                { k: "AI 组", v: "sum = 300" },
+                { k: "Tech 组", v: "sum = 180" },
+                { k: "输出", v: "2 行汇总表" },
               ].map((r) => (
                 <div
                   key={r.k}
@@ -181,20 +181,20 @@ export const Cover3x4: React.FC = () => {
                     justifyContent: "space-between",
                     padding: "12px 16px",
                     borderRadius: 12,
-                    background: "rgba(244,63,94,0.14)",
-                    border: "1.5px solid rgba(244,63,94,0.45)",
+                    background: "rgba(251,191,36,0.14)",
+                    border: "1.5px solid rgba(251,191,36,0.45)",
                     fontFamily: MONO_FAMILY,
                     fontSize: 21,
                     fontWeight: 800,
                   }}
                 >
                   <span style={{ color: COLORS.amber }}>{r.k}</span>
-                  <span style={{ color: COLORS.crimson }}>{r.v}</span>
+                  <span style={{ color: COLORS.text }}>{r.v}</span>
                 </div>
               ))}
             </div>
 
-            {/* Good: validate guardrail */}
+            {/* transform card */}
             <div
               style={{
                 borderRadius: 22,
@@ -209,14 +209,14 @@ export const Cover3x4: React.FC = () => {
               <div
                 style={{
                   fontFamily: MONO_FAMILY,
-                  fontSize: 26,
+                  fontSize: 30,
                   fontWeight: 900,
                   color: COLORS.emerald,
                   textAlign: "center",
                   whiteSpace: "nowrap",
                 }}
               >
-                validate="many_to_one"
+                .transform(...)
               </div>
               <div
                 style={{
@@ -227,12 +227,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                ✓ 键重复原地拦停
+                广播回原表（不变）
               </div>
               {[
-                { k: "1对1", v: "one_to_one" },
-                { k: "多对1", v: "many_to_one" },
-                { k: "异常", v: "MergeError" },
+                { k: "去均值", v: "x - grp_mean" },
+                { k: "组占比", v: "x / grp_sum" },
+                { k: "输出", v: "N 行直接加列" },
               ].map((r) => (
                 <div
                   key={r.k}
@@ -248,20 +248,20 @@ export const Cover3x4: React.FC = () => {
                     fontWeight: 800,
                   }}
                 >
-                  <span style={{ color: COLORS.amber }}>{r.k}</span>
+                  <span style={{ color: COLORS.cyan }}>{r.k}</span>
                   <span style={{ color: COLORS.text }}>{r.v}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Bottom Summary Pill */}
+          {/* Bottom Performance Pill */}
           <div
             style={{
               padding: "18px 24px",
               borderRadius: 16,
               background: "#060b14",
-              border: "2px solid rgba(251,191,36,0.4)",
+              border: "2px solid rgba(244,63,94,0.45)",
               fontFamily: MONO_FAMILY,
               fontSize: 23,
               fontWeight: 800,
@@ -270,26 +270,24 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            <span style={{ color: COLORS.cyan }}>add(fill_value=0)</span>{" "}
-            <span style={{ color: COLORS.amber }}>·</span>{" "}
-            <span style={{ color: COLORS.emerald }}>merge / concat</span>{" "}
-            <span style={{ color: COLORS.amber }}>·</span>{" "}
-            <span style={{ color: COLORS.violet }}>pivot_table / melt</span>
+            <span style={{ color: COLORS.crimson }}>apply 逐组循环最慢</span>{" "}
+            <span style={{ color: COLORS.amber }}>→</span>{" "}
+            <span style={{ color: COLORS.emerald }}>优先内置向量化</span>
           </div>
         </div>
 
         {/* Footer Tags */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 14 }}>
-            {["索引自动对齐", "SQL风格合并", "长宽表互转"].map((t) => (
+            {["Split-Apply-Combine", "rank / pct_change", "cut / qcut"].map((t) => (
               <div
                 key={t}
                 style={{
-                  fontFamily: FONT_FAMILY,
-                  fontSize: 22,
+                  fontFamily: MONO_FAMILY,
+                  fontSize: 20,
                   fontWeight: 800,
                   color: COLORS.cyan,
-                  padding: "10px 18px",
+                  padding: "10px 16px",
                   borderRadius: 12,
                   background: "rgba(56,189,248,0.1)",
                   border: "1.5px solid rgba(56,189,248,0.32)",
@@ -309,7 +307,7 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            收藏对照 · 不踩坑
+            收藏对照 · 不写混
           </div>
         </div>
       </div>
