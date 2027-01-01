@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Batch-render upgraded 3:4 covers via Remotion and optionally upload to GitHub Releases."""
+"""Batch-render upgraded 3:4 covers via Remotion and optionally upload to GitHub Releases.
+
+Examples:
+  python scripts/render_batch_covers.py --showcase
+  python scripts/render_batch_covers.py --style obsidian-gold --episodes ml-alpha-ep01,ml-alpha-ep02
+  python scripts/render_batch_covers.py --upload
+"""
 
 import argparse
 import json
@@ -28,7 +34,7 @@ def build_gallery(images: list[tuple[str, pathlib.Path]], out_path: pathlib.Path
     try:
         from PIL import Image
     except ImportError:
-        print("Pillow not installed; skipping covers-gallery.png")
+        print("Pillow not installed; skipping gallery contact sheet")
         return
 
     cols = min(5, len(images))
@@ -41,7 +47,7 @@ def build_gallery(images: list[tuple[str, pathlib.Path]], out_path: pathlib.Path
         im = Image.open(img_path).convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
         canvas.paste(im, (pad + c * (tw + pad), pad + r * (th + pad)))
     canvas.save(out_path)
-    print(f"Saved cover gallery -> {out_path.relative_to(ROOT)}")
+    print(f"Saved gallery -> {out_path.relative_to(ROOT)}")
 
 
 def upload_to_release(ep_id: str, cover_path: pathlib.Path) -> str:
@@ -59,6 +65,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
     ap.add_argument("--episodes", default="", help="Comma-separated episodeIds filter (empty = all)")
+    ap.add_argument("--style", default="", help="Override cover style for all rendered items")
+    ap.add_argument("--showcase", action="store_true", help="Render all 5 cover styles side-by-side for one sample episode")
     ap.add_argument("--upload", action="store_true", help="Upload each cover PNG to its ep-<id> GitHub Release")
     args = ap.parse_args()
 
@@ -75,25 +83,42 @@ def main() -> None:
     report_rows: list[dict] = []
 
     try:
-        for it in items:
-            ep_id = it["episodeId"]
-            tsx = scaffold_episode.cover_tsx(it)
-            COVER_TSX.write_text(tsx, encoding="utf-8")
-            out_png = OUT_DIR / f"{ep_id}-cover-3x4.png"
-            print(f"Rendering {ep_id} -> {out_png.name} ...")
-            subprocess.run(
-                [npx_cmd(), "remotion", "still", "Cover3x4", str(out_png), "--overwrite"],
-                cwd=ROOT,
-                check=True,
-            )
-            rendered.append((ep_id, out_png))
-            status = upload_to_release(ep_id, out_png) if args.upload else "rendered"
-            report_rows.append({"episodeId": ep_id, "file": out_png.name, "size": out_png.stat().st_size, "status": status})
+        if args.showcase:
+            sample = items[-1]
+            ep_id = sample["episodeId"]
+            for style_name in scaffold_episode.COVER_STYLES:
+                tsx = scaffold_episode.cover_tsx(sample, style_override=style_name)
+                COVER_TSX.write_text(tsx, encoding="utf-8")
+                out_png = OUT_DIR / f"style-{style_name}-{ep_id}.png"
+                print(f"Rendering showcase [{style_name}] for {ep_id} -> {out_png.name} ...")
+                subprocess.run(
+                    [npx_cmd(), "remotion", "still", "Cover3x4", str(out_png), "--overwrite"],
+                    cwd=ROOT,
+                    check=True,
+                )
+                rendered.append((style_name, out_png))
+                report_rows.append({"episodeId": ep_id, "style": style_name, "file": out_png.name, "size": out_png.stat().st_size, "status": "showcase"})
+            build_gallery(rendered, OUT_DIR / "styles-showcase.png")
+        else:
+            for it in items:
+                ep_id = it["episodeId"]
+                tsx = scaffold_episode.cover_tsx(it, style_override=args.style or None)
+                COVER_TSX.write_text(tsx, encoding="utf-8")
+                out_png = OUT_DIR / f"{ep_id}-cover-3x4.png"
+                print(f"Rendering {ep_id} (style={args.style or it['cover'].get('style', 'cyber-telemetry')}) -> {out_png.name} ...")
+                subprocess.run(
+                    [npx_cmd(), "remotion", "still", "Cover3x4", str(out_png), "--overwrite"],
+                    cwd=ROOT,
+                    check=True,
+                )
+                rendered.append((ep_id, out_png))
+                status = upload_to_release(ep_id, out_png) if args.upload else "rendered"
+                report_rows.append({"episodeId": ep_id, "style": args.style or it["cover"].get("style", "cyber-telemetry"), "file": out_png.name, "size": out_png.stat().st_size, "status": status})
+            build_gallery(rendered, OUT_DIR / "covers-gallery.png")
     finally:
         if original_cover is not None:
             COVER_TSX.write_text(original_cover, encoding="utf-8")
 
-    build_gallery(rendered, OUT_DIR / "covers-gallery.png")
     (OUT_DIR / "report.json").write_text(json.dumps(report_rows, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Batch cover render complete ({len(rendered)} covers).")
 
