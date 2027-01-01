@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "协方差与相关", code: "ρ=Cov/(σXσY)∈[-1,1]", desc: "协方差定方向，ρ 比强弱", cue: cueFrame(WORDS, "第一步看协方差定方向", 70), color: COLORS.cyan },
-  { num: "02", title: "不相关≠独立", code: "X 对称，Y=X² 时 ρ=0", desc: "零相关只排除线性依赖", cue: cueFrame(WORDS, "第二步用相关系数比强弱", 290), color: COLORS.violet },
-  { num: "03", title: "组合方差", code: "Var(X+Y)=VarX+VarY+2Cov", desc: "负相关压低总风险", cue: cueFrame(WORDS, "第三步展开方差算组合", 510), color: COLORS.emerald },
-  { num: "04", title: "贝叶斯更新", code: "后验∝似然×先验", desc: "全概率算证据，重期望拆合", cue: cueFrame(WORDS, "第四步用贝叶斯更新信念", 730), color: COLORS.amber }
+  { num: "01", title: "① 看分布", code: "PMF/PDF + CDF + ppf", desc: "面积是概率，分位数反查", cue: cueFrame(WORDS, "第一步看分布", 70), color: COLORS.cyan },
+  { num: "02", title: "② 中心散布", code: "E[aX+bY] / Var(aX+b)=a²Var(X)", desc: "期望线性，方差缩放平方", cue: cueFrame(WORDS, "第二步算中心与散布", 290), color: COLORS.violet },
+  { num: "03", title: "③ 样本估计", code: "x̄, s²(ddof=1), skew/kurtosis", desc: "n-1 校正，再看偏度峰度", cue: cueFrame(WORDS, "第三步用样本估计", 510), color: COLORS.emerald },
+  { num: "04", title: "④ 不确定性", code: "SE=σ/√n", desc: "先查 iid，再谈精度", cue: cueFrame(WORDS, "第四步谈不确定性", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.02 协方差与贝叶斯速查卡" subtitle="方向、强弱、组合、更新四步走" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.01 概率分布速查卡" subtitle="分布 → 期望方差 → 样本估计 → 极限定理" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;
