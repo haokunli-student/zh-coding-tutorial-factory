@@ -7,29 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "换手成本前沿", 150);
-const CUE_1 = cueFrame(WORDS, "预测灵敏度", 370);
-const CUE_2 = cueFrame(WORDS, "滞后", 590);
-const CUE_3 = cueFrame(WORDS, "平衡点", 810);
+const CUE_0 = cueFrame(WORDS, "HAC", 150);
+const CUE_1 = cueFrame(WORDS, "稳健标准误", 370);
+const CUE_2 = cueFrame(WORDS, "滞后阶数", 590);
+const CUE_3 = cueFrame(WORDS, "纯 Alpha", 810);
 
 const CARDS = [
-  { title: "窗口过短 (EMA-1)", formula: "灵敏但换手爆表", desc: "捕捉快信号能力强，但高费率下摩擦致命" },
-  { title: "窗口过长 (EMA-8)", formula: "换手极低但信号滞后", desc: "反应太慢错过反转，毛收益与 IC 同步衰减" },
-  { title: "换手-成本前沿", formula: "Span ∈ {1, 2, 4, 6, 8}", desc: "横轴画换手率，纵轴画不同 bps 下的净夏普" },
-  { title: "最优平衡点", formula: "净夏普高 + 回撤稳", desc: "结合实盘费率档位锁定前沿拐点处的平滑窗口" }
+  { title: "HAC 核心思想", formula: "Heteroskedasticity + Autocorr", desc: "不改 α 估计值，专修被低估的系数标准误" },
+  { title: "Newey-West 核权重", formula: "w_j = 1 - j / (L + 1)", desc: "对滞后 1..L 期的残差协方差按 Bartlett 核加权" },
+  { title: "滞后阶数 L 选择", formula: "L ≈ 4·(T/100)^(2/9)", desc: "月频常用 3–6 期，周频常用 4–8 期" },
+  { title: "纯 Alpha 验收线", formula: "t_HAC > 2.0 (严格 > 3.0)", desc: "经 HAC 修正后仍显著，才证明超额收益站得住" }
 ];
 
-const CARD_LINES: number[][] = [[1, 2], [3, 4], [5, 6], [7, 8]];
+const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
-  "for span in [1, 2, 4, 6, 8]:   # 扫描 EMA-1 到 EMA-8",
-  "    sig = raw_score.ewm(span=span, adjust=False).mean()",
-  "    w   = build_ls_weights(sig)",
-  "    to  = 0.5 * w.diff().abs().sum(axis=1).mean()",
-  "    sr10 = net_sharpe(w, fwd_ret, bps=10)",
-  "    sr20 = net_sharpe(w, fwd_ret, bps=20)",
-  "    mdd  = max_drawdown(w, fwd_ret, bps=20)",
-  "    print(f'EMA-{span} | TO={to:.2f} | SR10={sr10:.2f} SR20={sr20:.2f} MDD={mdd:.1%}')"
+  "import statsmodels.api as sm",
+  "# 使用 Newey-West HAC 稳健协方差矩阵重估标准误",
+  "L = int(4 * (len(y_ex) / 100) ** (2 / 9))   # 经验滞后阶数",
+  "ff5_hac = sm.OLS(y_ex, X_ff5).fit(",
+  "    cov_type='HAC', cov_kwds={'maxlags': L}",
+  ")",
+  "se_ols, se_hac = ff5.bse['const'], ff5_hac.bse['const']",
+  "t_ols, t_hac = ff5.tvalues['const'], ff5_hac.tvalues['const']",
+  "print(f'SE: {se_ols:.4f}->{se_hac:.4f} | t: {t_ols:.2f}->{t_hac:.2f}')"
 ];
 
 export const Scene4: React.FC = () => {
@@ -44,7 +45,7 @@ export const Scene4: React.FC = () => {
       activeIdx = idx;
     }
   });
-  const activeLines = CARD_LINES[activeIdx] || [8];
+  const activeLines = CARD_LINES[activeIdx] || [9];
   // Reveal code monotonically up to the furthest triggered card's block
   const maxShownLine = cueArr.reduce((mx, c, idx) => {
     if (frame >= c || idx === activeIdx) {
@@ -53,15 +54,15 @@ export const Scene4: React.FC = () => {
       return Math.max(mx, end);
     }
     return mx;
-  }, activeLines[activeLines.length - 1] || 8);
-  const visibleLines = Math.min(8, Math.max(1, maxShownLine));
+  }, activeLines[activeLines.length - 1] || 9);
+  const visibleLines = Math.min(9, Math.max(1, maxShownLine));
   const accent = COLORS.amber;
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / COST FRONTIER"
-      title={<>{"换手-成本前沿："}<span style={{ color: COLORS.amber }}>{"EMA-1 到 EMA-8"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"寻找最优平衡"}</span></>}
-      subtitle="灵敏度 vs 滞后性 · 按目标费率网格寻优"
+      badge="04 / NEWEY-WEST HAC"
+      title={<>{"稳健检验："}<span style={{ color: COLORS.amber }}>{"HAC (Newey-West)"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"验出真 Alpha"}</span></>}
+      subtitle="cov_type='HAC' · 修正自相关与异方差后的真实 t-stat"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -78,8 +79,8 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_cost_frontier.py"
-          badge="pandas"
+          title="04_hac_ttest.py"
+          badge="statsmodels"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -87,7 +88,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["EMA-4 | TO=0.24 | SR10=1.08 SR20=0.78 MDD=-9.4%  # 前沿最优点"]}
+          output={["SE: 0.0011->0.0016 | t: 2.48->1.71  # 剥离虚高后不显著!"]}
         />
       </div>
     </SceneLayout>

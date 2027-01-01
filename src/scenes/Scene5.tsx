@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "单边换手率", code: "0.5 × Σ|w_t - w_{t-1}|", desc: "乘以 bps 费率即每期真实交易摩擦损耗", cue: cueFrame(WORDS, "第一步算换手", 70), color: COLORS.cyan },
-  { num: "02", title: "多费率压力测试", code: "0 / 10 / 20 bps", desc: "剔除只在零费率下好看的纸面富贵策略", cue: cueFrame(WORDS, "第二步测多费率", 290), color: COLORS.violet },
-  { num: "03", title: "严格因果 EMA", code: "ewm(span=k, adjust=False)", desc: "只用过去与当期信号，抑制频繁翻多翻空", cue: cueFrame(WORDS, "第三步做因果平滑", 510), color: COLORS.emerald },
-  { num: "04", title: "换手-成本前沿", code: "扫描 EMA-1 到 EMA-8", desc: "在灵敏度与滞后间找净夏普回撤最优平衡", cue: cueFrame(WORDS, "第四步寻最优前沿", 730), color: COLORS.amber }
+  { num: "01", title: "拒绝单看总收益", code: "总收益 = β·F + α", desc: "先分清公共风格风险溢价与主动选股能力", cue: cueFrame(WORDS, "第一步看拆解", 70), color: COLORS.cyan },
+  { num: "02", title: "Fama-French 五因子", code: "Mkt · SMB · HML · RMW · CMA", desc: "从 CAPM 升级五因子，剥离市值估值盈利投资", cue: cueFrame(WORDS, "第二步上五因子", 290), color: COLORS.violet },
+  { num: "03", title: "警惕普通 OLS 虚高", code: "自相关 + 波动率聚集", desc: "违背 i.i.d. 导致普通标准误偏小、t 值虚高", cue: cueFrame(WORDS, "第三步防 OLS 坑", 510), color: COLORS.emerald },
+  { num: "04", title: "Newey-West HAC", code: "cov_type='HAC', maxlags=L", desc: "修正不确定性后 t_HAC 仍显著才算真 Alpha", cue: cueFrame(WORDS, "第四步看 HAC", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.04 交易摩擦与因果平滑速查卡" subtitle="算换手 · 测费率 · 因果平滑 · 寻最优前沿" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.01 多因子归因与 HAC 检验速查卡" subtitle="看拆解 · 上五因子 · 防 OLS 坑 · 验 HAC" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

@@ -7,29 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "单边换手率", 150);
-const CUE_1 = cueFrame(WORDS, "基点", 370);
-const CUE_2 = cueFrame(WORDS, "纸面收益", 590);
-const CUE_3 = cueFrame(WORDS, "转负", 810);
+const CUE_0 = cueFrame(WORDS, "总收益", 150);
+const CUE_1 = cueFrame(WORDS, "风格暴露", 370);
+const CUE_2 = cueFrame(WORDS, "风险溢价", 590);
+const CUE_3 = cueFrame(WORDS, "真 Alpha", 810);
 
 const CARDS = [
-  { title: "单边换手率", formula: "TO = 0.5 × Σ|w_t - w_{t-1}|", desc: "刻画每期调仓买卖的组合权重总变动" },
-  { title: "基点费率 bps", formula: "1 bps = 0.01% = 1e-4", desc: "涵盖佣金、印花税、买卖价差与冲击成本" },
-  { title: "摩擦损耗公式", formula: "net_t = gross_t - TO_t × c", desc: "高换手叠加双边费率会持续侵蚀净值" },
-  { title: "多费率压力测试", formula: "0 / 10 / 20 bps", desc: "0 bps 亮眼的策略在 20 bps 下常直接转负" }
+  { title: "单看总收益陷阱", formula: "高年化 ≠ 有选股力", desc: "牛市里满仓高 Beta 资产就能轻松跑赢现金" },
+  { title: "隐性风格暴露", formula: "暗押大盘 / 小盘 / 价值", desc: "策略表面复杂，持仓却高度贴近公共风格" },
+  { title: "公共风险溢价", formula: "β · F 可低成本复制", desc: "承担系统性风险换来的报酬，指数基金即可买到" },
+  { title: "真 Alpha 定义", formula: "剥离风格后的独立超额", desc: "无法被已知因子解释的稳定选股与定价能力" }
 ];
 
-const CARD_LINES: number[][] = [[2, 3], [4, 5], [6], [7, 8]];
+const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
-  "import pandas as pd",
-  "# weights: 行=日期, 列=资产权重 (如多空各占 0.5)",
-  "turnover = 0.5 * weights.diff().abs().sum(axis=1).fillna(0)",
-  "for bps in [0, 10, 20]:   # 0 / 10 / 20 bps 压力测试",
-  "    cost = turnover * (bps * 1e-4)",
-  "    net_ret = gross_ret - cost",
-  "    sharpe = (net_ret.mean() / net_ret.std()) * (52 ** 0.5)",
-  "    print(f'{bps:2d} bps | TO={turnover.mean():.2f} | SR={sharpe:.2f}')"
+  "import numpy as np, pandas as pd",
+  "# 策略超额收益 vs 市场与小盘风格因子",
+  "ann_ret = port_ex.mean() * 12",
+  "corr_mkt = port_ex.corr(factors['Mkt-RF'])",
+  "corr_smb = port_ex.corr(factors['SMB'])",
+  "beta_mkt = np.cov(port_ex, factors['Mkt-RF'])[0,1] / factors['Mkt-RF'].var()",
+  "style_part = beta_mkt * factors['Mkt-RF']",
+  "pure_alpha = (port_ex - style_part).mean() * 12",
+  "print(f'Total={ann_ret:.1%} | corr_Mkt={corr_mkt:.2f} | Alpha={pure_alpha:.1%}')"
 ];
 
 export const Scene1: React.FC = () => {
@@ -44,7 +45,7 @@ export const Scene1: React.FC = () => {
       activeIdx = idx;
     }
   });
-  const activeLines = CARD_LINES[activeIdx] || [8];
+  const activeLines = CARD_LINES[activeIdx] || [9];
   // Reveal code monotonically up to the furthest triggered card's block
   const maxShownLine = cueArr.reduce((mx, c, idx) => {
     if (frame >= c || idx === activeIdx) {
@@ -53,15 +54,15 @@ export const Scene1: React.FC = () => {
       return Math.max(mx, end);
     }
     return mx;
-  }, activeLines[activeLines.length - 1] || 8);
-  const visibleLines = Math.min(8, Math.max(1, maxShownLine));
+  }, activeLines[activeLines.length - 1] || 9);
+  const visibleLines = Math.min(9, Math.max(1, maxShownLine));
   const accent = COLORS.cyan;
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / TURNOVER & BPS"
-      title={<>{"纸面幻觉："}<span style={{ color: COLORS.amber }}>{"单边换手率与"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"bps 交易成本"}</span></>}
-      subtitle="TO_t = 0.5 × Σ|w_t - w_{t-1}| · 1 bps = 0.01%"
+      badge="01 / RETURN ILLUSION"
+      title={<>{"总收益幻觉："}<span style={{ color: COLORS.amber }}>{"风格溢价"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"不是真 Alpha"}</span></>}
+      subtitle="拆穿暗中押注大盘/小盘/价值的伪超额收益"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -78,7 +79,7 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_turnover_cost.py"
+          title="01_return_illusion.py"
           badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -87,7 +88,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={[" 0 bps | SR=1.65  ->  10 bps | SR=0.42  ->  20 bps | SR=-0.81"]}
+          output={["Total=14.2% | corr_Mkt=0.86 | Alpha=1.1%  # 大头全是风格 β!"]}
         />
       </div>
     </SceneLayout>

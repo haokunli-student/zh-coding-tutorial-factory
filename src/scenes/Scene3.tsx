@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "指数移动平均", 150);
-const CUE_1 = cueFrame(WORDS, "历史旧信号", 370);
-const CUE_2 = cueFrame(WORDS, "严格因果", 590);
-const CUE_3 = cueFrame(WORDS, "无效调仓", 810);
+const CUE_0 = cueFrame(WORDS, "普通 OLS", 150);
+const CUE_1 = cueFrame(WORDS, "自相关", 370);
+const CUE_2 = cueFrame(WORDS, "波动率聚集", 590);
+const CUE_3 = cueFrame(WORDS, "虚高", 810);
 
 const CARDS = [
-  { title: "EMA 递推公式", formula: "s_t = α·x_t + (1-α)·s_{t-1}", desc: "α = 2/(span+1)，本周新预测与旧信号融合" },
-  { title: "严格因果约束", formula: "ewm(adjust=False)", desc: "只用过去与当期值，绝不居中平滑偷看未来" },
-  { title: "抗抖动机制", formula: "单次噪声无法翻仓", desc: "信号必须连续多期一致，才推动权重转向" },
-  { title: "降换手立竿见影", formula: "换手率腰斩以上", desc: "大幅削减无效调仓，同时保留核心趋势信号" }
+  { title: "普通 OLS 假设", formula: "ε_t ~ i.i.d. (0, σ²)", desc: "要求残差彼此独立且波动率恒定不变" },
+  { title: "时序自相关", formula: "Cov(ε_t, ε_{t-k}) ≠ 0", desc: "动量与宏观周期让相邻期残差正相关" },
+  { title: "波动率聚集", formula: "Var(ε_t | F_{t-1}) 随时间剧变", desc: "危机期剧烈震荡、平静期极低波动（异方差）" },
+  { title: "显著性虚高", formula: "SE_OLS 偏小 → t 值虚高", desc: "真实有效样本量缩水，伪 Alpha 误判为显著" }
 ];
 
-const CARD_LINES: number[][] = [[2, 3, 4], [5, 6, 7], [7, 8, 9], [5, 6, 7, 8, 9]];
+const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
-  "import pandas as pd",
-  "# 按资产时间排序，做严格因果的指数移动平均 (EMA)",
-  "df = df.sort_values(['asset', 'date'])",
-  "span = 4   # 4周半衰平滑，α = 2 / (4 + 1) = 0.4",
-  "df['smooth_score'] = (",
-  "    df.groupby('asset')['ens_score']",
-  "      .transform(lambda s: s.ewm(span=span, adjust=False).mean())",
-  ")",
-  "# 严禁使用 rolling(center=True) —— 居中平滑会泄露未来！"
+  "from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch",
+  "# 提取 FF5 回归后的残差序列 resid",
+  "resid = ff5.resid",
+  "# 检验残差一阶自相关（Ljung-Box）",
+  "lb_p = acorr_ljungbox(resid, lags=[6])['lb_pvalue'].iloc[0]",
+  "# 检验波动率聚集 / ARCH 异方差效应",
+  "arch_p = het_arch(resid, nlags=6)[1]",
+  "print(f'Ljung-Box p={lb_p:.4f} | ARCH p={arch_p:.4f}')",
+  "print(f'Naive OLS Alpha t-stat = {ff5.tvalues.const:.2f} (可能虚高!)')"
 ];
 
 export const Scene3: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene3: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / CAUSAL EMA"
-      title={<>{"因果信号平滑："}<span style={{ color: COLORS.amber }}>{"指数移动平均"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"锁死未来信息"}</span></>}
-      subtitle="s_t = α·score_t + (1-α)·s_{t-1} · 只用过去与当期"
+      badge="03 / OLS BIAS TRAP"
+      title={<>{"OLS 陷阱："}<span style={{ color: COLORS.amber }}>{"自相关与异方差"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"让 t 值虚高"}</span></>}
+      subtitle="金融收益违背 i.i.d. 假设 · 普通标准误系统性低估"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,8 +79,8 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_causal_ema.py"
-          badge="pandas"
+          title="03_ols_trap.py"
+          badge="statsmodels"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -88,7 +88,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["EMA-4: Turnover 0.66 -> 0.24 (-64%) | 20bps Sharpe: -0.81 -> +0.78"]}
+          output={["Ljung-Box p=0.0082 | ARCH p=0.0015 | Naive OLS t = 2.48 (虚高!)"]}
         />
       </div>
     </SceneLayout>

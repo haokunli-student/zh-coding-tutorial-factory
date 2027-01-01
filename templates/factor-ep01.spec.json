@@ -1,0 +1,317 @@
+{
+  "episodeId": "factor-ep01",
+  "ep": "01",
+  "cn": "一",
+  "seriesName": "多因子模型系列",
+  "seriesLabel": "MULTI-FACTOR · EP.01",
+  "seriesLabelPrefix": "MULTI-FACTOR",
+  "collection": "多因子精讲",
+  "workflow": {
+    "scores": {
+      "sceneTemplate": 2,
+      "paramConfig": 2,
+      "generatableContent": 2,
+      "coverTemplate": 2,
+      "publishCollection": 2,
+      "reuseCount": 2
+    },
+    "rationale": "已完成 factor- 合集映射与翡翠绿+琥珀金配色板扩展，本集与后续3集同构（4讲解+速查+预告+精确cardLines），直接复用脚手架。"
+  },
+  "biliTitle": "【多因子精讲 EP.01】收益拆解与归因：从CAPM到Fama-French五因子，为什么必须看HAC t-stat",
+  "tags": [
+    "量化投资",
+    "多因子模型",
+    "FamaFrench",
+    "CAPM",
+    "Alpha",
+    "NeweyWest",
+    "Python",
+    "statsmodels",
+    "金融统计",
+    "编程教程"
+  ],
+  "desc": "多因子模型系列第1集：为什么不能只看策略总收益（暗押风格风险溢价幻觉），如何从单因子 CAPM 扩展到 Fama-French 五因子（Mkt-RF、SMB、HML、RMW、CMA）拆解 β·F 与残差超额收益 α，以及为什么金融收益自相关与波动率聚集下必须用 HAC（Newey-West）稳健标准误检验纯 Alpha t-stat，附完整 statsmodels 实战代码。",
+  "cover": {
+    "cardMode": "contrast",
+    "line1a": "剥离",
+    "line1b": "风格",
+    "line2a": "验出真",
+    "line2b": "Alpha",
+    "leftFormula": "总收益高",
+    "leftDesc": "暗押风格风险溢价",
+    "rightFormula": "HAC t-stat",
+    "rightDesc": "剥离五因子验纯 α",
+    "footer": "CAPM · FF5 五因子 · Newey-West"
+  },
+  "scenes": [
+    {
+      "id": "TotalReturnIllusion",
+      "badge": "01 / RETURN ILLUSION",
+      "titleA": "总收益幻觉：",
+      "titleB": "风格溢价",
+      "titleC": "不是真 Alpha",
+      "subtitle": "拆穿暗中押注大盘/小盘/价值的伪超额收益",
+      "cues": [
+        "总收益",
+        "风格暴露",
+        "风险溢价",
+        "真 Alpha"
+      ],
+      "cards": [
+        [
+          "单看总收益陷阱",
+          "高年化 ≠ 有选股力",
+          "牛市里满仓高 Beta 资产就能轻松跑赢现金"
+        ],
+        [
+          "隐性风格暴露",
+          "暗押大盘 / 小盘 / 价值",
+          "策略表面复杂，持仓却高度贴近公共风格"
+        ],
+        [
+          "公共风险溢价",
+          "β · F 可低成本复制",
+          "承担系统性风险换来的报酬，指数基金即可买到"
+        ],
+        [
+          "真 Alpha 定义",
+          "剥离风格后的独立超额",
+          "无法被已知因子解释的稳定选股与定价能力"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 5],
+        [6, 7],
+        [8, 9]
+      ],
+      "codeTitle": "01_return_illusion.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import numpy as np, pandas as pd",
+        "# 策略超额收益 vs 市场与小盘风格因子",
+        "ann_ret = port_ex.mean() * 12",
+        "corr_mkt = port_ex.corr(factors['Mkt-RF'])",
+        "corr_smb = port_ex.corr(factors['SMB'])",
+        "beta_mkt = np.cov(port_ex, factors['Mkt-RF'])[0,1] / factors['Mkt-RF'].var()",
+        "style_part = beta_mkt * factors['Mkt-RF']",
+        "pure_alpha = (port_ex - style_part).mean() * 12",
+        "print(f'Total={ann_ret:.1%} | corr_Mkt={corr_mkt:.2f} | Alpha={pure_alpha:.1%}')"
+      ],
+      "output": "Total=14.2% | corr_Mkt=0.86 | Alpha=1.1%  # 大头全是风格 β!",
+      "text": "评估一个量化策略，千万别只看账面总收益。很多策略表面上跑出不错的年化，扒开持仓一看，其实只是暗中踩中了大盘上涨、小盘或者价值等风格暴露。你以为自己挖到了超额能力，实际上赚的只是市场早就明码标价的公共风险溢价，买一只便宜的指数基金就能复制。真正值得付高薪和承担主动风险的，是把这些已知风格统统剥离之后，依然稳定留存下来的真 Alpha。"
+    },
+    {
+      "id": "CAPMToFF5",
+      "badge": "02 / CAPM TO FF5",
+      "titleA": "收益拆解：",
+      "titleB": "CAPM 扩展到",
+      "titleC": "Fama-French 五因子",
+      "subtitle": "r_t - r_f = α + β·F_t + ε_t · 系统剥离五大公共风格",
+      "cues": [
+        "CAPM",
+        "五因子",
+        "盈利能力",
+        "残差超额收益"
+      ],
+      "cards": [
+        [
+          "单因子 CAPM",
+          "r - r_f = α + β·(Mkt-RF)",
+          "只剥离大盘系统性风险，遗漏风格差异"
+        ],
+        [
+          "规模与价值 (FF3)",
+          "SMB (小盘) + HML (价值)",
+          "补齐小市值溢价与低估值风格暴露"
+        ],
+        [
+          "盈利与投资 (FF5)",
+          "RMW (盈利) + CMA (保守投资)",
+          "剥离高质量盈利能力与资本开支风格"
+        ],
+        [
+          "残差超额收益",
+          "截距项 α = 纯净超额",
+          "总收益 = 风格暴露 β·F + 剥离后的纯 α"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 5],
+        [6, 7],
+        [8, 9]
+      ],
+      "codeTitle": "02_ff5_decomp.py",
+      "codeBadge": "statsmodels",
+      "code": [
+        "import statsmodels.api as sm",
+        "# 1) 单因子 CAPM 回归",
+        "capm = sm.OLS(y_ex, sm.add_constant(ff[['Mkt-RF']])).fit()",
+        "# 2) 扩展至 Fama-French 五因子归因",
+        "cols = ['Mkt-RF', 'SMB', 'HML', 'RMW', 'CMA']",
+        "X_ff5 = sm.add_constant(ff[cols])",
+        "ff5 = sm.OLS(y_ex, X_ff5).fit()",
+        "alpha_ann = ff5.params['const'] * 12",
+        "print(f'CAPM α={capm.params.const*12:.2%} -> FF5 α={alpha_ann:.2%} | R²={ff5.rsquared:.2f}')"
+      ],
+      "output": "CAPM α=6.40% -> FF5 α=2.15% | R²=0.82  # 4.25% 被五因子解释",
+      "text": "怎么把总收益拆解干净？起点是经典的单因子 CAPM 模型，只用市场超额收益来解释组合波动。但单看大盘远远不够，法玛与弗伦奇将其扩展为五因子模型：在市场因子基础上，叠加市值因子 SMB、估值因子 HML，再补上盈利能力 RMW 与投资风格 CMA。通过多元线性回归，任意策略收益都能拆成两部分：已知风格贡献的贝塔乘因子，以及剥离风格后真正属于你的残差超额收益阿尔法。"
+    },
+    {
+      "id": "OLSAutocorrTrap",
+      "badge": "03 / OLS BIAS TRAP",
+      "titleA": "OLS 陷阱：",
+      "titleB": "自相关与异方差",
+      "titleC": "让 t 值虚高",
+      "subtitle": "金融收益违背 i.i.d. 假设 · 普通标准误系统性低估",
+      "cues": [
+        "普通 OLS",
+        "自相关",
+        "波动率聚集",
+        "虚高"
+      ],
+      "cards": [
+        [
+          "普通 OLS 假设",
+          "ε_t ~ i.i.d. (0, σ²)",
+          "要求残差彼此独立且波动率恒定不变"
+        ],
+        [
+          "时序自相关",
+          "Cov(ε_t, ε_{t-k}) ≠ 0",
+          "动量与宏观周期让相邻期残差正相关"
+        ],
+        [
+          "波动率聚集",
+          "Var(ε_t | F_{t-1}) 随时间剧变",
+          "危机期剧烈震荡、平静期极低波动（异方差）"
+        ],
+        [
+          "显著性虚高",
+          "SE_OLS 偏小 → t 值虚高",
+          "真实有效样本量缩水，伪 Alpha 误判为显著"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 5],
+        [6, 7],
+        [8, 9]
+      ],
+      "codeTitle": "03_ols_trap.py",
+      "codeBadge": "statsmodels",
+      "code": [
+        "from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch",
+        "# 提取 FF5 回归后的残差序列 resid",
+        "resid = ff5.resid",
+        "# 检验残差一阶自相关（Ljung-Box）",
+        "lb_p = acorr_ljungbox(resid, lags=[6])['lb_pvalue'].iloc[0]",
+        "# 检验波动率聚集 / ARCH 异方差效应",
+        "arch_p = het_arch(resid, nlags=6)[1]",
+        "print(f'Ljung-Box p={lb_p:.4f} | ARCH p={arch_p:.4f}')",
+        "print(f'Naive OLS Alpha t-stat = {ff5.tvalues.const:.2f} (可能虚高!)')"
+      ],
+      "output": "Ljung-Box p=0.0082 | ARCH p=0.0015 | Naive OLS t = 2.48 (虚高!)",
+      "text": "跑完五因子回归，很多人直接看普通 OLS 给出的 t 值，大于二就欢呼显著，这其实是个大坑。普通 OLS 默认残差独立同分布且方差恒定，但金融收益率天然违背这两条：动量和宏观周期会带来显著的自相关，而暴涨暴跌扎堆出现会形成明显的波动率聚集，也就是异方差。在这种结构下，普通标准误会被系统性低估，算出来的 t 统计量严重虚高，把纯靠运气的伪策略错当成真阿尔法。"
+    },
+    {
+      "id": "HACNeweyWest",
+      "badge": "04 / NEWEY-WEST HAC",
+      "titleA": "稳健检验：",
+      "titleB": "HAC (Newey-West)",
+      "titleC": "验出真 Alpha",
+      "subtitle": "cov_type='HAC' · 修正自相关与异方差后的真实 t-stat",
+      "cues": [
+        "HAC",
+        "稳健标准误",
+        "滞后阶数",
+        "纯 Alpha"
+      ],
+      "cards": [
+        [
+          "HAC 核心思想",
+          "Heteroskedasticity + Autocorr",
+          "不改 α 估计值，专修被低估的系数标准误"
+        ],
+        [
+          "Newey-West 核权重",
+          "w_j = 1 - j / (L + 1)",
+          "对滞后 1..L 期的残差协方差按 Bartlett 核加权"
+        ],
+        [
+          "滞后阶数 L 选择",
+          "L ≈ 4·(T/100)^(2/9)",
+          "月频常用 3–6 期，周频常用 4–8 期"
+        ],
+        [
+          "纯 Alpha 验收线",
+          "t_HAC > 2.0 (严格 > 3.0)",
+          "经 HAC 修正后仍显著，才证明超额收益站得住"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 5],
+        [6, 7],
+        [8, 9]
+      ],
+      "codeTitle": "04_hac_ttest.py",
+      "codeBadge": "statsmodels",
+      "code": [
+        "import statsmodels.api as sm",
+        "# 使用 Newey-West HAC 稳健协方差矩阵重估标准误",
+        "L = int(4 * (len(y_ex) / 100) ** (2 / 9))   # 经验滞后阶数",
+        "ff5_hac = sm.OLS(y_ex, X_ff5).fit(",
+        "    cov_type='HAC', cov_kwds={'maxlags': L}",
+        ")",
+        "se_ols, se_hac = ff5.bse['const'], ff5_hac.bse['const']",
+        "t_ols, t_hac = ff5.tvalues['const'], ff5_hac.tvalues['const']",
+        "print(f'SE: {se_ols:.4f}->{se_hac:.4f} | t: {t_ols:.2f}->{t_hac:.2f}')"
+      ],
+      "output": "SE: 0.0011->0.0016 | t: 2.48->1.71  # 剥离虚高后不显著!",
+      "text": "破解普通 OLS 虚高的标准武器，就是 Newey West 提出的 HAC 调整，也就是异方差与自相关一致的稳健标准误。它在计算残差方差时，不仅考虑当期波动，还按衰减权重纳入一定滞后阶数内的相邻残差协方差，把被低估的真实不确定性补回来。在 statsmodels 里只需传入 cov type 等于 HAC 与合适的 maxlags，如果调整后的 t 值依然稳稳站上二，才说明剥离五因子后的纯 Alpha 真正经得起统计考验。"
+    },
+    {
+      "id": "CheatSheet",
+      "cheatTitle": "EP.01 多因子归因与 HAC 检验速查卡",
+      "cheatSub": "看拆解 · 上五因子 · 防 OLS 坑 · 验 HAC",
+      "cues": [
+        "第一步看拆解",
+        "第二步上五因子",
+        "第三步防 OLS 坑",
+        "第四步看 HAC"
+      ],
+      "cheat": [
+        [
+          "拒绝单看总收益",
+          "总收益 = β·F + α",
+          "先分清公共风格风险溢价与主动选股能力"
+        ],
+        [
+          "Fama-French 五因子",
+          "Mkt · SMB · HML · RMW · CMA",
+          "从 CAPM 升级五因子，剥离市值估值盈利投资"
+        ],
+        [
+          "警惕普通 OLS 虚高",
+          "自相关 + 波动率聚集",
+          "违背 i.i.d. 导致普通标准误偏小、t 值虚高"
+        ],
+        [
+          "Newey-West HAC",
+          "cov_type='HAC', maxlags=L",
+          "修正不确定性后 t_HAC 仍显著才算真 Alpha"
+        ]
+      ],
+      "text": "多因子拆解四步速查。第一步看拆解：绝不只看策略总收益，先分清公共风格溢价与主动超额能力。第二步上五因子：从 CAPM 扩展到法玛弗伦奇五因子，把收益拆成贝塔乘因子与残差阿尔法。第三步防 OLS 坑：警惕金融数据的自相关与波动率聚集导致普通 t 值虚高。第四步看 HAC：用 Newey West 稳健标准误重算 t 统计量，确认纯阿尔法真正站得住脚。"
+    },
+    {
+      "id": "OutroTeaser",
+      "outroTitle": "多因子收益拆解与 HAC 检验 · 全打通",
+      "nextTitle": "EP.02 因子 Beta 中性化的数学本质",
+      "nextDesc": "用正交投影 w - B(BᵀB)⁻¹Bᵀw 剥离风格暴露，守住纯粹特质收益。",
+      "text": "这一集我们用从 CAPM 到五因子回归加上 HAC 稳健检验，给策略装上了一台照妖镜，一眼看穿赚的是风格溢价还是真阿尔法。既然查出了多余的风格暴露，下一集 EP.02，我们就直接动手把它从权重里彻底剥离：用线性代数的正交投影讲透因子 Beta 中性化的数学本质与实盘代价，我们下集见。"
+    }
+  ]
+}
