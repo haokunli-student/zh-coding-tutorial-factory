@@ -1208,7 +1208,18 @@ def _configure_weixin_channels_options(page, fr, ctx: dict) -> None:
             elif not already_sel:
                 print(f"  视频号：添加到合集「{collection}」-> 未找到入口", file=sys.stderr)
         except Exception as e:
-            print(f"  视频号：添加到合集异常（不阻塞）：{e}", file=sys.stderr)
+            print(f"  视频号：添加到合集异常：{e}", file=sys.stderr)
+        # Verify collection actually selected; abort publish otherwise
+        page.wait_for_timeout(600)
+        disp_text = fr.evaluate("""() => {
+            const disp = document.querySelector('.post-album-display-wrap');
+            return disp ? (disp.innerText || '').trim() : '';
+        }""")
+        print(f"  视频号：合集栏当前显示 -> {disp_text!r}", file=sys.stderr)
+        if collection not in (disp_text or ""):
+            raise RuntimeError(
+                f"合集「{collection}」未成功选中（合集栏显示：{disp_text!r}），已中止发布以免发出无合集版")
+        print(f"  视频号：合集「{collection}」已确认选中 ✓", file=sys.stderr)
 
     # 3) 参加活动（实时 DOM: 必须点内层 .activity-display-wrap，绝不能点外层 .post-activity-wrap；
     #    仅在可见的 .activity-filter-wrap 内用原生 value setter 填 input[placeholder*="搜索活动"]，
