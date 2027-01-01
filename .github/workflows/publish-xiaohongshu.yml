@@ -1,0 +1,85 @@
+name: Publish Approved Issue to Xiaohongshu
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: publish-xiaohongshu
+  cancel-in-progress: false
+
+jobs:
+  publish_xiaohongshu:
+    runs-on: [self-hosted, windows, weixin-channels]
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: powershell
+    if: |
+      github.actor == github.repository_owner &&
+      !github.event.issue.pull_request &&
+      startsWith(github.event.issue.title, '[Review] Publish ') &&
+      contains(github.event.comment.body, '/publish-xhs')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Resolve Python executable
+        id: py
+        run: |
+          $py = if (Get-Command python -ErrorAction SilentlyContinue) { (Get-Command python).Source } else { Join-Path $env:LOCALAPPDATA "Programs\Python\Python311\python.exe" }
+          if (-not (Test-Path $py)) { throw "Python executable not found: $py" }
+          "exe=$py" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Check local XiaohongshuProfile login state
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          $py = "${{ steps.py.outputs.exe }}"
+          $profileDir = Join-Path $env:USERPROFILE ".easel-browser-profiles\XiaohongshuProfile"
+          if (-not (Test-Path $profileDir)) { & $py scripts/xhs_ci_helper.py comment --missing-profile $profileDir; exit 1 }
+      - name: Extract episodeId and download Release assets
+        id: ep
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          $py = "${{ steps.py.outputs.exe }}"
+          $assetDir = Join-Path $env:RUNNER_TEMP "xhs_assets"
+          $metaPath = Join-Path $assetDir "meta.json"
+          & $py scripts/xhs_ci_helper.py prepare --out-dir $assetDir --meta-out $metaPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $meta = Get-Content -Path $metaPath -Raw -Encoding utf8 | ConvertFrom-Json
+          "episode_id=$($meta.episode_id)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "meta_path=$metaPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Publish to Xiaohongshu using local profile (headed)
+        id: upload
+        run: |
+          $py = "${{ steps.py.outputs.exe }}"
+          $metaPath = "${{ steps.ep.outputs.meta_path }}"
+          $profileBase = Join-Path $env:USERPROFILE ".easel-browser-profiles"
+          $logPath = Join-Path $env:RUNNER_TEMP "xhs_upload.log"
+          & $py scripts/xhs_ci_helper.py run-publish --meta $metaPath --profile-base $profileBase --log-file $logPath
+          exit $LASTEXITCODE
+      - name: Comment result on Issue
+        if: always() && steps.upload.outcome != 'skipped'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          $py = "${{ steps.py.outputs.exe }}"
+          $logPath = Join-Path $env:RUNNER_TEMP "xhs_upload.log"
+          & $py scripts/xhs_ci_helper.py comment --outcome "${{ steps.upload.outcome }}" --episode-id "${{ steps.ep.outputs.episode_id }}" --log-file $logPath
+      - name: Cleanup temporary assets
+        if: always()
+        run: |
+          $assetDir = Join-Path $env:RUNNER_TEMP "xhs_assets"
+          $logPath = Join-Path $env:RUNNER_TEMP "xhs_upload.log"
+          if (Test-Path $assetDir) { Remove-Item -Path $assetDir -Recurse -Force -ErrorAction SilentlyContinue }
+          if (Test-Path $logPath) { Remove-Item -Path $logPath -Force -ErrorAction SilentlyContinue }
