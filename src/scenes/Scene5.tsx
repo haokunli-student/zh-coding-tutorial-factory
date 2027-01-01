@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "拒绝单看总收益", code: "总收益 = β·F + α", desc: "先分清公共风格风险溢价与主动选股能力", cue: cueFrame(WORDS, "第一步看拆解", 70), color: COLORS.cyan },
-  { num: "02", title: "Fama-French 五因子", code: "Mkt · SMB · HML · RMW · CMA", desc: "从 CAPM 升级五因子，剥离市值估值盈利投资", cue: cueFrame(WORDS, "第二步上五因子", 290), color: COLORS.violet },
-  { num: "03", title: "警惕普通 OLS 虚高", code: "自相关 + 波动率聚集", desc: "违背 i.i.d. 导致普通标准误偏小、t 值虚高", cue: cueFrame(WORDS, "第三步防 OLS 坑", 510), color: COLORS.emerald },
-  { num: "04", title: "Newey-West HAC", code: "cov_type='HAC', maxlags=L", desc: "修正不确定性后 t_HAC 仍显著才算真 Alpha", cue: cueFrame(WORDS, "第四步看 HAC", 730), color: COLORS.amber }
+  { num: "01", title: "三大核心约束", code: "Bᵀw=0 · Σw=0 · Σ|w|=1", desc: "因子归零、美元中性与单位总杠杆同步满足", cue: cueFrame(WORDS, "第一步定约束", 70), color: COLORS.cyan },
+  { num: "02", title: "正交投影本质", code: "w_neut = w - B(BᵀB)⁻¹Bᵀw", desc: "减去风格列空间影子，只留垂直特质方向", cue: cueFrame(WORDS, "第二步做投影", 290), color: COLORS.violet },
+  { num: "03", title: "稳健工程实现", code: "[B, 1] + np.linalg.lstsq", desc: "补全一列同步美元中性，lstsq 避开求逆病态", cue: cueFrame(WORDS, "第三步稳求解", 510), color: COLORS.emerald },
+  { num: "04", title: "样本外权衡", code: "历史 B̂ 估未来 B_real", desc: "暴露非绝对 0 但大幅收敛，显著压低回撤", cue: cueFrame(WORDS, "第四步看样本外", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.01 多因子归因与 HAC 检验速查卡" subtitle="看拆解 · 上五因子 · 防 OLS 坑 · 验 HAC" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.02 因子 Beta 中性化速查卡" subtitle="定约束 · 做投影 · 稳求解 · 看样本外" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

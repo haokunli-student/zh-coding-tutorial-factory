@@ -18,15 +18,15 @@ export const Scene6: React.FC = () => {
       <Backdrop accent={COLORS.emerald} />
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingBottom: 140, gap: 32, opacity: enter, transform: `translateY(${interpolate(enter, [0, 1], [16, 0])}px)` }}>
         <div style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 800, color: COLORS.emerald, padding: "8px 22px", borderRadius: 999, background: "rgba(52,211,153,0.14)", border: `1.5px solid ${COLORS.emerald}66`, letterSpacing: 1.5 }}>
-          MULTI-FACTOR · EP.01 COMPLETED
+          MULTI-FACTOR · EP.02 COMPLETED
         </div>
         <div style={{ fontFamily: FONT_FAMILY, fontSize: 54, fontWeight: 900, color: COLORS.text, textAlign: "center", lineHeight: 1.25, maxWidth: 1400 }}>
-          多因子收益拆解与 HAC 检验 · 全打通
+          因子 Beta 中性化与正交投影 · 全打通
         </div>
         <div style={{ opacity: teaserOn ? 1 : 0, transform: `scale(${interpolate(teaserPop, [0, 1], [0.94, 1])})`, borderRadius: 22, background: COLORS.card, border: `2px solid ${COLORS.cyan}`, padding: "26px 44px", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
           <div style={{ fontFamily: MONO_FAMILY, fontSize: 20, fontWeight: 900, color: COLORS.cyan }}>NEXT EPISODE</div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 36, fontWeight: 900, color: COLORS.text }}>EP.02 因子 Beta 中性化的数学本质</div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 21, fontWeight: 700, color: COLORS.muted }}>用正交投影 w - B(BᵀB)⁻¹Bᵀw 剥离风格暴露，守住纯粹特质收益。</div>
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 36, fontWeight: 900, color: COLORS.text }}>EP.03 严格滞后、滚动估计与漂移换手率</div>
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 21, fontWeight: 700, color: COLORS.muted }}>为什么必须用 t-2 滞后？计入持仓漂移后的真实换手率怎么算。</div>
         </div>
       </div>
     </div>

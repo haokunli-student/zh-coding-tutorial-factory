@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "总收益", 150);
-const CUE_1 = cueFrame(WORDS, "风格暴露", 370);
-const CUE_2 = cueFrame(WORDS, "风险溢价", 590);
-const CUE_3 = cueFrame(WORDS, "真 Alpha", 810);
+const CUE_0 = cueFrame(WORDS, "风险因子", 150);
+const CUE_1 = cueFrame(WORDS, "美元中性", 370);
+const CUE_2 = cueFrame(WORDS, "单位杠杆", 590);
+const CUE_3 = cueFrame(WORDS, "公平对比", 810);
 
 const CARDS = [
-  { title: "单看总收益陷阱", formula: "高年化 ≠ 有选股力", desc: "牛市里满仓高 Beta 资产就能轻松跑赢现金" },
-  { title: "隐性风格暴露", formula: "暗押大盘 / 小盘 / 价值", desc: "策略表面复杂，持仓却高度贴近公共风格" },
-  { title: "公共风险溢价", formula: "β · F 可低成本复制", desc: "承担系统性风险换来的报酬，指数基金即可买到" },
-  { title: "真 Alpha 定义", formula: "剥离风格后的独立超额", desc: "无法被已知因子解释的稳定选股与定价能力" }
+  { title: "因子暴露归零", formula: "Bᵀw = 0", desc: "组合对大盘、市值、估值等风险因子净暴露为 0" },
+  { title: "美元中性约束", formula: "Σ w_i = 0", desc: "多头与空头总市值完全相等，净敞口为零" },
+  { title: "单位总杠杆", formula: "Σ |w_i| = 1", desc: "多头占 0.5、空头占 -0.5，统一风险尺度" },
+  { title: "策略公平对比", formula: "剥离风格看纯 α", desc: "确保不同信号在同一杠杆与零风格下横向评测" }
 ];
 
 const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
-  "import numpy as np, pandas as pd",
-  "# 策略超额收益 vs 市场与小盘风格因子",
-  "ann_ret = port_ex.mean() * 12",
-  "corr_mkt = port_ex.corr(factors['Mkt-RF'])",
-  "corr_smb = port_ex.corr(factors['SMB'])",
-  "beta_mkt = np.cov(port_ex, factors['Mkt-RF'])[0,1] / factors['Mkt-RF'].var()",
-  "style_part = beta_mkt * factors['Mkt-RF']",
-  "pure_alpha = (port_ex - style_part).mean() * 12",
-  "print(f'Total={ann_ret:.1%} | corr_Mkt={corr_mkt:.2f} | Alpha={pure_alpha:.1%}')"
+  "import numpy as np",
+  "# 目标 1: 对所有风险因子的加权暴露严格归零",
+  "#   B.T @ w == 0   (K 个风格因子暴露全为 0)",
+  "# 目标 2: 美元中性 (多空市值完全对冲)",
+  "#   w.sum() == 0",
+  "# 目标 3: 单位总杠杆 (多空总仓位 = 1)",
+  "#   np.abs(w).sum() == 1.0",
+  "raw_exp = B.T @ w_raw          # 检查原始风格暴露",
+  "print('Raw exposure:', np.round(raw_exp, 3))"
 ];
 
 export const Scene1: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene1: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / RETURN ILLUSION"
-      title={<>{"总收益幻觉："}<span style={{ color: COLORS.amber }}>{"风格溢价"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"不是真 Alpha"}</span></>}
-      subtitle="拆穿暗中押注大盘/小盘/价值的伪超额收益"
+      badge="01 / CONSTRAINTS"
+      title={<>{"中性化目标："}<span style={{ color: COLORS.amber }}>{"因子归零"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"美元中性与单位杠杆"}</span></>}
+      subtitle="Bᵀw = 0 · Σw_i = 0 · Σ|w_i| = 1 三大组合铁律"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,8 +79,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_return_illusion.py"
-          badge="pandas"
+          title="01_constraints.py"
+          badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -88,7 +88,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Total=14.2% | corr_Mkt=0.86 | Alpha=1.1%  # 大头全是风格 β!"]}
+          output={["Raw exposure: [ 0.62 -0.41  0.35]  # 严重偏向大盘与小盘风格!"]}
         />
       </div>
     </SceneLayout>

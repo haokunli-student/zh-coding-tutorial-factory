@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "CAPM", 150);
-const CUE_1 = cueFrame(WORDS, "五因子", 370);
-const CUE_2 = cueFrame(WORDS, "盈利能力", 590);
-const CUE_3 = cueFrame(WORDS, "残差超额收益", 810);
+const CUE_0 = cueFrame(WORDS, "列空间", 150);
+const CUE_1 = cueFrame(WORDS, "正交投影", 370);
+const CUE_2 = cueFrame(WORDS, "减掉", 590);
+const CUE_3 = cueFrame(WORDS, "特质方向", 810);
 
 const CARDS = [
-  { title: "单因子 CAPM", formula: "r - r_f = α + β·(Mkt-RF)", desc: "只剥离大盘系统性风险，遗漏风格差异" },
-  { title: "规模与价值 (FF3)", formula: "SMB (小盘) + HML (价值)", desc: "补齐小市值溢价与低估值风格暴露" },
-  { title: "盈利与投资 (FF5)", formula: "RMW (盈利) + CMA (保守投资)", desc: "剥离高质量盈利能力与资本开支风格" },
-  { title: "残差超额收益", formula: "截距项 α = 纯净超额", desc: "总收益 = 风格暴露 β·F + 剥离后的纯 α" }
+  { title: "风格列空间", formula: "Col(B) ⊂ ℝᴺ", desc: "K 个因子的暴露向量张成公共风格子空间" },
+  { title: "正交投影分量", formula: "w_proj = B(BᵀB)⁻¹Bᵀw", desc: "原始权重 w 落在公共风格上的“影子”" },
+  { title: "残差剔除公式", formula: "w_neut = w - w_proj", desc: "从原始权重里减掉风格影子，剩下正交残差" },
+  { title: "纯粹特质方向", formula: "w_neut ⊥ Col(B)", desc: "只保留与公共风格垂直的个股与行业特质方向" }
 ];
 
-const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
+const CARD_LINES: number[][] = [[2, 3, 4], [5, 6], [7, 8], [9]];
 
 const CODE_LINES = [
-  "import statsmodels.api as sm",
-  "# 1) 单因子 CAPM 回归",
-  "capm = sm.OLS(y_ex, sm.add_constant(ff[['Mkt-RF']])).fit()",
-  "# 2) 扩展至 Fama-French 五因子归因",
-  "cols = ['Mkt-RF', 'SMB', 'HML', 'RMW', 'CMA']",
-  "X_ff5 = sm.add_constant(ff[cols])",
-  "ff5 = sm.OLS(y_ex, X_ff5).fit()",
-  "alpha_ann = ff5.params['const'] * 12",
-  "print(f'CAPM α={capm.params.const*12:.2%} -> FF5 α={alpha_ann:.2%} | R²={ff5.rsquared:.2f}')"
+  "import numpy as np",
+  "# B: (N, K) 资产对 K 个风险因子的载荷矩阵",
+  "# 1) 计算权重 w 在 B 列空间上的投影系数",
+  "coef = np.linalg.inv(B.T @ B) @ (B.T @ w)",
+  "# 2) 还原公共风格投影分量 w_proj",
+  "w_proj = B @ coef",
+  "# 3) 减掉投影分量 -> 只留与风格正交的特质权重",
+  "w_neut = w - w_proj",
+  "print('Orthogonal check:', np.round(B.T @ w_neut, 8))"
 ];
 
 export const Scene2: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene2: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / CAPM TO FF5"
-      title={<>{"收益拆解："}<span style={{ color: COLORS.amber }}>{"CAPM 扩展到"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"Fama-French 五因子"}</span></>}
-      subtitle="r_t - r_f = α + β·F_t + ε_t · 系统剥离五大公共风格"
+      badge="02 / PROJECTION"
+      title={<>{"几何本质："}<span style={{ color: COLORS.amber }}>{"向列空间投影"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"减掉风格分量"}</span></>}
+      subtitle="w_neut = w - B(BᵀB)⁻¹Bᵀw · 线性代数直接落地"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,8 +79,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_ff5_decomp.py"
-          badge="statsmodels"
+          title="02_orthogonal_proj.py"
+          badge="numpy.linalg"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -88,7 +88,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["CAPM α=6.40% -> FF5 α=2.15% | R²=0.82  # 4.25% 被五因子解释"]}
+          output={["Orthogonal check: [0. 0. 0.]  # 与所有风险因子严格正交"]}
         />
       </div>
     </SceneLayout>

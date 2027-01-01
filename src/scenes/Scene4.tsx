@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "HAC", 150);
-const CUE_1 = cueFrame(WORDS, "稳健标准误", 370);
-const CUE_2 = cueFrame(WORDS, "滞后阶数", 590);
-const CUE_3 = cueFrame(WORDS, "纯 Alpha", 810);
+const CUE_0 = cueFrame(WORDS, "风格崩盘", 150);
+const CUE_1 = cueFrame(WORDS, "最大回撤", 370);
+const CUE_2 = cueFrame(WORDS, "滚动窗口", 590);
+const CUE_3 = cueFrame(WORDS, "大幅收敛", 810);
 
 const CARDS = [
-  { title: "HAC 核心思想", formula: "Heteroskedasticity + Autocorr", desc: "不改 α 估计值，专修被低估的系数标准误" },
-  { title: "Newey-West 核权重", formula: "w_j = 1 - j / (L + 1)", desc: "对滞后 1..L 期的残差协方差按 Bartlett 核加权" },
-  { title: "滞后阶数 L 选择", formula: "L ≈ 4·(T/100)^(2/9)", desc: "月频常用 3–6 期，周频常用 4–8 期" },
-  { title: "纯 Alpha 验收线", formula: "t_HAC > 2.0 (严格 > 3.0)", desc: "经 HAC 修正后仍显著，才证明超额收益站得住" }
+  { title: "躲开风格崩盘", formula: "切断系统性尾险", desc: "小盘/动量踩踏发生时，中性组合稳步抗震" },
+  { title: "降波动压回撤", formula: "Vol ↓ · MDD ↓", desc: "牺牲部分风格红利，换取更平稳的净值曲线" },
+  { title: "历史估计误差", formula: "仅能用过去滚动窗估 B̂", desc: "未来真实联动结构会漂移，B̂ ≠ B_real" },
+  { title: "样本外大幅收敛", formula: "|B_realᵀ w| ≈ 0.08 << 0.62", desc: "样本外暴露无法绝对为 0，但能大幅压低收敛" }
 ];
 
 const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
-  "import statsmodels.api as sm",
-  "# 使用 Newey-West HAC 稳健协方差矩阵重估标准误",
-  "L = int(4 * (len(y_ex) / 100) ** (2 / 9))   # 经验滞后阶数",
-  "ff5_hac = sm.OLS(y_ex, X_ff5).fit(",
-  "    cov_type='HAC', cov_kwds={'maxlags': L}",
-  ")",
-  "se_ols, se_hac = ff5.bse['const'], ff5_hac.bse['const']",
-  "t_ols, t_hac = ff5.tvalues['const'], ff5_hac.tvalues['const']",
-  "print(f'SE: {se_ols:.4f}->{se_hac:.4f} | t: {t_ols:.2f}->{t_hac:.2f}')"
+  "import numpy as np",
+  "# 1) 对比原始组合与中性化组合的波动率与风格崩盘回撤",
+  "vol_raw, mdd_raw = perf_risk(ret_raw)",
+  "vol_n,   mdd_n   = perf_risk(ret_neut)",
+  "print(f'Vol {vol_raw:.1%}->{vol_n:.1%} | MDD {mdd_raw:.1%}->{mdd_n:.1%}')",
+  "# 2) 历史滚动窗估计 B_hat，检验样本外真实暴露 B_real",
+  "w_n = neutralize_weights(w_raw, B_hat_hist)",
+  "e_raw, e_oos = np.linalg.norm(B_real.T @ w_raw), np.linalg.norm(B_real.T @ w_n)",
+  "print(f'OOS |B^T w|: {e_raw:.2f} -> {e_oos:.2f} (非零但大幅收敛)')"
 ];
 
 export const Scene4: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene4: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / NEWEY-WEST HAC"
-      title={<>{"稳健检验："}<span style={{ color: COLORS.amber }}>{"HAC (Newey-West)"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"验出真 Alpha"}</span></>}
-      subtitle="cov_type='HAC' · 修正自相关与异方差后的真实 t-stat"
+      badge="04 / OOS TRADEOFF"
+      title={<>{"收益与代价："}<span style={{ color: COLORS.amber }}>{"压低回撤"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"与样本外残余暴露"}</span></>}
+      subtitle="历史滚动窗估计 B̂ · 样本外非绝对零但大幅收敛"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,8 +79,8 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_hac_ttest.py"
-          badge="statsmodels"
+          title="04_oos_tradeoff.py"
+          badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -88,7 +88,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["SE: 0.0011->0.0016 | t: 2.48->1.71  # 剥离虚高后不显著!"]}
+          output={["Vol 18.4%->9.2% | MDD -26.5%->-10.1% | OOS |B^T w|: 0.62->0.08"]}
         />
       </div>
     </SceneLayout>
