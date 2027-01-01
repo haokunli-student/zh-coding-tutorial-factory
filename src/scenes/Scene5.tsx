@@ -6,131 +6,31 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
-
 const CARDS = [
-  {
-    num: "01",
-    title: "行情与相关性",
-    code: 'groupby("ticker").pct_change() · pivot().corr()',
-    desc: "先按标的日期排好序，隔离算日收益再一行出相关性矩阵",
-    cue: cueFrame(WORDS, "行情面板", 70),
-    color: COLORS.cyan,
-  },
-  {
-    num: "02",
-    title: "双维信号构造",
-    code: "groupby(ticker) rolling/ewm · groupby(dt) rank",
-    desc: "纵向看自身均线趋势 · 横向比全市场每日强弱百分位",
-    cue: cueFrame(WORDS, "双维信号", 250),
-    color: COLORS.violet,
-  },
-  {
-    num: "03",
-    title: "绩效三件套",
-    code: "cumprod() · expanding().max() · std(ddof=1)",
-    desc: "5 行向量化代码算出累计净值、最大回撤与年化夏普比率",
-    cue: cueFrame(WORDS, "绩效三件套", 480),
-    color: COLORS.emerald,
-  },
-  {
-    num: "04",
-    title: "回测生死线",
-    code: "signal.shift(1) * ret  -  diff().abs() * fee",
-    desc: "昨日信号次日吃收益防未来函数，扣换手费率检验实盘真金",
-    cue: cueFrame(WORDS, "回测生死线", 720),
-    color: COLORS.crimson,
-  },
+  { num: "01", title: "① 看分布", code: "PMF/PDF + CDF + ppf", desc: "面积是概率，分位数反查", cue: cueFrame(WORDS, "第一步看分布", 70), color: COLORS.cyan },
+  { num: "02", title: "② 中心散布", code: "E[aX+bY] / Var(aX+b)=a²Var(X)", desc: "期望线性，方差缩放平方", cue: cueFrame(WORDS, "第二步算中心与散布", 290), color: COLORS.violet },
+  { num: "03", title: "③ 样本估计", code: "x̄, s²(ddof=1), skew/kurtosis", desc: "n-1 校正，再看偏度峰度", cue: cueFrame(WORDS, "第三步用样本估计", 510), color: COLORS.emerald },
+  { num: "04", title: "④ 不确定性", code: "SE=σ/√n", desc: "先查 iid，再谈精度", cue: cueFrame(WORDS, "第四步谈不确定性", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-
   return (
-    <SceneLayout
-      accent={COLORS.amber}
-      badge="CHEAT SHEET"
-      title="EP.06 回测实战速查卡"
-      subtitle="多标的行情分析与策略回测四步模板，写量化前扫一眼"
-      contentTop={218}
-      contentBottom={212}
-    >
-      {/* 2x2 Grid */}
-      <div
-        style={{
-          flex: 1,
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gridTemplateRows: "1fr 1fr",
-          gap: 22,
-        }}
-      >
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.01 概率分布速查卡" subtitle="分布 → 期望方差 → 样本估计 → 极限定理" contentTop={218} contentBottom={212}>
+      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;
           const nextCue = i < CARDS.length - 1 ? CARDS[i + 1].cue : 9999;
           const isCurrent = active && frame < nextCue;
-          const pop = spring({
-            frame: Math.max(0, frame - card.cue),
-            fps,
-            config: { damping: 16, stiffness: 180 },
-          });
+          const pop = spring({ frame: Math.max(0, frame - card.cue), fps, config: { damping: 16, stiffness: 180 } });
           const scale = active ? interpolate(pop, [0, 1], [0.96, 1.0]) : 0.98;
-
           return (
-            <div
-              key={card.num}
-              style={{
-                borderRadius: 24,
-                background: isCurrent ? `${card.color}18` : COLORS.card,
-                border: `2px solid ${isCurrent ? card.color : active ? `${card.color}66` : COLORS.cardBorder}`,
-                padding: "24px 28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                opacity: active ? 1 : 0.38,
-                transform: `scale(${scale})`,
-                boxShadow: isCurrent ? `0 18px 44px ${card.color}25` : "0 14px 36px rgba(0,0,0,0.4)",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontFamily: FONT_FAMILY, fontSize: 30, fontWeight: 900, color: COLORS.text }}>
-                  {card.title}
-                </span>
-                <span
-                  style={{
-                    fontFamily: MONO_FAMILY,
-                    fontSize: 22,
-                    fontWeight: 900,
-                    color: card.color,
-                    padding: "4px 12px",
-                    borderRadius: 10,
-                    background: `${card.color}1a`,
-                  }}
-                >
-                  {card.num}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  fontFamily: MONO_FAMILY,
-                  fontSize: 18,
-                  fontWeight: 800,
-                  color: card.color,
-                  background: "#060b14",
-                  border: `1.5px solid ${card.color}44`,
-                  borderRadius: 14,
-                  padding: "16px 18px",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                }}
-              >
-                {card.code}
-              </div>
-
-              <div style={{ fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: 600, color: COLORS.muted }}>
-                {card.desc}
-              </div>
+            <div key={card.num} style={{ borderRadius: 22, background: COLORS.card, border: `2px solid ${isCurrent ? card.color : COLORS.cardBorder}`, padding: "26px 30px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, opacity: active ? 1 : 0.45, transform: `scale(${scale})` }}>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 20, fontWeight: 900, color: card.color }}>{card.num}</div>
+              <div style={{ fontFamily: FONT_FAMILY, fontSize: 30, fontWeight: 900, color: COLORS.text }}>{card.title}</div>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 19, fontWeight: 800, color: COLORS.amber }}>{card.code}</div>
+              <div style={{ fontFamily: FONT_FAMILY, fontSize: 19, fontWeight: 700, color: COLORS.muted, lineHeight: 1.45 }}>{card.desc}</div>
             </div>
           );
         })}
