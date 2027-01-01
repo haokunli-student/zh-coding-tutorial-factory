@@ -43,7 +43,7 @@ export const Scene4: React.FC = () => {
     <SceneLayout
       accent={accent}
       badge="04 / BIAS-VARIANCE"
-      title={<>"偏差-方差："<span style={{ color: COLORS.amber }}>"欠拟合与"</span>{" "}<span style={{ color: COLORS.emerald }}>"过拟合之间"</span></>}
+      title={<>{"偏差-方差："}<span style={{ color: COLORS.amber }}>{"欠拟合与"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"过拟合之间"}</span></>}
       subtitle="Bias-Variance · 训练/验证划分 · 泛化"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>

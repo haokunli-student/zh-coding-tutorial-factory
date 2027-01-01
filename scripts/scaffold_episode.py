@@ -42,7 +42,7 @@ export const Scene__N__: React.FC = () => {
     <SceneLayout
       accent={accent}
       badge=__BADGE__
-      title={<>__TITLEA__<span style={{ color: COLORS.amber }}>__TITLEB__</span>{" "}<span style={{ color: COLORS.emerald }}>__TITLEC__</span></>}
+      title={<>{__TITLEA__}<span style={{ color: COLORS.amber }}>{__TITLEB__}</span>{" "}<span style={{ color: COLORS.emerald }}>{__TITLEC__}</span></>}
       subtitle=__SUBTITLE__
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>

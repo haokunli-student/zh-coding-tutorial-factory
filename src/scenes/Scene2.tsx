@@ -43,7 +43,7 @@ export const Scene2: React.FC = () => {
     <SceneLayout
       accent={accent}
       badge="02 / REGULARIZATION"
-      title={<>"共线性震荡："<span style={{ color: COLORS.amber }}>"岭回归压缩"</span>{" "}<span style={{ color: COLORS.emerald }}>"Lasso 变稀疏"</span></>}
+      title={<>{"共线性震荡："}<span style={{ color: COLORS.amber }}>{"岭回归压缩"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"Lasso 变稀疏"}</span></>}
       subtitle="多重共线性 · Ridge L2 · Lasso L1"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>

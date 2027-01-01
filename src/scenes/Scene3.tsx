@@ -42,7 +42,7 @@ export const Scene3: React.FC = () => {
     <SceneLayout
       accent={accent}
       badge="03 / HYPOTHESIS TEST"
-      title={<>"假设检验："<span style={{ color: COLORS.amber }}>"p 值到底"</span>{" "}<span style={{ color: COLORS.emerald }}>"在说什么"</span></>}
+      title={<>{"假设检验："}<span style={{ color: COLORS.amber }}>{"p 值到底"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"在说什么"}</span></>}
       subtitle="H0/H1 · t 统计量 · 置信区间"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>

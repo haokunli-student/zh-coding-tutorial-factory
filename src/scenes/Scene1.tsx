@@ -41,7 +41,7 @@ export const Scene1: React.FC = () => {
     <SceneLayout
       accent={accent}
       badge="01 / OLS"
-      title={<>"最小二乘："<span style={{ color: COLORS.amber }}>"把 y 投影到"</span>{" "}<span style={{ color: COLORS.emerald }}>"列空间上"</span></>}
+      title={<>{"最小二乘："}<span style={{ color: COLORS.amber }}>{"把 y 投影到"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"列空间上"}</span></>}
       subtitle="目标函数 · 正规方程 · 解析解 (XᵀX)⁻¹Xᵀy"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
