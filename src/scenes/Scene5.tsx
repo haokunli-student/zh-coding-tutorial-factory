@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "内积与投影", code: "uᵀv=0 正交", desc: "投影残差垂直", cue: cueFrame(WORDS, "第一步看内积", 70), color: COLORS.cyan },
-  { num: "02", title: "秩与可逆", code: "满秩 det≠0", desc: "Ax=b 唯一解", cue: cueFrame(WORDS, "第二步查秩", 290), color: COLORS.violet },
-  { num: "03", title: "半正定 PSD", code: "wᵀΣw ≥ 0", desc: "协方差天然满足", cue: cueFrame(WORDS, "第三步验半正定", 510), color: COLORS.emerald },
-  { num: "04", title: "特征与 SVD", code: "Av=λv", desc: "保留大 λ 降维", cue: cueFrame(WORDS, "第四步找主轴", 730), color: COLORS.amber }
+  { num: "01", title: "OLS 解析解", code: "β̂=(XᵀX)⁻¹Xᵀy", desc: "y 向列空间正交投影", cue: cueFrame(WORDS, "第一步看投影", 70), color: COLORS.cyan },
+  { num: "02", title: "岭回归 / Lasso", code: "(XᵀX+λI)⁻¹Xᵀy / L1", desc: "压缩系数 / 稀疏选特征", cue: cueFrame(WORDS, "第二步查共线性", 290), color: COLORS.violet },
+  { num: "03", title: "t 检验", code: "t=估计/标准误，p<0.05", desc: "p 值不是 H0 为真概率", cue: cueFrame(WORDS, "第三步读 p 值", 510), color: COLORS.emerald },
+  { num: "04", title: "偏差-方差", code: "误差=偏差²+方差+噪声", desc: "验证集挑复杂度与 λ", cue: cueFrame(WORDS, "第四步分验证集", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.03 线性代数速查卡" subtitle="内积投影 · 秩与可逆 · 半正定 · 特征分解" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.04 最小二乘与正则化速查卡" subtitle="投影 · 压缩 · 检验 · 泛化，一页带走" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

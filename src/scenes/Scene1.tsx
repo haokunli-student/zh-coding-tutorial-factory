@@ -7,28 +7,28 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "内积", 150);
-const CUE_1 = cueFrame(WORDS, "L2 范数", 370);
-const CUE_2 = cueFrame(WORDS, "正交", 590);
+const CUE_0 = cueFrame(WORDS, "平方和最小", 150);
+const CUE_1 = cueFrame(WORDS, "列空间", 370);
+const CUE_2 = cueFrame(WORDS, "残差", 590);
 const CUE_3 = cueFrame(WORDS, "正交投影", 810);
 
 const CARDS = [
-  { title: "内积", formula: "uᵀv = Σ uᵢvᵢ", desc: "量长度与夹角" },
-  { title: "L1 范数", formula: "‖u‖₁ = Σ|uᵢ|", desc: "网格距离" },
-  { title: "L2 范数", formula: "‖u‖₂ = √(Σuᵢ²)", desc: "箭头真实长度" },
-  { title: "正交投影", formula: "proj = (uᵀv/vᵀv)v", desc: "残差与 v 垂直" }
+  { title: "目标函数", formula: "min ‖y-Xβ‖²", desc: "残差平方和最小" },
+  { title: "几何本质", formula: "ŷ = 投影(y)", desc: "列空间里离 y 最近的点" },
+  { title: "正交条件", formula: "Xᵀ(y-Xβ̂)=0", desc: "残差 ⊥ 每一列" },
+  { title: "解析解", formula: "β̂=(XᵀX)⁻¹Xᵀy", desc: "正规方程的解" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "u = np.array([3., 4.])  # 向量 u",
-  "v = np.array([1., 0.])  # 向量 v",
-  "print(u @ v)  # 内积 = 3",
-  "print(np.linalg.norm(u, 1))  # L1 范数",
-  "print(np.linalg.norm(u))  # L2 范数 = 5",
-  "proj = (u @ v) / (v @ v) * v  # 投影",
-  "print(proj)  # [3. 0.] 影子",
-  "print(u - proj)  # 残差与 v 正交"
+  "np.random.seed(0)  # 固定随机种子",
+  "X = np.random.randn(100, 3)  # 设计矩阵",
+  "beta = np.array([2.0, -1.0, 0.5])  # 真系数",
+  "y = X @ beta + np.random.randn(100) * 0.3",
+  "beta_hat, *_ = np.linalg.lstsq(X, y, rcond=None)",
+  "resid = y - X @ beta_hat  # 残差",
+  "print('beta_hat:', beta_hat.round(3))",
+  "print('X^T r:', (X.T @ resid).round(8))  # 近零"
 ];
 
 export const Scene1: React.FC = () => {
@@ -40,9 +40,9 @@ export const Scene1: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / INNER PRODUCT"
-      title={<>"内积与范数："<span style={{ color: COLORS.amber }}>"正交看垂直"</span>{" "}<span style={{ color: COLORS.emerald }}>"投影取影子"</span></>}
-      subtitle="内积 · L1/L2 范数 · 正交投影"
+      badge="01 / OLS"
+      title={<>"最小二乘："<span style={{ color: COLORS.amber }}>"把 y 投影到"</span>{" "}<span style={{ color: COLORS.emerald }}>"列空间上"</span></>}
+      subtitle="目标函数 · 正规方程 · 解析解 (XᵀX)⁻¹Xᵀy"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +59,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_projection.py"
-          badge="numpy"
+          title="01_ols.py"
+          badge="numpy.linalg"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +68,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["内积 3，L1=7，L2=5，投影 [3. 0.]"]}
+          output={["beta_hat: [1.981 -1.021 0.52]  X^T r: [0. 0. 0.]"]}
         />
       </div>
     </SceneLayout>

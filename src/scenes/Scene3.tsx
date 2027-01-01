@@ -7,41 +7,43 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "对称矩阵", 150);
-const CUE_1 = cueFrame(WORDS, "半正定", 370);
-const CUE_2 = cueFrame(WORDS, "二次型", 590);
-const CUE_3 = cueFrame(WORDS, "协方差矩阵", 810);
+const CUE_0 = cueFrame(WORDS, "原假设", 150);
+const CUE_1 = cueFrame(WORDS, "t 统计量", 370);
+const CUE_2 = cueFrame(WORDS, "p 值", 590);
+const CUE_3 = cueFrame(WORDS, "置信区间", 810);
 
 const CARDS = [
-  { title: "对称矩阵", formula: "Aᵀ = A", desc: "协方差矩阵典型" },
-  { title: "二次型", formula: "wᵀΣw", desc: "组合的方差" },
-  { title: "半正定 PSD", formula: "wᵀΣw ≥ 0", desc: "对任意 w 成立" },
-  { title: "特征值判据", formula: "λᵢ ≥ 0", desc: "全非负即 PSD" }
+  { title: "H0 / H1", formula: "无差别 vs 有差别", desc: "先假设无，再看证据" },
+  { title: "t 统计量", formula: "t = 估计值 / 标准误", desc: "信号是噪声的几倍" },
+  { title: "p 值", formula: "P(更极端 | H0 为真)", desc: "不是 H0 为真的概率" },
+  { title: "两类错误", formula: "一类误拒 · 二类漏检", desc: "α 与功效此消彼长" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "X = np.random.randn(100, 3)  # 样本",
-  "Sigma = np.cov(X, rowvar=False)  # 协方差",
-  "print(np.allclose(Sigma, Sigma.T))  # 对称",
-  "w = np.array([0.5, -0.3, 0.2])  # 权重",
-  "print(w @ Sigma @ w)  # 二次型 >= 0",
-  "print(np.linalg.eigvalsh(Sigma))  # 特征值",
-  "# 特征值全非负 <=> 半正定 PSD"
+  "from scipy import stats",
+  "np.random.seed(0)",
+  "a = np.random.randn(50) + 0.4  # 处理组",
+  "b = np.random.randn(50)  # 对照组",
+  "t, p = stats.ttest_ind(a, b)  # 双样本 t 检验",
+  "print(f't={t:.2f}, p={p:.4f}')",
+  "se = a.std(ddof=1) / np.sqrt(len(a))  # 标准误",
+  "ci = stats.t.interval(0.95, 49, a.mean(), se)",
+  "print('95% CI:', np.round(ci, 3))"
 ];
 
 export const Scene3: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(8, 4 + activeIdx * 3);
+  const visibleLines = Math.min(10, 4 + activeIdx * 3);
   const accent = COLORS.emerald;
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / SYMMETRIC & PSD"
-      title={<>"对称矩阵："<span style={{ color: COLORS.amber }}>"半正定守方差"</span>{" "}<span style={{ color: COLORS.emerald }}>"二次型非负"</span></>}
-      subtitle="对称矩阵 · PSD · wᵀΣw ≥ 0"
+      badge="03 / HYPOTHESIS TEST"
+      title={<>"假设检验："<span style={{ color: COLORS.amber }}>"p 值到底"</span>{" "}<span style={{ color: COLORS.emerald }}>"在说什么"</span></>}
+      subtitle="H0/H1 · t 统计量 · 置信区间"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -58,8 +60,8 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_psd.py"
-          badge="numpy"
+          title="03_ttest.py"
+          badge="scipy.stats"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -67,7 +69,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["对称 True，二次型非负，特征值全 >= 0"]}
+          output={["t=2.77, p=0.0068  95% CI: [0.217 0.864]"]}
         />
       </div>
     </SceneLayout>
