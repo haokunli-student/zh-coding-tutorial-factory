@@ -7,44 +7,42 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "偏差-方差", 150);
-const CUE_1 = cueFrame(WORDS, "训练误差", 370);
-const CUE_2 = cueFrame(WORDS, "验证误差", 590);
-const CUE_3 = cueFrame(WORDS, "系列收官", 810);
+const CUE_0 = cueFrame(WORDS, "衰减曲线", 150);
+const CUE_1 = cueFrame(WORDS, "保质期", 370);
+const CUE_2 = cueFrame(WORDS, "调仓频率", 590);
+const CUE_3 = cueFrame(WORDS, "换手", 810);
 
 const CARDS = [
-  { title: "高偏差", formula: "次数太低、模型僵硬", desc: "训练与验证误差都高" },
-  { title: "甜蜜点", formula: "验证误差谷底", desc: "复杂度与数据刚好匹配" },
-  { title: "高方差", formula: "次数过高、背噪声", desc: "训练误差低验证误差升" },
-  { title: "系列收官", formula: "概率→矩阵→回归→推断", desc: "公式全部亲手跑过" }
+  { title: "IC 衰减定义", formula: "IC(h), h = 1w..8w", desc: "同一份预测对齐未来 h 周收益的 RankIC" },
+  { title: "快衰减信号", formula: "1w 高 · 2w 归零", desc: "保质期极短，必须高频调仓才能吃到" },
+  { title: "慢衰减信号", formula: "4w–8w 仍保持正 IC", desc: "预测红利持久，可降频持有省交易费" },
+  { title: "调仓决策", formula: "匹配半衰期与成本", desc: "低频换手就能保住绝大部分净收益" }
 ];
 
 const CODE_LINES = [
-  "import numpy as np  # 导入 NumPy",
-  "rng = np.random.default_rng(0)  # 固定种子",
-  "x = np.linspace(-3, 3, 120)  # 自变量",
-  "y = np.sin(x) + rng.normal(0, 0.2, 120)",
-  "idx = rng.permutation(120)  # 打乱顺序",
-  "tr, te = idx[:84], idx[84:]  # 划分数据",
-  "for d in [1, 3, 6, 12, 20]:  # 多项式次数",
-  "    c = np.polyfit(x[tr], y[tr], d)  # 拟合",
-  "    etr = np.mean((y[tr]-np.polyval(c,x[tr]))**2)",
-  "    ete = np.mean((y[te]-np.polyval(c,x[te]))**2)",
-  "    print(d, round(etr,3), round(ete,3))"
+  "import pandas as pd",
+  "decay = {}",
+  "for h in [1, 2, 4, 8]:   # 未来 1w / 2w / 4w / 8w",
+  "    fwd = df.groupby('asset')['close'].pct_change(h).shift(-h)",
+  "    ic_h = df.assign(fwd=fwd).groupby('date').apply(",
+  "        lambda g: g['score'].corr(g['fwd'], method='spearman')",
+  "    )",
+  "    decay[f'{h}w'] = round(float(ic_h.mean()), 4)",
+  "print('IC Decay:', decay)"
 ];
 
 export const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(11, 4 + activeIdx * 3);
+  const visibleLines = Math.min(9, 4 + activeIdx * 3);
   const accent = COLORS.amber;
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / BIAS-VARIANCE"
-      title={<>{"偏差-方差实验："}<span style={{ color: COLORS.amber }}>{"次数越高越好？"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"验证误差说了算"}</span></>}
-      subtitle="多项式次数 · 训练/验证误差 · 系列收官"
+      badge="04 / IC DECAY"
+      title={<>信号保质期：<span style={{ color: COLORS.amber }}>1w 到 8w</span>{" "}<span style={{ color: COLORS.emerald }}>IC 衰减曲线</span></>}
+      subtitle="对齐多期未来收益 · 决定最优调仓频率"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -61,8 +59,8 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_bias_variance.py"
-          badge="NumPy"
+          title="04_ic_decay.py"
+          badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -70,7 +68,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["训练误差降，验证误差先降后升"]}
+          output={["IC Decay: {'1w': 0.0412, '2w': 0.0365, '4w': 0.0281, '8w': 0.0140}"]}
         />
       </div>
     </SceneLayout>

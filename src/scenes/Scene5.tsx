@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "第一步拼设计矩阵", code: "β=(XᵀX)⁻¹Xᵀy，查 Xᵀ残差=0", desc: "解析解与 lstsq 对照", cue: cueFrame(WORDS, "第一步拼设计矩阵", 70), color: COLORS.cyan },
-  { num: "02", title: "第二步查共线性", code: "Ridge 稳系数，Lasso 压零", desc: "震荡源于信息重复", cue: cueFrame(WORDS, "第二步查共线性", 290), color: COLORS.violet },
-  { num: "03", title: "第三步读 p 值", code: "ttest_1samp + 95% CI", desc: "检验管有没有，区间管多大", cue: cueFrame(WORDS, "第三步读 p 值", 510), color: COLORS.emerald },
-  { num: "04", title: "第四步看验证误差", code: "次数↑ 训练↓ 验证先↓后↑", desc: "选谷底，不选训练最优", cue: cueFrame(WORDS, "第四步看验证误差", 730), color: COLORS.amber }
+  { num: "01", title: "横截面预测", code: "Long Top / Short Bot", desc: "不赌大盘方向，只排同一期相对强弱", cue: cueFrame(WORDS, "第一步看横截面", 70), color: COLORS.cyan },
+  { num: "02", title: "Spearman RankIC", code: "corr(rank(ŷ), rank(y))", desc: "替代 MSE/R²，天然免疫极端肥尾收益", cue: cueFrame(WORDS, "第二步算 RankIC", 290), color: COLORS.violet },
+  { num: "03", title: "稳定性 ICIR", code: "Mean(IC) / Std(IC)", desc: "配合 t 值与正 IC 胜率筛掉伪信号", cue: cueFrame(WORDS, "第三步看 ICIR", 510), color: COLORS.emerald },
+  { num: "04", title: "IC 衰减曲线", code: "h = 1w, 2w, 4w, 8w", desc: "看信号保质期，定调仓频率控换手", cue: cueFrame(WORDS, "第四步查衰减", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.06 手把手实战（二）速查卡" subtitle="OLS · 正则化 · t 检验 · 偏差-方差" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.01 横截面预测与排序指标速查卡" subtitle="横截面 · RankIC · ICIR · IC 衰减，一页带走" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

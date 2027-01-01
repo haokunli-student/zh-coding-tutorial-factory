@@ -7,29 +7,29 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "单样本 t 检验", 150);
-const CUE_1 = cueFrame(WORDS, "p 值", 370);
-const CUE_2 = cueFrame(WORDS, "置信区间", 590);
-const CUE_3 = cueFrame(WORDS, "标准误", 810);
+const CUE_0 = cueFrame(WORDS, "ICIR", 150);
+const CUE_1 = cueFrame(WORDS, "稳定性", 370);
+const CUE_2 = cueFrame(WORDS, "标准差", 590);
+const CUE_3 = cueFrame(WORDS, "胜率", 810);
 
 const CARDS = [
-  { title: "单样本 t 检验", formula: "stats.ttest_1samp", desc: "样本均值对比标称值" },
-  { title: "p 值", formula: "原假设下更极端的概率", desc: "不是原假设为真的概率" },
-  { title: "标准误", formula: "s / 根号 n", desc: "均值估计的波动尺度" },
-  { title: "置信区间", formula: "均值 ± t临界值×标准误", desc: "均值的合理范围" }
+  { title: "单看均值陷阱", formula: "大起大落难实盘", desc: "+0.20 与 -0.18 交替，均值正但回撤惨" },
+  { title: "信息比率 ICIR", formula: "Mean(IC) / Std(IC)", desc: "每单位 IC 波动换来的平均预测力" },
+  { title: "显著性 t 值", formula: "t = ICIR × √T", desc: "期数 T 足够且 t > 2 才难归因于运气" },
+  { title: "正 IC 胜率", formula: "P(IC_t > 0)", desc: "长期稳定 > 55%，穿越牛熊更可靠" }
 ];
 
 const CODE_LINES = [
-  "import numpy as np  # 导入 NumPy",
-  "from scipy import stats  # 导入统计模块",
-  "rng = np.random.default_rng(0)  # 固定种子",
-  "sample = rng.normal(10.4, 2, size=30)  # 样本",
-  "t, p = stats.ttest_1samp(sample, 10)  # t检验",
-  "mean = sample.mean()  # 样本均值",
-  "se = sample.std(ddof=1) / np.sqrt(30)  # 标准误",
-  "lo, hi = stats.t.interval(0.95, 29, mean, se)",
-  "print(f\"t={t:.2f} p={p:.3f}\")  # t值与p值",
-  "print(f\"95%CI=({lo:.2f}, {hi:.2f})\")  # 区间"
+  "import numpy as np, pandas as pd",
+  "def eval_ic_series(ic: pd.Series):",
+  "    mean_ic = ic.mean()",
+  "    std_ic  = ic.std(ddof=1)",
+  "    icir    = mean_ic / std_ic",
+  "    t_stat  = icir * np.sqrt(len(ic))",
+  "    win_pct = (ic > 0).mean()",
+  "    return mean_ic, icir, t_stat, win_pct",
+  "m, ir, t, w = eval_ic_series(weekly_rank_ic)",
+  "print(f'IC={m:.4f} ICIR={ir:.2f} t={t:.2f} Win={w:.1%}')"
 ];
 
 export const Scene3: React.FC = () => {
@@ -41,9 +41,9 @@ export const Scene3: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / T-TEST & CI"
-      title={<>{"t 检验实操："}<span style={{ color: COLORS.amber }}>{"p 值怎么读"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"置信区间怎么算"}</span></>}
-      subtitle="ttest_1samp · 标准误 · 95% 置信区间"
+      badge="03 / ICIR"
+      title={<>预测稳定性：<span style={{ color: COLORS.amber }}>ICIR 与</span>{" "}<span style={{ color: COLORS.emerald }}>正 IC 胜率</span></>}
+      subtitle="ICIR = Mean(IC) / Std(IC) · 筛掉靠运气的伪信号"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -60,8 +60,8 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_ttest_ci.py"
-          badge="scipy.stats"
+          title="03_icir.py"
+          badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -69,7 +69,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["打印 t、p 值与 95% 置信区间"]}
+          output={["IC=0.0380 ICIR=0.45 t=4.59 Win=63.5%  # 稳定有效信号"]}
         />
       </div>
     </SceneLayout>

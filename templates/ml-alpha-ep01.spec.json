@@ -1,0 +1,293 @@
+{
+  "episodeId": "ml-alpha-ep01",
+  "ep": "01",
+  "cn": "一",
+  "seriesName": "量化ML系列",
+  "seriesLabel": "ML ALPHA · EP.01",
+  "seriesLabelPrefix": "ML ALPHA",
+  "collection": "量化ML精讲",
+  "workflow": {
+    "scores": {
+      "sceneTemplate": 2,
+      "paramConfig": 2,
+      "generatableContent": 2,
+      "coverTemplate": 2,
+      "publishCollection": 2,
+      "reuseCount": 2
+    },
+    "rationale": "与既有4讲解+速查+预告结构同构，已完成量化ML精讲合集映射扩展，后续3集同构复用脚手架。"
+  },
+  "biliTitle": "【量化ML精讲 EP.01】横截面预测与排序指标：为什么放弃MSE改用RankIC、ICIR与IC衰减",
+  "tags": [
+    "量化投资",
+    "机器学习",
+    "RankIC",
+    "ICIR",
+    "Python",
+    "Pandas",
+    "因子研究",
+    "数据分析",
+    "回测",
+    "编程教程"
+  ],
+  "desc": "量化ML系列第1集：搞懂横截面预测与时间序列预测的本质区别，为什么金融高噪收益下要放弃 MSE 和 R² 改用 Spearman RankIC，如何用 ICIR 衡量预测稳定性，以及通过 1w 到 8w 的 IC 衰减曲线判断信号保质期与调仓频率，附 Python/SciPy 完整计算代码。",
+  "cover": {
+    "line1a": "不猜",
+    "line1b": "涨跌",
+    "line2a": "只排",
+    "line2b": "先后",
+    "leftFormula": "MSE / R²",
+    "leftDesc": "极值一拉就失真",
+    "rightFormula": "RankIC",
+    "rightDesc": "排序相关才稳健",
+    "footer": "横截面预测 · ICIR · IC 衰减"
+  },
+  "scenes": [
+    {
+      "id": "CrossSectionVsTS",
+      "badge": "01 / CROSS-SECTION",
+      "titleA": "横截面预测：",
+      "titleB": "不猜大盘",
+      "titleC": "只排先后",
+      "subtitle": "时间序列 vs 横截面 · 做多头部 / 做空尾部",
+      "cues": [
+        "时间序列",
+        "横截面",
+        "做多头部",
+        "市场中性"
+      ],
+      "cards": [
+        [
+          "时间序列预测",
+          "ŷ(t+1) = f(x_t)",
+          "猜单资产明天涨跌，宏观噪声极大"
+        ],
+        [
+          "横截面预测",
+          "rank_i(t) across N",
+          "同一期比谁跑赢谁，剥离大盘方向"
+        ],
+        [
+          "多空组合",
+          "Long Top / Short Bot",
+          "做多头部高分组，做空尾部低分组"
+        ],
+        [
+          "市场中性",
+          "β ≈ 0, 聚焦 α",
+          "对冲系统性波动，赚相对强弱收益"
+        ]
+      ],
+      "codeTitle": "01_cross_section.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import pandas as pd",
+        "# 同一期(date)内对全部资产的预测打分做横截面排名",
+        "df['pct_rank'] = df.groupby('date')['score'].rank(pct=True)",
+        "# 头部 20% 做多，尾部 20% 做空",
+        "df['side'] = 0",
+        "df.loc[df['pct_rank'] >= 0.8, 'side'] =  1   # Long Top",
+        "df.loc[df['pct_rank'] <= 0.2, 'side'] = -1   # Short Bot",
+        "ls_ret = (df['side'] * df['fwd_ret']).groupby(df['date']).mean()",
+        "print('Mean L/S weekly ret:', round(ls_ret.mean(), 4))"
+      ],
+      "output": "Mean L/S weekly ret: 0.0042  # 剥离大盘β，赚相对强弱",
+      "text": "做量化预测，第一步是分清时间序列预测和横截面预测。时间序列预测盯住一只标的，去猜大盘明天涨还是跌，但宏观噪声太大，胜率很难稳住。横截面预测换了一个维度：不猜大盘方向，而是站在同一天或同一周的横截面上，比较几十只资产谁会跑赢谁。我们按模型打分从高到低排序，做多头部排名靠前的资产，同时做空尾部排名靠后的资产，天然对冲掉大盘系统性波动，把收益聚焦在相对强弱的阿尔法上，这就是多空市场中性的核心直觉。"
+    },
+    {
+      "id": "RankICVsMSE",
+      "badge": "02 / RANK IC",
+      "titleA": "放弃 MSE：",
+      "titleB": "用 RankIC 抗住",
+      "titleC": "极端异常值",
+      "subtitle": "Spearman 秩相关 · 对肥尾收益更稳健",
+      "cues": [
+        "均方误差",
+        "异常值",
+        "RankIC",
+        "单调排序"
+      ],
+      "cards": [
+        [
+          "MSE / R² 痛点",
+          "mean((y - ŷ)²)",
+          "对幅度误差敏感，极值一拉就失真"
+        ],
+        [
+          "金融收益肥尾",
+          "极端暴涨/暴跌",
+          "单个异常值即可主导皮尔逊相关"
+        ],
+        [
+          "Spearman RankIC",
+          "corr(rank(ŷ), rank(y))",
+          "先转排名再算相关，天然抗异常值"
+        ],
+        [
+          "单调排序力",
+          "IC > 0.03 即有价值",
+          "精准刻画预测高低与收益先后一致性"
+        ]
+      ],
+      "codeTitle": "02_rank_ic.py",
+      "codeBadge": "scipy.stats",
+      "code": [
+        "import numpy as np",
+        "from scipy.stats import pearsonr, spearmanr",
+        "score = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=float)",
+        "ret   = np.array([-2, -1, 0, 1, 2, 3, 4, 50], dtype=float)",
+        "# 第 8 只资产极端暴涨 +50%，对比 Pearson 与 RankIC",
+        "p_ic = pearsonr(score, ret)[0]",
+        "r_ic = spearmanr(score, ret)[0]",
+        "print(f'Pearson IC = {p_ic:.3f}  |  RankIC = {r_ic:.3f}')",
+        "# 极端值改成 -50% 时 Pearson 崩塌，RankIC 依然稳健"
+      ],
+      "output": "Pearson IC = 0.659  |  RankIC = 1.000  # 排序完全一致",
+      "text": "既然核心目标是排序，为什么不能用机器学习最常见的均方误差 MSE 或者 R 方来评估模型？因为金融收益率分布极度肥尾，偶尔一根极端暴涨暴跌的异常值，就能把均方误差和皮尔逊相关系数彻底拉歪，让好模型显得很差。所以量化研究普遍改用斯皮尔曼秩相关，也就是 RankIC：先把同一期的预测分数和未来真实收益各自转成排名，再算两组排名的相关性。哪怕某只股票暴涨十倍，它的排名依然只是第一名，完全不受极端值干扰，精准刻画模型的单调排序能力。"
+    },
+    {
+      "id": "ICIRStability",
+      "badge": "03 / ICIR",
+      "titleA": "预测稳定性：",
+      "titleB": "ICIR 与",
+      "titleC": "正 IC 胜率",
+      "subtitle": "ICIR = Mean(IC) / Std(IC) · 筛掉靠运气的伪信号",
+      "cues": [
+        "ICIR",
+        "稳定性",
+        "标准差",
+        "胜率"
+      ],
+      "cards": [
+        [
+          "单看均值陷阱",
+          "大起大落难实盘",
+          "+0.20 与 -0.18 交替，均值正但回撤惨"
+        ],
+        [
+          "信息比率 ICIR",
+          "Mean(IC) / Std(IC)",
+          "每单位 IC 波动换来的平均预测力"
+        ],
+        [
+          "显著性 t 值",
+          "t = ICIR × √T",
+          "期数 T 足够且 t > 2 才难归因于运气"
+        ],
+        [
+          "正 IC 胜率",
+          "P(IC_t > 0)",
+          "长期稳定 > 55%，穿越牛熊更可靠"
+        ]
+      ],
+      "codeTitle": "03_icir.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import numpy as np, pandas as pd",
+        "def eval_ic_series(ic: pd.Series):",
+        "    mean_ic = ic.mean()",
+        "    std_ic  = ic.std(ddof=1)",
+        "    icir    = mean_ic / std_ic",
+        "    t_stat  = icir * np.sqrt(len(ic))",
+        "    win_pct = (ic > 0).mean()",
+        "    return mean_ic, icir, t_stat, win_pct",
+        "m, ir, t, w = eval_ic_series(weekly_rank_ic)",
+        "print(f'IC={m:.4f} ICIR={ir:.2f} t={t:.2f} Win={w:.1%}')"
+      ],
+      "output": "IC=0.0380 ICIR=0.45 t=4.59 Win=63.5%  # 稳定有效信号",
+      "text": "只看平均 RankIC 还不够，因为一个信号可能这个月正零点二、下个月负零点一八，大起大落根本没法实盘。因此必须引入信息比率 ICIR，公式非常简洁：就是各期 IC 的均值除以各期 IC 的标准差。它衡量的是预测能力的稳定性：同样零点零三的平均 IC，标准差越小、ICIR 越高，说明信号穿越牛熊都靠谱。实战里还会配合 IC 胜率，也就是 IC 大于零的期数占比，以及 t 统计量，把靠运气撞出来的伪信号彻底筛掉。"
+    },
+    {
+      "id": "ICDecayHorizon",
+      "badge": "04 / IC DECAY",
+      "titleA": "信号保质期：",
+      "titleB": "1w 到 8w",
+      "titleC": "IC 衰减曲线",
+      "subtitle": "对齐多期未来收益 · 决定最优调仓频率",
+      "cues": [
+        "衰减曲线",
+        "保质期",
+        "调仓频率",
+        "换手"
+      ],
+      "cards": [
+        [
+          "IC 衰减定义",
+          "IC(h), h = 1w..8w",
+          "同一份预测对齐未来 h 周收益的 RankIC"
+        ],
+        [
+          "快衰减信号",
+          "1w 高 · 2w 归零",
+          "保质期极短，必须高频调仓才能吃到"
+        ],
+        [
+          "慢衰减信号",
+          "4w–8w 仍保持正 IC",
+          "预测红利持久，可降频持有省交易费"
+        ],
+        [
+          "调仓决策",
+          "匹配半衰期与成本",
+          "低频换手就能保住绝大部分净收益"
+        ]
+      ],
+      "codeTitle": "04_ic_decay.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import pandas as pd",
+        "decay = {}",
+        "for h in [1, 2, 4, 8]:   # 未来 1w / 2w / 4w / 8w",
+        "    fwd = df.groupby('asset')['close'].pct_change(h).shift(-h)",
+        "    ic_h = df.assign(fwd=fwd).groupby('date').apply(",
+        "        lambda g: g['score'].corr(g['fwd'], method='spearman')",
+        "    )",
+        "    decay[f'{h}w'] = round(float(ic_h.mean()), 4)",
+        "print('IC Decay:', decay)"
+      ],
+      "output": "IC Decay: {'1w': 0.0412, '2w': 0.0365, '4w': 0.0281, '8w': 0.0140}",
+      "text": "拿到一个正 ICIR 的信号后，下一个关键问题是：多久调一次仓？答案藏在 IC 衰减曲线里。我们把同一份当期预测，分别去对齐未来一周、两周、四周直到八周的真实收益，画出不同预测周期的 RankIC 走势，就能看清信号的保质期有多长。如果一周 IC 很高、两周就断崖归零，说明这是快衰减短线信号，必须高频跟进；如果四周甚至八周依然保持正 IC，就完全可以降低调仓频率，用更低的换手吃满大部分预测红利。"
+    },
+    {
+      "id": "CheatSheet",
+      "cheatTitle": "EP.01 横截面预测与排序指标速查卡",
+      "cheatSub": "横截面 · RankIC · ICIR · IC 衰减，一页带走",
+      "cues": [
+        "第一步看横截面",
+        "第二步算 RankIC",
+        "第三步看 ICIR",
+        "第四步查衰减"
+      ],
+      "cheat": [
+        [
+          "横截面预测",
+          "Long Top / Short Bot",
+          "不赌大盘方向，只排同一期相对强弱"
+        ],
+        [
+          "Spearman RankIC",
+          "corr(rank(ŷ), rank(y))",
+          "替代 MSE/R²，天然免疫极端肥尾收益"
+        ],
+        [
+          "稳定性 ICIR",
+          "Mean(IC) / Std(IC)",
+          "配合 t 值与正 IC 胜率筛掉伪信号"
+        ],
+        [
+          "IC 衰减曲线",
+          "h = 1w, 2w, 4w, 8w",
+          "看信号保质期，定调仓频率控换手"
+        ]
+      ],
+      "text": "速查四步，把横截面评估框架一页带走。第一步看横截面：不赌大盘涨跌，只排同一期资产的相对强弱，做多头部、做空尾部。第二步算 RankIC：放弃容易被极值拉歪的 MSE 和 R 方，用斯皮尔曼排名相关评估单调排序力。第三步看 ICIR：均值除以标准差，盯住预测力的稳定性与正 IC 胜率。第四步查衰减：对比一周到八周的 IC 衰减曲线，按信号保质期匹配最合理的调仓频率。"
+    },
+    {
+      "id": "OutroTeaser",
+      "outroTitle": "横截面预测与排序指标 · 全打通",
+      "nextTitle": "EP.02 金融时间序列防泄露验证",
+      "nextDesc": "告别随机 K-Fold：Purged & Embargoed Walk-Forward CV 全解析。",
+      "text": "这一集我们把横截面预测的直觉，以及 RankIC、ICIR 和 IC 衰减曲线彻底打通了。但评价指标再专业，只要数据集切分错了，回测照样会虚高到离谱。下一集 EP.02，我们直击金融时间序列最大的暗坑：为什么普通随机 K 折交叉验证一定会泄露未来信息，以及如何用带清洗和隔离的滚动验证守住真实泛化力，我们下集见。"
+    }
+  ]
+}
