@@ -4,15 +4,12 @@
 Workflow: evaluate topic first (docs/workflow-evaluation.md), extend this
 scaffold if needed and push it, then generate the episode with it.
 Usage:
-  python3 scripts/scaffold_episode.py templates/math-ep04.spec.json [--style STYLE] [--out DIR] [--dry-run]
+  python3 scripts/scaffold_episode.py templates/math-ep04.spec.json [--out DIR] [--dry-run]
   python3 scripts/scaffold_episode.py <spec.json> --evaluate   # score only, write nothing
 Spec schema: see docs/workflow-evaluation.md and templates/math-ep04.spec.json.
 """
 import argparse, json, sys, pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import cover_styles  # noqa: E402
-
 ACCENTS = ["COLORS.cyan","COLORS.violet","COLORS.emerald","COLORS.amber"]
 def js(s): return json.dumps(s, ensure_ascii=False)
 
@@ -241,11 +238,174 @@ export const Scene6: React.FC = () => {
 };
 '''
 
+SERIES_PALETTES = {
+    "ml-alpha-": ("#FBBF24", "#22D3EE"),
+    "factor-": ("#34D399", "#FBBF24"),
+    "math-": ("#FBBF24", "#A78BFA"),
+    "pandas-": ("#34D399", "#38BDF8"),
+    "numpy-": ("#38BDF8", "#818CF8"),
+}
 
-def cover_tsx(d, style=None):
-    """Render Cover3x4.tsx using the pluggable style registry in cover_styles.py."""
-    return cover_styles.render_cover_tsx(d, style_override=style)
+COVER_TPL = '''import React from "react";
+import { AbsoluteFill } from "remotion";
+import { FONT_FAMILY, MONO_FAMILY, useNotoFont } from "./theme";
 
+const ACCENT = "__ACCENT__";
+const ACCENT2 = "__ACCENT2__";
+const FOOTER_TAGS = __FOOTERTAGS__;
+
+export const Cover3x4: React.FC = () => {
+  useNotoFont();
+  return (
+    <AbsoluteFill style={{ width: 1080, height: 1440, backgroundColor: "#070D1A", fontFamily: FONT_FAMILY, overflow: "hidden" }}>
+      {/* Ambient dual-tone glows */}
+      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(760px 620px at 82% 24%, ${ACCENT}24, transparent 66%), radial-gradient(760px 680px at 18% 82%, ${ACCENT2}20, transparent 68%)` }} />
+      {/* Subtle architectural grid & decorative telemetry wave */}
+      <svg width="1080" height="1440" viewBox="0 0 1080 1440" style={{ position: "absolute", inset: 0, opacity: 0.22 }}>
+        <defs>
+          <pattern id="coverGrid" width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(148,163,184,0.22)" strokeWidth="1" />
+          </pattern>
+          <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={ACCENT2} stopOpacity="0.34" />
+            <stop offset="100%" stopColor={ACCENT2} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <rect width="1080" height="1440" fill="url(#coverGrid)" />
+        {/* Top 3:4 decorative telemetry wave (cropped cleanly in 16:9) */}
+        <path d="M 72 300 C 210 285, 290 210, 420 225 C 540 240, 620 155, 760 170 C 875 182, 945 128, 1008 118 L 1008 350 L 72 350 Z" fill="url(#curveFill)" />
+        <path d="M 72 300 C 210 285, 290 210, 420 225 C 540 240, 620 155, 760 170 C 875 182, 945 128, 1008 118" fill="none" stroke={ACCENT2} strokeWidth="3.5" />
+        <path d="M 72 322 C 230 312, 320 265, 450 272 C 585 280, 680 220, 810 224 C 905 227, 960 185, 1008 175" fill="none" stroke={ACCENT} strokeWidth="2.5" strokeDasharray="8 8" />
+        <circle cx="760" cy="170" r="7" fill={ACCENT2} />
+        <circle cx="1008" cy="118" r="8" fill={ACCENT} />
+      </svg>
+
+      {/* Top 3:4 header bar (visible on vertical feeds, safely outside 16:9 band) */}
+      <div style={{ position: "absolute", top: 64, left: 72, right: 72, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ width: 14, height: 14, borderRadius: 999, background: "#FB7185", opacity: 0.85 }} />
+          <span style={{ width: 14, height: 14, borderRadius: 999, background: "#FBBF24", opacity: 0.85 }} />
+          <span style={{ width: 14, height: 14, borderRadius: 999, background: "#34D399", opacity: 0.85 }} />
+          <span style={{ marginLeft: 14, fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 800, letterSpacing: 3, color: "rgba(226,232,240,0.58)" }}>__SERIESLABEL__</span>
+        </div>
+        <div style={{ height: 2, width: 160, background: `linear-gradient(90deg, transparent, ${ACCENT2}88)` }} />
+      </div>
+
+      {/* 16:9 centre-crop safe band (y: 422..1014, h: ~592) */}
+      <div style={{ position: "absolute", top: 422, left: 72, right: 72, display: "flex", flexDirection: "column" }}>
+        {/* Series badge row */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div style={{ width: 8, height: 34, borderRadius: 999, background: `linear-gradient(180deg, ${ACCENT}, ${ACCENT2})`, boxShadow: `0 0 18px ${ACCENT}88` }} />
+            <span style={{ fontSize: 32, fontWeight: 900, letterSpacing: 4, color: "rgba(241,245,249,0.88)" }}>__SERIESNAME__</span>
+          </div>
+          <span style={{ fontFamily: MONO_FAMILY, fontSize: 28, fontWeight: 900, color: ACCENT, background: `${ACCENT}1a`, border: `2px solid ${ACCENT}`, borderRadius: 999, padding: "7px 24px", boxShadow: `0 0 24px ${ACCENT}33` }}>EP.__EP__</span>
+        </div>
+
+        {/* Two-line punchy hook title */}
+        <div style={{ marginTop: 24, fontWeight: 900, lineHeight: 1.14, letterSpacing: 2 }}>
+          <div style={{ fontSize: 118, color: "#FFFFFF", whiteSpace: "nowrap", textShadow: "0 10px 34px rgba(0,0,0,0.55)" }}>__LINE1A__<span style={{ color: ACCENT, textShadow: `0 0 36px ${ACCENT}44` }}>__LINE1B__</span></div>
+          <div style={{ fontSize: 118, color: "#FFFFFF", whiteSpace: "nowrap", textShadow: "0 10px 34px rgba(0,0,0,0.55)" }}>__LINE2A__<span style={{ color: ACCENT2, textShadow: `0 0 36px ${ACCENT2}44` }}>__LINE2B__</span></div>
+        </div>
+
+        {/* Accent divider */}
+        <div style={{ marginTop: 22, height: 5, width: 220, borderRadius: 999, background: `linear-gradient(90deg, ${ACCENT}, ${ACCENT2}, transparent)` }} />
+
+        {/* Dual / Contrast cards with center connector */}
+        <div style={{ marginTop: 28, position: "relative", display: "flex", gap: 26 }}>
+          <div style={{ flex: 1, borderRadius: 26, padding: "26px 32px", background: "linear-gradient(155deg, rgba(30,41,59,0.78), rgba(15,23,42,0.88))", border: "2px solid __LEFTBORDER__", boxShadow: "0 18px 42px rgba(0,0,0,0.45)", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: "__LEFTBAR__" }} />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: "__LEFTFORMULACOLOR__", whiteSpace: "nowrap" }}>__LEFTFORMULA__</div>
+              <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "__LEFTBADGECOLOR__", background: "__LEFTBADGEBG__", borderRadius: 999, padding: "4px 12px" }}>__LEFTBADGE__</span>
+            </div>
+            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 800, color: "rgba(203,213,225,0.86)", lineHeight: 1.3 }}>__LEFTDESC__</div>
+          </div>
+
+          <div style={{ flex: 1, borderRadius: 26, padding: "26px 32px", background: `linear-gradient(155deg, ${ACCENT}24, rgba(15,23,42,0.92))`, border: `2px solid ${ACCENT}`, boxShadow: `0 18px 44px ${ACCENT}22`, position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: `linear-gradient(90deg, ${ACCENT}, ${ACCENT2})` }} />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: ACCENT, whiteSpace: "nowrap" }}>__RIGHTFORMULA__</div>
+              <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "__RIGHTBADGECOLOR__", background: "__RIGHTBADGEBG__", borderRadius: 999, padding: "4px 12px" }}>__RIGHTBADGE__</span>
+            </div>
+            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 900, color: "#FFFFFF", lineHeight: 1.3 }}>__RIGHTDESC__</div>
+          </div>
+
+          {/* Center connector badge */}
+          <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 52, height: 52, borderRadius: 999, background: "#0B1220", border: `2px solid ${ACCENT}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO_FAMILY, fontSize: 26, fontWeight: 900, color: ACCENT, boxShadow: `0 0 22px ${ACCENT}44` }}>__CONNECTOR__</div>
+        </div>
+      </div>
+
+      {/* Bottom 3:4 footer zone (keyword pills + subtle bar, safely outside 16:9 band) */}
+      <div style={{ position: "absolute", bottom: 84, left: 72, right: 72, display: "flex", flexDirection: "column", gap: 28 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+          {FOOTER_TAGS.map((tag: string) => (
+            <span key={tag} style={{ fontSize: 28, fontWeight: 800, color: "rgba(226,232,240,0.88)", background: "rgba(30,41,59,0.72)", border: "1.5px solid rgba(148,163,184,0.24)", borderRadius: 999, padding: "10px 24px", letterSpacing: 1 }}>{tag}</span>
+          ))}
+        </div>
+        <div style={{ height: 1.5, background: "linear-gradient(90deg, rgba(148,163,184,0.32), transparent)" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ width: 10, height: 10, borderRadius: 999, background: ACCENT }} />
+            <span style={{ fontSize: 26, fontWeight: 700, color: "rgba(148,163,184,0.78)", letterSpacing: 1 }}>代码实战 · 一页速查卡</span>
+          </div>
+          <span style={{ fontFamily: MONO_FAMILY, fontSize: 24, fontWeight: 800, color: "rgba(148,163,184,0.55)", letterSpacing: 2 }}>1080P</span>
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+'''
+
+def cover_tsx(d):
+    """Two-line hook title + dual/contrast cards in 16:9 safe band, plus 3:4 top/bottom framing."""
+    c = d["cover"]
+    ep_id = d.get("episodeId", "")
+    default_acc, default_acc2 = "#FBBF24", "#38BDF8"
+    for prefix, pair in SERIES_PALETTES.items():
+        if ep_id.startswith(prefix):
+            default_acc, default_acc2 = pair
+            break
+    accent = c.get("accent", default_acc)
+    accent2 = c.get("accent2", default_acc2)
+    footer_tags = [t.strip() for t in re.split(r"[·•|]+", c.get("footer", "")) if t.strip()]
+    mode = c.get("cardMode", "contrast")
+    if mode == "dual":
+        left_border = f"{accent2}66"
+        left_bar = f"linear-gradient(90deg, {accent2}, {accent2}44)"
+        left_formula_color = accent2
+        left_badge, left_badge_color, left_badge_bg = c.get("leftBadge", "01"), accent2, f"{accent2}22"
+        right_badge, right_badge_color, right_badge_bg = c.get("rightBadge", "02"), accent, f"{accent}22"
+        connector = c.get("connector", "+")
+    else:
+        left_border = "rgba(148,163,184,0.22)"
+        left_bar = "linear-gradient(90deg, rgba(248,113,113,0.75), rgba(148,163,184,0.25))"
+        left_formula_color = "rgba(226,232,240,0.68)"
+        left_badge, left_badge_color, left_badge_bg = c.get("leftBadge", "✕"), "#F87171", "rgba(248,113,113,0.14)"
+        right_badge, right_badge_color, right_badge_bg = c.get("rightBadge", "✓"), "#34D399", "rgba(52,211,153,0.16)"
+        connector = c.get("connector", "→")
+    out = COVER_TPL
+    for k, v in [("__SERIESNAME__", d.get("seriesName", "数理基础系列")),
+                 ("__SERIESLABEL__", d.get("seriesLabel", f'EP.{d["ep"]}')),
+                 ("__EP__", d["ep"]),
+                 ("__ACCENT__", accent), ("__ACCENT2__", accent2),
+                 ("__FOOTERTAGS__", js(footer_tags)),
+                 ("__LEFTBORDER__", left_border),
+                 ("__LEFTBAR__", left_bar),
+                 ("__LEFTFORMULACOLOR__", left_formula_color),
+                 ("__LEFTBADGE__", left_badge),
+                 ("__LEFTBADGECOLOR__", left_badge_color),
+                 ("__LEFTBADGEBG__", left_badge_bg),
+                 ("__RIGHTBADGE__", right_badge),
+                 ("__RIGHTBADGECOLOR__", right_badge_color),
+                 ("__RIGHTBADGEBG__", right_badge_bg),
+                 ("__CONNECTOR__", connector),
+                 ("__LINE1A__", c["line1a"]), ("__LINE1B__", c["line1b"]),
+                 ("__LINE2A__", c["line2a"]), ("__LINE2B__", c["line2b"]),
+                 ("__LEFTFORMULA__", c["leftFormula"]), ("__LEFTDESC__", c["leftDesc"]),
+                 ("__RIGHTFORMULA__", c["rightFormula"]), ("__RIGHTDESC__", c["rightDesc"])]:
+        out = out.replace(k, v)
+    return out
 
 # --- workflow evaluation (docs/workflow-evaluation.md) ---
 DIMENSIONS = ["sceneTemplate", "paramConfig", "generatableContent",
@@ -266,8 +426,6 @@ def evaluate(d):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("spec")
-    ap.add_argument("--style", default="", choices=[""] + cover_styles.list_styles(),
-                    help="Override cover style architecture")
     ap.add_argument("--out", default=str(ROOT), help="repo root to write into (default: this repo)")
     ap.add_argument("--dry-run", action="store_true", help="print files that would be written")
     ap.add_argument("--evaluate", action="store_true", help="print workflow evaluation only")
@@ -300,7 +458,7 @@ def main():
         .replace("__SERIESLABEL__", d.get("seriesLabelPrefix", "MATH SERIES"))
         .replace("__OUTRO__", s6["outroTitle"]).replace("__NEXT__", s6["nextTitle"])
         .replace("__NEXTDESC__", s6["nextDesc"]))
-    files["src/Cover3x4.tsx"] = cover_tsx(d, style=a.style or None)
+    files["src/Cover3x4.tsx"] = cover_tsx(d)
     for rel, content in files.items():
         if a.dry_run:
             print("would write", rel, len(content))
@@ -309,7 +467,7 @@ def main():
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(content, encoding="utf-8")
             print("wrote", rel)
-    print("generated", d["episodeId"], "verdict", ev["verdict"], "cover_style", a.style or d.get("cover", {}).get("style", cover_styles.DEFAULT_STYLE))
+    print("generated", d["episodeId"], "verdict", ev["verdict"])
 
 if __name__ == "__main__":
     main()

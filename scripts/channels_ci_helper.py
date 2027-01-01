@@ -92,6 +92,8 @@ def cmd_prepare(args: argparse.Namespace) -> None:
             collection = "数理基础精讲"
         elif ep_id.startswith("ml-alpha-"):
             collection = "量化ML精讲"
+        elif ep_id.startswith("factor-"):
+            collection = "多因子精讲"
 
     release_tag = f"ep-{ep_id}"
     release = api_get_json(
