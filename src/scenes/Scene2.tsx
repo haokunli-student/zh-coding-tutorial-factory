@@ -7,41 +7,42 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "概率加权的平均值", 150);
-const CUE_1 = cueFrame(WORDS, "线性", 370);
-const CUE_2 = cueFrame(WORDS, "方差", 590);
-const CUE_3 = cueFrame(WORDS, "标准差西格玛", 810);
+const CUE_0 = cueFrame(WORDS, "不相关", 150);
+const CUE_1 = cueFrame(WORDS, "相互独立", 370);
+const CUE_2 = cueFrame(WORDS, "Y 等于 X 的平方", 590);
+const CUE_3 = cueFrame(WORDS, "非线性依赖", 810);
 
 const CARDS = [
-  { title: "期望", formula: "E[X]=Σx·P(x) / ∫x·f(x)dx", desc: "概率加权平均，分布重心" },
-  { title: "线性性质", formula: "E[aX+bY]=aE[X]+bE[Y]", desc: "不要求 X、Y 独立" },
-  { title: "方差", formula: "Var(X)=E[(X-E[X])²]", desc: "离重心的平均平方距离" },
-  { title: "缩放规律", formula: "Var(aX+b)=a²Var(X)", desc: "平移不变，缩放要平方" }
+  { title: "不相关", formula: "Cov(X,Y)=0 ⇔ ρ=0", desc: "只说明没有线性关系" },
+  { title: "相互独立", formula: "P(X∈A,Y∈B)=P(X∈A)P(Y∈B)", desc: "任何事件下互不影响" },
+  { title: "经典反例", formula: "X 对称，Y=X²", desc: "ρ=0 却由 X 完全决定 Y" },
+  { title: "蕴含方向", formula: "独立 ⇒ 不相关，反之不然", desc: "筛选特征别只看相关系数" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
   "rng = np.random.default_rng(0)",
-  "x = rng.normal(10, 2, 100000)  # 均值10",
-  "y = rng.normal(5, 1, 100000)  # 均值5",
-  "print(x.mean(), x.var())  # 约10和4",
-  "print((2*x + 3*y).mean())  # 约35",
-  "print((2*x + 3).var())  # 约16",
-  "print(x.std())  # 标准差约2"
+  "x = rng.normal(size=200_000)  # 对称分布",
+  "y = x ** 2  # Y 等于 X 的平方",
+  "rho = np.corrcoef(x, y)[0, 1]",
+  "print(f\"rho={rho:.3f}\")  # 接近零",
+  "print(f\"E[Y]={y.mean():.3f}\")  # 约等于一",
+  "print(np.corrcoef(abs(x), y)[0, 1])",
+  "# 知道 x 即定死 y：并不独立"
 ];
 
 export const Scene2: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(8, 4 + activeIdx * 3);
+  const visibleLines = Math.min(9, 4 + activeIdx * 3);
   const accent = COLORS.violet;
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / EXPECTATION"
-      title={<>"期望方差："<span style={{ color: COLORS.amber }}>"期望是重心"</span>{" "}<span style={{ color: COLORS.emerald }}>"方差是散布"</span></>}
-      subtitle="E[aX+bY] · Var(aX+b)=a²Var(X)"
+      badge="02 / INDEPENDENCE"
+      title={<>"不相关 ≠ 独立："<span style={{ color: COLORS.amber }}>"零相关只排除线性"</span>{" "}<span style={{ color: COLORS.emerald }}>"独立排除一切依赖"</span></>}
+      subtitle="ρ=0 · 相互独立 · Y=X² 反例"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -58,8 +59,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_expectation.py"
-          badge="NumPy"
+          title="02_uncorr_vs_indep.py"
+          badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -67,7 +68,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["约 10.0 4.0 / 35.0 / 16.0 / 2.0"]}
+          output={["rho=-0.002，E[Y]=1.002，|X| 与 Y 强相关"]}
         />
       </div>
     </SceneLayout>

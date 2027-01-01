@@ -60,7 +60,7 @@ export const Cover3x4: React.FC = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              数理基础系列 · 第 01 集
+              数理基础系列 · 第 02 集
             </span>
           </div>
           <div
@@ -76,7 +76,7 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            EP.01
+            EP.02
           </div>
         </div>
 
@@ -92,7 +92,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            数理基础第1集
+            数理基础第2集
           </div>
           <div
             style={{
@@ -103,7 +103,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            <span style={{ color: COLORS.emerald }}>概率分布</span><span style={{ color: COLORS.cyan }}>期望方差</span>
+            <span style={{ color: COLORS.emerald }}>协方差相关</span><span style={{ color: COLORS.cyan }}>条件概率</span>
           </div>
           <div
             style={{
@@ -115,7 +115,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            极限定理直觉
+            贝叶斯基础
           </div>
         </div>
 
@@ -166,12 +166,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                把密度当概率、把样本当总体
+                相关为零就是没关系
               </div>
               {[
-                { k: "PDF 高度", v: "就是概率" },
-                { k: "方差分母", v: "永远用 n" },
-                { k: "样本翻倍", v: "误差减半" }
+                { k: "ρ=0", v: "以为独立" },
+                { k: "协方差大", v: "以为关系强" },
+                { k: "阳性检出", v: "以为必患病" }
               ].map((r) => (
                 <div
                   key={r.k}
@@ -226,12 +226,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                面积、校正与根号 n
+                先分清线性与全部依赖
               </div>
               {[
-                { k: "PDF 面积", v: "才是概率" },
-                { k: "样本方差", v: "分母 n-1" },
-                { k: "标准误", v: "σ/√n" }
+                { k: "ρ=0", v: "仅不相关" },
+                { k: "除以标准差", v: "去量纲比强弱" },
+                { k: "后验", v: "似然乘先验" }
               ].map((r) => (
                 <div
                   key={r.k}
@@ -269,18 +269,18 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            <span style={{ color: COLORS.cyan }}>PDF/CDF</span>{" "}
+            <span style={{ color: COLORS.cyan }}>协方差</span>{" "}
             <span style={{ color: COLORS.amber }}>·</span>{" "}
-            <span style={{ color: COLORS.emerald }}>期望方差</span>{" "}
+            <span style={{ color: COLORS.emerald }}>相关系数</span>{" "}
             <span style={{ color: COLORS.amber }}>·</span>{" "}
-            <span style={{ color: COLORS.violet }}>中心极限定理</span>
+            <span style={{ color: COLORS.violet }}>贝叶斯</span>
           </div>
         </div>
 
         {/* Footer Tags */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 14 }}>
-            {["数理统计", "Python", "数据分析"].map((t) => (
+            {["NumPy", "SciPy", "多变量统计"].map((t) => (
               <div
                 key={t}
                 style={{
