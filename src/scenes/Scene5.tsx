@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "三大核心约束", code: "Bᵀw=0 · Σw=0 · Σ|w|=1", desc: "因子归零、美元中性与单位总杠杆同步满足", cue: cueFrame(WORDS, "第一步定约束", 70), color: COLORS.cyan },
-  { num: "02", title: "正交投影本质", code: "w_neut = w - B(BᵀB)⁻¹Bᵀw", desc: "减去风格列空间影子，只留垂直特质方向", cue: cueFrame(WORDS, "第二步做投影", 290), color: COLORS.violet },
-  { num: "03", title: "稳健工程实现", code: "[B, 1] + np.linalg.lstsq", desc: "补全一列同步美元中性，lstsq 避开求逆病态", cue: cueFrame(WORDS, "第三步稳求解", 510), color: COLORS.emerald },
-  { num: "04", title: "样本外权衡", code: "历史 B̂ 估未来 B_real", desc: "暴露非绝对 0 但大幅收敛，显著压低回撤", cue: cueFrame(WORDS, "第四步看样本外", 730), color: COLORS.amber }
+  { num: "01", title: "t-2 严格滞后", code: "shift(2) / Mom(12-1)", desc: "避短期反转噪声，确保基本面数据公开落地", cue: cueFrame(WORDS, "第一步严守滞后", 70), color: COLORS.cyan },
+  { num: "02", title: "滚动窗 + 隔离窗", code: "[t-W-E, t-E) 估 B̂", desc: "杜绝未来市场联动结构泄露进中性化矩阵", cue: cueFrame(WORDS, "第二步滚动隔离", 290), color: COLORS.violet },
+  { num: "03", title: "还原漂移权重", code: "w_{t⁻}=w_{t-1}(1+r)/(1+r_p)", desc: "按期间涨跌精确还原调仓前的实际持仓", cue: cueFrame(WORDS, "第三步还原漂移", 510), color: COLORS.emerald },
+  { num: "04", title: "漂移换手率", code: "0.5 × Σ|w_t - w_{t⁻}|", desc: "计入被动再平衡，拒绝朴素目标相减漏算", cue: cueFrame(WORDS, "第四步算准换手", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.02 因子 Beta 中性化速查卡" subtitle="定约束 · 做投影 · 稳求解 · 看样本外" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.03 严格滞后与漂移换手速查卡" subtitle="严滞后 · 滚动隔离 · 还漂移 · 准扣费" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

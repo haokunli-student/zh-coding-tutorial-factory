@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "增广矩阵", 150);
-const CUE_1 = cueFrame(WORDS, "最小二乘", 370);
-const CUE_2 = cueFrame(WORDS, "归一化", 590);
-const CUE_3 = cueFrame(WORDS, "残差校验", 810);
+const CUE_0 = cueFrame(WORDS, "持仓漂移", 150);
+const CUE_1 = cueFrame(WORDS, "自动变大", 370);
+const CUE_2 = cueFrame(WORDS, "期末权重", 590);
+const CUE_3 = cueFrame(WORDS, "归一化", 810);
 
 const CARDS = [
-  { title: "增广全一列", formula: "B_aug = [B, 1]", desc: "将截距全一列并入 B，一次投影同步美元中性" },
-  { title: "最小二乘求解", formula: "np.linalg.lstsq", desc: "用 SVD 数值稳健求解，绝不直接对 BᵀB 求逆" },
-  { title: "单位杠杆缩放", formula: "w_res / Σ|w_res|", desc: "缩放不改变正交性，轻松锁定总杠杆为 1" },
-  { title: "上线残差校验", formula: "assert max|B_augᵀw| < 1e-10", desc: "每次调仓前强制断言暴露与权重和全部归零" }
+  { title: "持仓漂移现象", formula: "w_{t-1} 随行情演变", desc: "调仓间隔期内，各资产净值增速完全不同" },
+  { title: "赢家权重膨胀", formula: "涨得多 → 占比自动变大", desc: "跌得多的资产占比自动萎缩，仓位偏离初值" },
+  { title: "期末真实权重", formula: "w_{t⁻} ≠ w_{t-1}", desc: "下次调仓前手里实际拿着的是漂移后的仓位" },
+  { title: "精确还原公式", formula: "w_{t⁻} = w_{t-1}(1+r)/(1+r_p)", desc: "按期末净值归一化，精确算出漂移后权重" }
 ];
 
-const CARD_LINES: number[][] = [[3, 4], [5, 6], [7, 8], [9]];
+const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
   "import numpy as np",
-  "def neutralize_weights(w, B):",
-  "    # 拼入全 1 列构成增广矩阵，同步满足美元中性",
-  "    B_aug = np.column_stack([B, np.ones(len(w))])",
-  "    # 用 lstsq 稳健求解投影，避免直接求逆数值病态",
-  "    coef, *_ = np.linalg.lstsq(B_aug, w, rcond=None)",
-  "    w_res = w - B_aug @ coef",
-  "    return w_res / np.abs(w_res).sum()   # 单位杠杆归一化",
-  "w_n = neutralize_weights(w_raw, B); assert np.allclose(B.T @ w_n, 0)"
+  "# 期初等权持仓 w_{t-1} = [0.5, 0.5]，当期资产收益 r_t = [+20%, -10%]",
+  "w_prev = np.array([0.5, 0.5])",
+  "r_t    = np.array([0.20, -0.10])",
+  "# 涨得多的资产期末市值膨胀为 0.60，跌得多的萎缩为 0.45",
+  "gross_val = w_prev * (1.0 + r_t)",
+  "port_ret  = float(w_prev @ r_t)           # 组合收益 +5.0%",
+  "w_drift   = gross_val / (1.0 + port_ret)  # 期末净值归一化",
+  "print('w_prev:', w_prev, '-> w_drift:', np.round(w_drift, 4))"
 ];
 
 export const Scene3: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene3: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / PYTHON IMPL"
-      title={<>{"工程实现："}<span style={{ color: COLORS.amber }}>{"增广矩阵 + lstsq"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"一步稳健求解"}</span></>}
-      subtitle="补全一列同步美元中性 · 避开求逆数值病态"
+      badge="03 / WEIGHT DRIFT"
+      title={<>{"持仓漂移："}<span style={{ color: COLORS.amber }}>{"涨跌自动改权重"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"还原期末仓位"}</span></>}
+      subtitle="w_{t⁻} = w_{t-1}·(1+r_t) / (1+r_p) · 调仓前真实持仓"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,7 +79,7 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_neutralize_impl.py"
+          title="03_weight_drift.py"
           badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -88,7 +88,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["sum(w_n)=0.0 | sum(|w_n|)=1.0 | max|B^T w_n|=1.2e-16 ✓"]}
+          output={["w_prev: [0.5 0.5] -> w_drift: [0.5714 0.4286]  # 自动偏离 7.1%!"]}
         />
       </div>
     </SceneLayout>

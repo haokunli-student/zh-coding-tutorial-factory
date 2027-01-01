@@ -4,7 +4,7 @@ import { FONT_FAMILY, MONO_FAMILY, useNotoFont } from "./theme";
 
 const ACCENT = "#34D399";
 const ACCENT2 = "#FBBF24";
-const FOOTER_TAGS = ["正交投影", "美元中性", "单位杠杆"];
+const FOOTER_TAGS = ["t-2 滞后", "滚动隔离窗", "漂移换手率"];
 
 export const Cover3x4: React.FC = () => {
   useNotoFont();
@@ -38,7 +38,7 @@ export const Cover3x4: React.FC = () => {
           <span style={{ width: 14, height: 14, borderRadius: 999, background: "#FB7185", opacity: 0.85 }} />
           <span style={{ width: 14, height: 14, borderRadius: 999, background: "#FBBF24", opacity: 0.85 }} />
           <span style={{ width: 14, height: 14, borderRadius: 999, background: "#34D399", opacity: 0.85 }} />
-          <span style={{ marginLeft: 14, fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 800, letterSpacing: 3, color: "rgba(226,232,240,0.58)" }}>MULTI-FACTOR · EP.02</span>
+          <span style={{ marginLeft: 14, fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 800, letterSpacing: 3, color: "rgba(226,232,240,0.58)" }}>MULTI-FACTOR · EP.03</span>
         </div>
         <div style={{ height: 2, width: 160, background: `linear-gradient(90deg, transparent, ${ACCENT2}88)` }} />
       </div>
@@ -51,13 +51,13 @@ export const Cover3x4: React.FC = () => {
             <div style={{ width: 8, height: 34, borderRadius: 999, background: `linear-gradient(180deg, ${ACCENT}, ${ACCENT2})`, boxShadow: `0 0 18px ${ACCENT}88` }} />
             <span style={{ fontSize: 32, fontWeight: 900, letterSpacing: 4, color: "rgba(241,245,249,0.88)" }}>多因子模型系列</span>
           </div>
-          <span style={{ fontFamily: MONO_FAMILY, fontSize: 28, fontWeight: 900, color: ACCENT, background: `${ACCENT}1a`, border: `2px solid ${ACCENT}`, borderRadius: 999, padding: "7px 24px", boxShadow: `0 0 24px ${ACCENT}33` }}>EP.02</span>
+          <span style={{ fontFamily: MONO_FAMILY, fontSize: 28, fontWeight: 900, color: ACCENT, background: `${ACCENT}1a`, border: `2px solid ${ACCENT}`, borderRadius: 999, padding: "7px 24px", boxShadow: `0 0 24px ${ACCENT}33` }}>EP.03</span>
         </div>
 
         {/* Two-line punchy hook title */}
         <div style={{ marginTop: 24, fontWeight: 900, lineHeight: 1.14, letterSpacing: 2 }}>
-          <div style={{ fontSize: 118, color: "#FFFFFF", whiteSpace: "nowrap", textShadow: "0 10px 34px rgba(0,0,0,0.55)" }}>正交<span style={{ color: ACCENT, textShadow: `0 0 36px ${ACCENT}44` }}>投影</span></div>
-          <div style={{ fontSize: 118, color: "#FFFFFF", whiteSpace: "nowrap", textShadow: "0 10px 34px rgba(0,0,0,0.55)" }}>清空<span style={{ color: ACCENT2, textShadow: `0 0 36px ${ACCENT2}44` }}>风格</span></div>
+          <div style={{ fontSize: 118, color: "#FFFFFF", whiteSpace: "nowrap", textShadow: "0 10px 34px rgba(0,0,0,0.55)" }}>算准<span style={{ color: ACCENT, textShadow: `0 0 36px ${ACCENT}44` }}>摩擦</span></div>
+          <div style={{ fontSize: 118, color: "#FFFFFF", whiteSpace: "nowrap", textShadow: "0 10px 34px rgba(0,0,0,0.55)" }}>堵死<span style={{ color: ACCENT2, textShadow: `0 0 36px ${ACCENT2}44` }}>偷看</span></div>
         </div>
 
         {/* Accent divider */}
@@ -68,19 +68,19 @@ export const Cover3x4: React.FC = () => {
           <div style={{ flex: 1, borderRadius: 26, padding: "26px 32px", background: "linear-gradient(155deg, rgba(30,41,59,0.78), rgba(15,23,42,0.88))", border: "2px solid rgba(148,163,184,0.22)", boxShadow: "0 18px 42px rgba(0,0,0,0.45)", position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: "linear-gradient(90deg, rgba(248,113,113,0.75), rgba(148,163,184,0.25))" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: "rgba(226,232,240,0.68)", whiteSpace: "nowrap" }}>原始权重 w</div>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: "rgba(226,232,240,0.68)", whiteSpace: "nowrap" }}>|w_t − w_{"{t-1}"}|</div>
               <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "#F87171", background: "rgba(248,113,113,0.14)", borderRadius: 999, padding: "4px 12px" }}>✕</span>
             </div>
-            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 800, color: "rgba(203,213,225,0.86)", lineHeight: 1.3 }}>风格崩盘一起扛</div>
+            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 800, color: "rgba(203,213,225,0.86)", lineHeight: 1.3 }}>忽略漂移算错成本</div>
           </div>
 
           <div style={{ flex: 1, borderRadius: 26, padding: "26px 32px", background: `linear-gradient(155deg, ${ACCENT}24, rgba(15,23,42,0.92))`, border: `2px solid ${ACCENT}`, boxShadow: `0 18px 44px ${ACCENT}22`, position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: `linear-gradient(90deg, ${ACCENT}, ${ACCENT2})` }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: ACCENT, whiteSpace: "nowrap" }}>Bᵀw = 0</div>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: ACCENT, whiteSpace: "nowrap" }}>|w_t − w_{"{t⁻}"}|</div>
               <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "#34D399", background: "rgba(52,211,153,0.16)", borderRadius: 999, padding: "4px 12px" }}>✓</span>
             </div>
-            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 900, color: "#FFFFFF", lineHeight: 1.3 }}>只留纯特质方向</div>
+            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 900, color: "#FFFFFF", lineHeight: 1.3 }}>t-2 滞后+漂移核算</div>
           </div>
 
           {/* Center connector badge */}

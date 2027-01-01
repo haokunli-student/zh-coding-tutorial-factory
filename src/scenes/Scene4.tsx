@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "风格崩盘", 150);
-const CUE_1 = cueFrame(WORDS, "最大回撤", 370);
-const CUE_2 = cueFrame(WORDS, "滚动窗口", 590);
-const CUE_3 = cueFrame(WORDS, "大幅收敛", 810);
+const CUE_0 = cueFrame(WORDS, "朴素换手率", 150);
+const CUE_1 = cueFrame(WORDS, "被动再平衡", 370);
+const CUE_2 = cueFrame(WORDS, "交易成本", 590);
+const CUE_3 = cueFrame(WORDS, "漂移换手率", 810);
 
 const CARDS = [
-  { title: "躲开风格崩盘", formula: "切断系统性尾险", desc: "小盘/动量踩踏发生时，中性组合稳步抗震" },
-  { title: "降波动压回撤", formula: "Vol ↓ · MDD ↓", desc: "牺牲部分风格红利，换取更平稳的净值曲线" },
-  { title: "历史估计误差", formula: "仅能用过去滚动窗估 B̂", desc: "未来真实联动结构会漂移，B̂ ≠ B_real" },
-  { title: "样本外大幅收敛", formula: "|B_realᵀ w| ≈ 0.08 << 0.62", desc: "样本外暴露无法绝对为 0，但能大幅压低收敛" }
+  { title: "朴素换手误区", formula: "0.5 × Σ|w_t - w_{t-1}|", desc: "直接用两期目标权重相减，忽略期间涨跌" },
+  { title: "被动再平衡", formula: "目标不变也要调仓", desc: "卖掉涨多的、补买跌多的才能拉回目标比例" },
+  { title: "错算交易成本", formula: "系统性低估摩擦", desc: "等权静态组合被朴素法误算为零换手" },
+  { title: "漂移换手率", formula: "0.5 × Σ|w_t - w_{t⁻}|", desc: "用新目标减去漂移后期末权重，扣费才精准" }
 ];
 
 const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
   "import numpy as np",
-  "# 1) 对比原始组合与中性化组合的波动率与风格崩盘回撤",
-  "vol_raw, mdd_raw = perf_risk(ret_raw)",
-  "vol_n,   mdd_n   = perf_risk(ret_neut)",
-  "print(f'Vol {vol_raw:.1%}->{vol_n:.1%} | MDD {mdd_raw:.1%}->{mdd_n:.1%}')",
-  "# 2) 历史滚动窗估计 B_hat，检验样本外真实暴露 B_real",
-  "w_n = neutralize_weights(w_raw, B_hat_hist)",
-  "e_raw, e_oos = np.linalg.norm(B_real.T @ w_raw), np.linalg.norm(B_real.T @ w_n)",
-  "print(f'OOS |B^T w|: {e_raw:.2f} -> {e_oos:.2f} (非零但大幅收敛)')"
+  "# 本期目标权重 w_target 与上期相同 [0.5, 0.5]",
+  "w_target = np.array([0.5, 0.5])",
+  "# 朴素法：两期目标直接相减 -> 误算为 0 换手！",
+  "to_naive = 0.5 * np.abs(w_target - w_prev).sum()",
+  "# 漂移法：新目标减去期末漂移权重 w_drift",
+  "to_drift = 0.5 * np.abs(w_target - w_drift).sum()",
+  "cost_diff_bps = (to_drift - to_naive) * 20   # 20 bps 下每期漏算",
+  "print(f'Naive TO={to_naive:.2%} vs Drift TO={to_drift:.2%} (漏算 {cost_diff_bps:.2f} bps)')"
 ];
 
 export const Scene4: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene4: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / OOS TRADEOFF"
-      title={<>{"收益与代价："}<span style={{ color: COLORS.amber }}>{"压低回撤"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"与样本外残余暴露"}</span></>}
-      subtitle="历史滚动窗估计 B̂ · 样本外非绝对零但大幅收敛"
+      badge="04 / DRIFT TURNOVER"
+      title={<>{"真实换手率："}<span style={{ color: COLORS.amber }}>{"告别朴素相减"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"按漂移精准扣费"}</span></>}
+      subtitle="TO_real = 0.5 × Σ|w_t - w_{t⁻}| · 补全被动再平衡成本"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,7 +79,7 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_oos_tradeoff.py"
+          title="04_drift_turnover.py"
           badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -88,7 +88,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Vol 18.4%->9.2% | MDD -26.5%->-10.1% | OOS |B^T w|: 0.62->0.08"]}
+          output={["Naive TO=0.00% vs Drift TO=7.14% (每期漏算 1.43 bps 成本!)"]}
         />
       </div>
     </SceneLayout>

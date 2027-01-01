@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "列空间", 150);
-const CUE_1 = cueFrame(WORDS, "正交投影", 370);
-const CUE_2 = cueFrame(WORDS, "减掉", 590);
-const CUE_3 = cueFrame(WORDS, "特质方向", 810);
+const CUE_0 = cueFrame(WORDS, "滚动历史窗", 150);
+const CUE_1 = cueFrame(WORDS, "隔离窗", 370);
+const CUE_2 = cueFrame(WORDS, "联动结构", 590);
+const CUE_3 = cueFrame(WORDS, "样本外", 810);
 
 const CARDS = [
-  { title: "风格列空间", formula: "Col(B) ⊂ ℝᴺ", desc: "K 个因子的暴露向量张成公共风格子空间" },
-  { title: "正交投影分量", formula: "w_proj = B(BᵀB)⁻¹Bᵀw", desc: "原始权重 w 落在公共风格上的“影子”" },
-  { title: "残差剔除公式", formula: "w_neut = w - w_proj", desc: "从原始权重里减掉风格影子，剩下正交残差" },
-  { title: "纯粹特质方向", formula: "w_neut ⊥ Col(B)", desc: "只保留与公共风格垂直的个股与行业特质方向" }
+  { title: "滚动历史窗", formula: "[t-W-E, t-E)", desc: "每期只用严格过去的 W 期收益估计载荷 B̂" },
+  { title: "边界隔离窗", formula: "留白 E 期冷却带", desc: "切断边界相邻期收益重叠与波动率惯性" },
+  { title: "严防联动泄露", formula: "禁止全样本估 B", desc: "未来市场相关性绝不可提前混入当期中性化" },
+  { title: "样本外执行", formula: "B̂_{hist} → w_neut(t)", desc: "用历史估计矩阵中性化当期权重，回测才可信" }
 ];
 
-const CARD_LINES: number[][] = [[2, 3, 4], [5, 6], [7, 8], [9]];
+const CARD_LINES: number[][] = [[2, 3, 4], [5, 6], [7], [8, 9]];
 
 const CODE_LINES = [
   "import numpy as np",
-  "# B: (N, K) 资产对 K 个风险因子的载荷矩阵",
-  "# 1) 计算权重 w 在 B 列空间上的投影系数",
-  "coef = np.linalg.inv(B.T @ B) @ (B.T @ w)",
-  "# 2) 还原公共风格投影分量 w_proj",
-  "w_proj = B @ coef",
-  "# 3) 减掉投影分量 -> 只留与风格正交的特质权重",
-  "w_neut = w - w_proj",
-  "print('Orthogonal check:', np.round(B.T @ w_neut, 8))"
+  "def rolling_beta_neutralize(ret_panel, fac_panel, w_raw, t, win=36, emb=1):",
+  "    # 严格过去历史窗 [t-win-emb, t-emb)，中间留出 emb 期隔离窗",
+  "    end = t - emb",
+  "    start = end - win",
+  "    R_hist = ret_panel[start:end]     # (win, N) 历史资产收益",
+  "    F_hist = fac_panel[start:end]     # (win, K) 历史因子收益",
+  "    B_hat = np.linalg.lstsq(F_hist, R_hist, rcond=None)[0].T  # (N, K)",
+  "    return neutralize_weights(w_raw[t], B_hat)   # 样本外中性化"
 ];
 
 export const Scene2: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene2: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / PROJECTION"
-      title={<>{"几何本质："}<span style={{ color: COLORS.amber }}>{"向列空间投影"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"减掉风格分量"}</span></>}
-      subtitle="w_neut = w - B(BᵀB)⁻¹Bᵀw · 线性代数直接落地"
+      badge="02 / ROLLING BETA"
+      title={<>{"滚动估计："}<span style={{ color: COLORS.amber }}>{"历史窗 + 隔离窗"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"严防联动泄露"}</span></>}
+      subtitle="Train(W) + Embargo(E) → Test(t) · 严格样本外估计 B̂"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,8 +79,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_orthogonal_proj.py"
-          badge="numpy.linalg"
+          title="02_rolling_beta.py"
+          badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -88,7 +88,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Orthogonal check: [0. 0. 0.]  # 与所有风险因子严格正交"]}
+          output={["t=60 | Fit B_hat on [23..58] | Embargo=[59] | Apply on t=60 ✓"]}
         />
       </div>
     </SceneLayout>

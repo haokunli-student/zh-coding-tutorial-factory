@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "风险因子", 150);
-const CUE_1 = cueFrame(WORDS, "美元中性", 370);
-const CUE_2 = cueFrame(WORDS, "单位杠杆", 590);
-const CUE_3 = cueFrame(WORDS, "公平对比", 810);
+const CUE_0 = cueFrame(WORDS, "t 减二滞后", 150);
+const CUE_1 = cueFrame(WORDS, "短期反转", 370);
+const CUE_2 = cueFrame(WORDS, "公开落地", 590);
+const CUE_3 = cueFrame(WORDS, "未来函数", 810);
 
 const CARDS = [
-  { title: "因子暴露归零", formula: "Bᵀw = 0", desc: "组合对大盘、市值、估值等风险因子净暴露为 0" },
-  { title: "美元中性约束", formula: "Σ w_i = 0", desc: "多头与空头总市值完全相等，净敞口为零" },
-  { title: "单位总杠杆", formula: "Σ |w_i| = 1", desc: "多头占 0.5、空头占 -0.5，统一风险尺度" },
-  { title: "策略公平对比", formula: "剥离风格看纯 α", desc: "确保不同信号在同一杠杆与零风格下横向评测" }
+  { title: "t-2 滞后 (skip-1)", formula: "sig_t = factor_{t-2}", desc: "月频动量与因子研究中主动跳过最近 1 期" },
+  { title: "避开短期反转", formula: "Mom(12-1) 更纯净", desc: "最近 1 个月常有微结构反转噪声污染信号" },
+  { title: "确保公开落地", formula: "财报披露存在时滞", desc: "多留 1 期缓冲确保调仓日数据已全公开" },
+  { title: "杜绝未来函数", formula: "因果对齐硬红线", desc: "切勿把尚未公告的财报提前喂进当期选股" }
 ];
 
 const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
-  "import numpy as np",
-  "# 目标 1: 对所有风险因子的加权暴露严格归零",
-  "#   B.T @ w == 0   (K 个风格因子暴露全为 0)",
-  "# 目标 2: 美元中性 (多空市值完全对冲)",
-  "#   w.sum() == 0",
-  "# 目标 3: 单位总杠杆 (多空总仓位 = 1)",
-  "#   np.abs(w).sum() == 1.0",
-  "raw_exp = B.T @ w_raw          # 检查原始风格暴露",
-  "print('Raw exposure:', np.round(raw_exp, 3))"
+  "import pandas as pd",
+  "# 月频动量 skip-1：跳过最近 1 个月，用 t-12 到 t-2 累计收益",
+  "mom_12_1 = df.groupby('asset')['close'].transform(",
+  "    lambda s: s.shift(2) / s.shift(12) - 1.0",
+  ")",
+  "# 基本面/因子统一施加 t-2 滞后，确保调仓时点已公开落地",
+  "df['factor_lag2'] = df.groupby('asset')['raw_factor'].shift(2)",
+  "# 严格因果：用 t-2 信号去预测 t 期真实持有收益",
+  "ic = df.groupby('date').apply(lambda g: g['factor_lag2'].corr(g['ret_t'], 'spearman'))"
 ];
 
 export const Scene1: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene1: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / CONSTRAINTS"
-      title={<>{"中性化目标："}<span style={{ color: COLORS.amber }}>{"因子归零"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"美元中性与单位杠杆"}</span></>}
-      subtitle="Bᵀw = 0 · Σw_i = 0 · Σ|w_i| = 1 三大组合铁律"
+      badge="01 / STRICT LAG t-2"
+      title={<>{"严格滞后："}<span style={{ color: COLORS.amber }}>{"为什么用 t-2"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"而不是 t-1"}</span></>}
+      subtitle="skip-1 避短期反转噪声 · 确保基本面数据公开落地"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,8 +79,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_constraints.py"
-          badge="numpy"
+          title="01_lag_t2.py"
+          badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -88,7 +88,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Raw exposure: [ 0.62 -0.41  0.35]  # 严重偏向大盘与小盘风格!"]}
+          output={["Skip-1 Mom RankIC: 0.024 -> 0.039 (+62%) | 零财报未来函数 ✓"]}
         />
       </div>
     </SceneLayout>
