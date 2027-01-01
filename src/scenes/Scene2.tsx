@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "滚动历史窗", 150);
-const CUE_1 = cueFrame(WORDS, "隔离窗", 370);
-const CUE_2 = cueFrame(WORDS, "联动结构", 590);
-const CUE_3 = cueFrame(WORDS, "样本外", 810);
+const CUE_0 = cueFrame(WORDS, "防泄露红线", 150);
+const CUE_1 = cueFrame(WORDS, "严格滞后", 370);
+const CUE_2 = cueFrame(WORDS, "隔离期", 590);
+const CUE_3 = cueFrame(WORDS, "事后躲坑", 810);
 
 const CARDS = [
-  { title: "滚动历史窗", formula: "[t-W-E, t-E)", desc: "每期只用严格过去的 W 期收益估计载荷 B̂" },
-  { title: "边界隔离窗", formula: "留白 E 期冷却带", desc: "切断边界相邻期收益重叠与波动率惯性" },
-  { title: "严防联动泄露", formula: "禁止全样本估 B", desc: "未来市场相关性绝不可提前混入当期中性化" },
-  { title: "样本外执行", formula: "B̂_{hist} → w_neut(t)", desc: "用历史估计矩阵中性化当期权重，回测才可信" }
+  { title: "防泄露红线", formula: "因果时间对齐", desc: "绝不能用包含当期收益的波动率决定当期仓位" },
+  { title: "严格滞后估计", formula: "sigma_hat.shift(1)", desc: "只允许用调仓点前已收盘的历史收益算波动" },
+  { title: "隔离期缓冲", formula: "shift(1 + embargo)", desc: "估计窗与执行日留白，隔断隔夜跳空与滑点" },
+  { title: "杜绝事后躲坑", formula: "识破虚假低回撤", desc: "未滞后会偷看暴跌提前空仓，回测彻底失真" }
 ];
 
-const CARD_LINES: number[][] = [[2, 3, 4], [5, 6], [7], [8, 9]];
+const CARD_LINES: number[][] = [[2, 3], [4, 5, 6], [6, 7], [8, 9]];
 
 const CODE_LINES = [
   "import numpy as np",
-  "def rolling_beta_neutralize(ret_panel, fac_panel, w_raw, t, win=36, emb=1):",
-  "    # 严格过去历史窗 [t-win-emb, t-emb)，中间留出 emb 期隔离窗",
-  "    end = t - emb",
-  "    start = end - win",
-  "    R_hist = ret_panel[start:end]     # (win, N) 历史资产收益",
-  "    F_hist = fac_panel[start:end]     # (win, K) 历史因子收益",
-  "    B_hat = np.linalg.lstsq(F_hist, R_hist, rcond=None)[0].T  # (N, K)",
-  "    return neutralize_weights(w_raw[t], B_hat)   # 样本外中性化"
+  "# ❌ 致命错误：直接用当期波动率缩放 -> 偷看当期暴跌！",
+  "lev_leak = sigma_target / sigma_hat",
+  "# ✅ 严格滞后：至少 shift(1)，稳健研究加隔离期 emb",
+  "embargo = 1",
+  "sigma_lag = sigma_hat.shift(1 + embargo)",
+  "lev_causal = (sigma_target / sigma_lag).clip(0.2, 2.0)",
+  "ret_causal = lev_causal * port_ret",
+  "print(f'Leak MDD={mdd_leak:.1%} vs Causal MDD={mdd_causal:.1%}')"
 ];
 
 export const Scene2: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene2: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / ROLLING BETA"
-      title={<>{"滚动估计："}<span style={{ color: COLORS.amber }}>{"历史窗 + 隔离窗"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"严防联动泄露"}</span></>}
-      subtitle="Train(W) + Embargo(E) → Test(t) · 严格样本外估计 B̂"
+      badge="02 / NO LOOKAHEAD"
+      title={<>{"防泄露红线："}<span style={{ color: COLORS.amber }}>{"已实现波动率"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"必须严格滞后"}</span></>}
+      subtitle="σ̂_lag = σ̂.shift(1 + embargo) · 严禁事后躲坑"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,7 +79,7 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_rolling_beta.py"
+          title="02_causal_vol.py"
           badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -88,7 +88,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["t=60 | Fit B_hat on [23..58] | Embargo=[59] | Apply on t=60 ✓"]}
+          output={["Leak MDD=-6.2% vs Causal MDD=-13.8%  # 漏滞后必造假象!"]}
         />
       </div>
     </SceneLayout>

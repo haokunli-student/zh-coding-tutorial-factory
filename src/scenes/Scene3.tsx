@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "持仓漂移", 150);
-const CUE_1 = cueFrame(WORDS, "自动变大", 370);
-const CUE_2 = cueFrame(WORDS, "期末权重", 590);
-const CUE_3 = cueFrame(WORDS, "归一化", 810);
+const CUE_0 = cueFrame(WORDS, "无约束缩放", 150);
+const CUE_1 = cueFrame(WORDS, "排序完全没变", 370);
+const CUE_2 = cueFrame(WORDS, "换手率", 590);
+const CUE_3 = cueFrame(WORDS, "摩擦损耗", 810);
 
 const CARDS = [
-  { title: "持仓漂移现象", formula: "w_{t-1} 随行情演变", desc: "调仓间隔期内，各资产净值增速完全不同" },
-  { title: "赢家权重膨胀", formula: "涨得多 → 占比自动变大", desc: "跌得多的资产占比自动萎缩，仓位偏离初值" },
-  { title: "期末真实权重", formula: "w_{t⁻} ≠ w_{t-1}", desc: "下次调仓前手里实际拿着的是漂移后的仓位" },
-  { title: "精确还原公式", formula: "w_{t⁻} = w_{t-1}(1+r)/(1+r_p)", desc: "按期末净值归一化，精确算出漂移后权重" }
+  { title: "无约束缩放痛点", formula: "Naive Vol-Targeting", desc: "每期按最新波动率估计无条件全盘重写杠杆" },
+  { title: "排序未变仍调仓", formula: "全组合同比例加减", desc: "资产排序完全没变，但杠杆天天微调逼出交易" },
+  { title: "换手率暴增", formula: "AnnTO 翻倍甚至数倍", desc: "高频小幅加减仓把单边换手推向极高水平" },
+  { title: "费率反噬净夏普", formula: "10–20 bps 吞噬红利", desc: "真实摩擦损耗超过稳波动好处，扣费后更差" }
 ];
 
 const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
 
 const CODE_LINES = [
   "import numpy as np",
-  "# 期初等权持仓 w_{t-1} = [0.5, 0.5]，当期资产收益 r_t = [+20%, -10%]",
-  "w_prev = np.array([0.5, 0.5])",
-  "r_t    = np.array([0.20, -0.10])",
-  "# 涨得多的资产期末市值膨胀为 0.60，跌得多的萎缩为 0.45",
-  "gross_val = w_prev * (1.0 + r_t)",
-  "port_ret  = float(w_prev @ r_t)           # 组合收益 +5.0%",
-  "w_drift   = gross_val / (1.0 + port_ret)  # 期末净值归一化",
-  "print('w_prev:', w_prev, '-> w_drift:', np.round(w_drift, 4))"
+  "# 即使底层权重 w_neut 纹丝不动，杠杆抖动也会制造大量换手",
+  "w_naive = w_neut.mul(lev_causal, axis=0)",
+  "to_base  = 0.5 * w_neut.diff().abs().sum(axis=1).mean() * 252",
+  "to_naive = 0.5 * w_naive.diff().abs().sum(axis=1).mean() * 252",
+  "# 20 bps 下比较无约束缩放前后的净夏普",
+  "sr_base  = net_sharpe(w_neut,  ret_panel, bps=20)",
+  "sr_naive = net_sharpe(w_naive, ret_panel, bps=20)",
+  "print(f'AnnTO: {to_base:.1f}x->{to_naive:.1f}x | 20bps SR: {sr_base:.2f}->{sr_naive:.2f}')"
 ];
 
 export const Scene3: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene3: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / WEIGHT DRIFT"
-      title={<>{"持仓漂移："}<span style={{ color: COLORS.amber }}>{"涨跌自动改权重"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"还原期末仓位"}</span></>}
-      subtitle="w_{t⁻} = w_{t-1}·(1+r_t) / (1+r_p) · 调仓前真实持仓"
+      badge="03 / COST TRAP"
+      title={<>{"无约束缩放坑："}<span style={{ color: COLORS.amber }}>{"排序没变"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"换手却爆表"}</span></>}
+      subtitle="Naive Vol-Targeting · 高频调杠杆在 10–20 bps 下反亏"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,7 +79,7 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_weight_drift.py"
+          title="03_naive_cost_trap.py"
           badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -88,7 +88,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["w_prev: [0.5 0.5] -> w_drift: [0.5714 0.4286]  # 自动偏离 7.1%!"]}
+          output={["AnnTO: 6.4x->19.8x | 20bps SR: 0.94->0.51  # 换手反噬净夏普!"]}
         />
       </div>
     </SceneLayout>

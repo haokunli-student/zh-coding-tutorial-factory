@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "t 减二滞后", 150);
-const CUE_1 = cueFrame(WORDS, "短期反转", 370);
-const CUE_2 = cueFrame(WORDS, "公开落地", 590);
-const CUE_3 = cueFrame(WORDS, "未来函数", 810);
+const CUE_0 = cueFrame(WORDS, "波动率缩放", 150);
+const CUE_1 = cueFrame(WORDS, "平静期", 370);
+const CUE_2 = cueFrame(WORDS, "杠杆系数", 590);
+const CUE_3 = cueFrame(WORDS, "风险预算", 810);
 
 const CARDS = [
-  { title: "t-2 滞后 (skip-1)", formula: "sig_t = factor_{t-2}", desc: "月频动量与因子研究中主动跳过最近 1 期" },
-  { title: "避开短期反转", formula: "Mom(12-1) 更纯净", desc: "最近 1 个月常有微结构反转噪声污染信号" },
-  { title: "确保公开落地", formula: "财报披露存在时滞", desc: "多留 1 期缓冲确保调仓日数据已全公开" },
-  { title: "杜绝未来函数", formula: "因果对齐硬红线", desc: "切勿把尚未公告的财报提前喂进当期选股" }
+  { title: "波动率缩放直觉", formula: "Vol-Targeting", desc: "随市场波动动态调仓，告别固定仓位硬扛" },
+  { title: "低波加 / 高波减", formula: "平静放大 · 危机减仓", desc: "市场平静时适度加杠杆，剧烈震荡时主动降仓" },
+  { title: "动态杠杆系数", formula: "L_t = σ_target / σ̂", desc: "目标波动除以估计波动，并设上下限防极端" },
+  { title: "恒定风险预算", formula: "跨年份波动趋稳", desc: "避免单次高波危机主导全年净值与最大回撤" }
 ];
 
-const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
+const CARD_LINES: number[][] = [[2, 3], [4], [5, 6], [7, 8, 9]];
 
 const CODE_LINES = [
-  "import pandas as pd",
-  "# 月频动量 skip-1：跳过最近 1 个月，用 t-12 到 t-2 累计收益",
-  "mom_12_1 = df.groupby('asset')['close'].transform(",
-  "    lambda s: s.shift(2) / s.shift(12) - 1.0",
-  ")",
-  "# 基本面/因子统一施加 t-2 滞后，确保调仓时点已公开落地",
-  "df['factor_lag2'] = df.groupby('asset')['raw_factor'].shift(2)",
-  "# 严格因果：用 t-2 信号去预测 t 期真实持有收益",
-  "ic = df.groupby('date').apply(lambda g: g['factor_lag2'].corr(g['ret_t'], 'spearman'))"
+  "import numpy as np, pandas as pd",
+  "# 目标年化波动率 10%，用过去 60 日年化波动率算杠杆",
+  "sigma_target = 0.10",
+  "sigma_hat = port_ret.rolling(60).std() * np.sqrt(252)",
+  "# 动态杠杆系数（并设置上下限防止极端放大）",
+  "lev = (sigma_target / sigma_hat).clip(0.2, 2.0)",
+  "# 缩放组合权重，使不同年份承担恒定风险预算",
+  "w_scaled = w_neut.mul(lev, axis=0)",
+  "print(f'Realized Vol: raw={raw_vol:.1%} -> target={scaled_vol:.1%}')"
 ];
 
 export const Scene1: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene1: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / STRICT LAG t-2"
-      title={<>{"严格滞后："}<span style={{ color: COLORS.amber }}>{"为什么用 t-2"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"而不是 t-1"}</span></>}
-      subtitle="skip-1 避短期反转噪声 · 确保基本面数据公开落地"
+      badge="01 / VOL TARGETING"
+      title={<>{"波动率缩放："}<span style={{ color: COLORS.amber }}>{"恒定风险预算"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"平静加仓震荡减仓"}</span></>}
+      subtitle="L_t = σ_target / σ̂_lag · 动态调节组合杠杆系数"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,7 +79,7 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_lag_t2.py"
+          title="01_vol_targeting.py"
           badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -88,7 +88,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Skip-1 Mom RankIC: 0.024 -> 0.039 (+62%) | 零财报未来函数 ✓"]}
+          output={["Realized Vol: raw=16.8% -> target=10.3%  # 跨年波动趋稳"]}
         />
       </div>
     </SceneLayout>

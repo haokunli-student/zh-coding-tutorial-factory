@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "朴素换手率", 150);
-const CUE_1 = cueFrame(WORDS, "被动再平衡", 370);
-const CUE_2 = cueFrame(WORDS, "交易成本", 590);
-const CUE_3 = cueFrame(WORDS, "漂移换手率", 810);
+const CUE_0 = cueFrame(WORDS, "缓冲带", 150);
+const CUE_1 = cueFrame(WORDS, "阈值", 370);
+const CUE_2 = cueFrame(WORDS, "杠杆平滑", 590);
+const CUE_3 = cueFrame(WORDS, "净夏普", 810);
 
 const CARDS = [
-  { title: "朴素换手误区", formula: "0.5 × Σ|w_t - w_{t-1}|", desc: "直接用两期目标权重相减，忽略期间涨跌" },
-  { title: "被动再平衡", formula: "目标不变也要调仓", desc: "卖掉涨多的、补买跌多的才能拉回目标比例" },
-  { title: "错算交易成本", formula: "系统性低估摩擦", desc: "等权静态组合被朴素法误算为零换手" },
-  { title: "漂移换手率", formula: "0.5 × Σ|w_t - w_{t⁻}|", desc: "用新目标减去漂移后期末权重，扣费才精准" }
+  { title: "调仓缓冲带", formula: "No-Trade Band", desc: "给杠杆变动设立死区，小幅抖动一律按兵不动" },
+  { title: "触发死区阈值", formula: "|L_t - L_cur| / L_cur > δ", desc: "例 δ=10%：相对变动突破阈值才真正触发调仓" },
+  { title: "因果杠杆平滑", formula: "ewm(span=k, adjust=False)", desc: "先平滑杠杆或叠加换手惩罚，滤除单日毛刺" },
+  { title: "回撤与净夏普双赢", formula: "换手降 70%+ · 净值稳", desc: "在 20 bps 真实费率下同时保住风控与收益" }
 ];
 
-const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7], [8, 9]];
+const CARD_LINES: number[][] = [[2, 3], [4, 5], [6, 7, 8], [9]];
 
 const CODE_LINES = [
   "import numpy as np",
-  "# 本期目标权重 w_target 与上期相同 [0.5, 0.5]",
-  "w_target = np.array([0.5, 0.5])",
-  "# 朴素法：两期目标直接相减 -> 误算为 0 换手！",
-  "to_naive = 0.5 * np.abs(w_target - w_prev).sum()",
-  "# 漂移法：新目标减去期末漂移权重 w_drift",
-  "to_drift = 0.5 * np.abs(w_target - w_drift).sum()",
-  "cost_diff_bps = (to_drift - to_naive) * 20   # 20 bps 下每期漏算",
-  "print(f'Naive TO={to_naive:.2%} vs Drift TO={to_drift:.2%} (漏算 {cost_diff_bps:.2f} bps)')"
+  "# 1) 对因果杠杆先做 EMA 平滑，抑制单日波动噪声",
+  "lev_ema = lev_causal.ewm(span=10, adjust=False).mean()",
+  "# 2) 调仓缓冲带 (No-Trade Band)：变动超阈值 delta 才调杠杆",
+  "lev_exec, delta = [float(lev_ema.iloc[0])], 0.10",
+  "for target in lev_ema.iloc[1:]:",
+  "    cur = lev_exec[-1]",
+  "    lev_exec.append(target if abs(target - cur) / cur > delta else cur)",
+  "print(f'Band+EMA: AnnTO -72% | 20bps SR={sr_band:.2f} | MDD={mdd_band:.1%}')"
 ];
 
 export const Scene4: React.FC = () => {
@@ -60,9 +60,9 @@ export const Scene4: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / DRIFT TURNOVER"
-      title={<>{"真实换手率："}<span style={{ color: COLORS.amber }}>{"告别朴素相减"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"按漂移精准扣费"}</span></>}
-      subtitle="TO_real = 0.5 × Σ|w_t - w_{t⁻}| · 补全被动再平衡成本"
+      badge="04 / BAND & SMOOTHING"
+      title={<>{"实战解法："}<span style={{ color: COLORS.amber }}>{"调仓缓冲带"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"与杠杆平滑"}</span></>}
+      subtitle="No-Trade Band (|ΔL| > δ) + 因果 EMA 杠杆平滑"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -79,7 +79,7 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_drift_turnover.py"
+          title="04_band_smoothing.py"
           badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -88,7 +88,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Naive TO=0.00% vs Drift TO=7.14% (每期漏算 1.43 bps 成本!)"]}
+          output={["Band+EMA: AnnTO -72% | 20bps SR=1.12 | MDD=-9.6%  # 双赢落地"]}
         />
       </div>
     </SceneLayout>

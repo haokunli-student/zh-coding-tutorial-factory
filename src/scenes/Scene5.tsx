@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "t-2 严格滞后", code: "shift(2) / Mom(12-1)", desc: "避短期反转噪声，确保基本面数据公开落地", cue: cueFrame(WORDS, "第一步严守滞后", 70), color: COLORS.cyan },
-  { num: "02", title: "滚动窗 + 隔离窗", code: "[t-W-E, t-E) 估 B̂", desc: "杜绝未来市场联动结构泄露进中性化矩阵", cue: cueFrame(WORDS, "第二步滚动隔离", 290), color: COLORS.violet },
-  { num: "03", title: "还原漂移权重", code: "w_{t⁻}=w_{t-1}(1+r)/(1+r_p)", desc: "按期间涨跌精确还原调仓前的实际持仓", cue: cueFrame(WORDS, "第三步还原漂移", 510), color: COLORS.emerald },
-  { num: "04", title: "漂移换手率", code: "0.5 × Σ|w_t - w_{t⁻}|", desc: "计入被动再平衡，拒绝朴素目标相减漏算", cue: cueFrame(WORDS, "第四步算准换手", 730), color: COLORS.amber }
+  { num: "01", title: "恒定风险预算", code: "L_t = σ_target / σ̂_lag", desc: "低波适度加仓、高波主动减仓，平滑跨年波动", cue: cueFrame(WORDS, "第一步懂直觉", 70), color: COLORS.cyan },
+  { num: "02", title: "严格滞后红线", code: "shift(1 + embargo)", desc: "只用历史收盘波动，杜绝偷看暴跌事后躲坑", cue: cueFrame(WORDS, "第二步守红线", 290), color: COLORS.violet },
+  { num: "03", title: "无约束成本陷阱", code: "排序未变但换手爆表", desc: "10–20 bps 下高频调杠杆摩擦常吞噬收益", cue: cueFrame(WORDS, "第三步避陷阱", 510), color: COLORS.emerald },
+  { num: "04", title: "缓冲带 + 杠杆平滑", code: "|ΔL| > δ + 因果 EMA", desc: "砍掉 70%+ 无效调仓，守住扣费后净夏普", cue: cueFrame(WORDS, "第四步加缓冲", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.03 严格滞后与漂移换手速查卡" subtitle="严滞后 · 滚动隔离 · 还漂移 · 准扣费" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.04 波动率目标缩放速查卡" subtitle="懂直觉 · 守红线 · 避陷阱 · 加缓冲" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

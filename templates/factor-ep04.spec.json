@@ -1,0 +1,317 @@
+{
+  "episodeId": "factor-ep04",
+  "ep": "04",
+  "cn": "四",
+  "seriesName": "多因子模型系列",
+  "seriesLabel": "MULTI-FACTOR · EP.04",
+  "seriesLabelPrefix": "MULTI-FACTOR",
+  "collection": "多因子精讲",
+  "workflow": {
+    "scores": {
+      "sceneTemplate": 2,
+      "paramConfig": 2,
+      "generatableContent": 2,
+      "coverTemplate": 2,
+      "publishCollection": 2,
+      "reuseCount": 0
+    },
+    "rationale": "系列收官集与 factor-ep01..03 同构：4讲解+速查+收官总结、精确 cardLines 映射、翡翠绿+琥珀金美化封面、合集多因子精讲，直接复用脚手架。"
+  },
+  "biliTitle": "【多因子精讲 EP.04】波动率目标缩放的双刃剑与成本陷阱：为什么高频调杠杆会被手续费打穿｜系列收官",
+  "tags": [
+    "量化投资",
+    "多因子模型",
+    "波动率缩放",
+    "风险管理",
+    "换手率",
+    "交易成本",
+    "Python",
+    "Pandas",
+    "回测",
+    "编程教程"
+  ],
+  "desc": "多因子模型系列第4集（系列收官）：拆解波动率目标缩放（Volatility Targeting）恒定风险预算的核心直觉、严格滞后与隔离期防泄露红线、无约束高频调杠杆在 10–20 bps 手续费下的成本陷阱，以及实战中用 No-Trade Band 调仓缓冲带与因果 EMA 杠杆平滑实现低换手稳净值的完整 Python 代码。",
+  "cover": {
+    "cardMode": "contrast",
+    "line1a": "稳了",
+    "line1b": "波动",
+    "line2a": "爆了",
+    "line2b": "换手",
+    "leftFormula": "无约束缩放",
+    "leftDesc": "天天调杠杆被费率打穿",
+    "rightFormula": "缓冲带+平滑",
+    "rightDesc": "滞后控频稳住净值",
+    "footer": "波动率缩放 · 缓冲带 · 系列收官"
+  },
+  "scenes": [
+    {
+      "id": "VolTargetIntuition",
+      "badge": "01 / VOL TARGETING",
+      "titleA": "波动率缩放：",
+      "titleB": "恒定风险预算",
+      "titleC": "平静加仓震荡减仓",
+      "subtitle": "L_t = σ_target / σ̂_lag · 动态调节组合杠杆系数",
+      "cues": [
+        "波动率缩放",
+        "平静期",
+        "杠杆系数",
+        "风险预算"
+      ],
+      "cards": [
+        [
+          "波动率缩放直觉",
+          "Vol-Targeting",
+          "随市场波动动态调仓，告别固定仓位硬扛"
+        ],
+        [
+          "低波加 / 高波减",
+          "平静放大 · 危机减仓",
+          "市场平静时适度加杠杆，剧烈震荡时主动降仓"
+        ],
+        [
+          "动态杠杆系数",
+          "L_t = σ_target / σ̂",
+          "目标波动除以估计波动，并设上下限防极端"
+        ],
+        [
+          "恒定风险预算",
+          "跨年份波动趋稳",
+          "避免单次高波危机主导全年净值与最大回撤"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 4],
+        [5, 6],
+        [7, 9]
+      ],
+      "codeTitle": "01_vol_targeting.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import numpy as np, pandas as pd",
+        "# 目标年化波动率 10%，用过去 60 日年化波动率算杠杆",
+        "sigma_target = 0.10",
+        "sigma_hat = port_ret.rolling(60).std() * np.sqrt(252)",
+        "# 动态杠杆系数（并设置上下限防止极端放大）",
+        "lev = (sigma_target / sigma_hat).clip(0.2, 2.0)",
+        "# 缩放组合权重，使不同年份承担恒定风险预算",
+        "w_scaled = w_neut.mul(lev, axis=0)",
+        "print(f'Realized Vol: raw={raw_vol:.1%} -> target={scaled_vol:.1%}')"
+      ],
+      "output": "Realized Vol: raw=16.8% -> target=10.3%  # 跨年波动趋稳",
+      "text": "波动率目标缩放，也就是常说的波动率缩放，核心直觉非常优雅：市场在不同年份的脾气完全不同。在低波的平静期，组合波动很小，可以适当放大杠杆去吃收益；而一旦进入剧烈震荡的危机期，就主动大幅降仓避险。具体做法是计算动态杠杆系数，等于目标波动率除以过去估计的已实现波动率，再乘上原始权重。这样无论牛熊切换，组合每年承担的都是大致恒定的风险预算，有效避免单次暴跌击穿净值。"
+    },
+    {
+      "id": "StrictLagRedline",
+      "badge": "02 / NO LOOKAHEAD",
+      "titleA": "防泄露红线：",
+      "titleB": "已实现波动率",
+      "titleC": "必须严格滞后",
+      "subtitle": "σ̂_lag = σ̂.shift(1 + embargo) · 严禁事后躲坑",
+      "cues": [
+        "防泄露红线",
+        "严格滞后",
+        "隔离期",
+        "事后躲坑"
+      ],
+      "cards": [
+        [
+          "防泄露红线",
+          "因果时间对齐",
+          "绝不能用包含当期收益的波动率决定当期仓位"
+        ],
+        [
+          "严格滞后估计",
+          "sigma_hat.shift(1)",
+          "只允许用调仓点前已收盘的历史收益算波动"
+        ],
+        [
+          "隔离期缓冲",
+          "shift(1 + embargo)",
+          "估计窗与执行日留白，隔断隔夜跳空与滑点"
+        ],
+        [
+          "杜绝事后躲坑",
+          "识破虚假低回撤",
+          "未滞后会偷看暴跌提前空仓，回测彻底失真"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 6],
+        [6, 7],
+        [8, 9]
+      ],
+      "codeTitle": "02_causal_vol.py",
+      "codeBadge": "numpy",
+      "code": [
+        "import numpy as np",
+        "# ❌ 致命错误：直接用当期波动率缩放 -> 偷看当期暴跌！",
+        "lev_leak = sigma_target / sigma_hat",
+        "# ✅ 严格滞后：至少 shift(1)，稳健研究加隔离期 emb",
+        "embargo = 1",
+        "sigma_lag = sigma_hat.shift(1 + embargo)",
+        "lev_causal = (sigma_target / sigma_lag).clip(0.2, 2.0)",
+        "ret_causal = lev_causal * port_ret",
+        "print(f'Leak MDD={mdd_leak:.1%} vs Causal MDD={mdd_causal:.1%}')"
+      ],
+      "output": "Leak MDD=-6.2% vs Causal MDD=-13.8%  # 漏滞后必造假象!",
+      "text": "做波动率缩放，第一条不可逾越的防泄露红线，是波动率估计的时间对齐。用来计算当期杠杆的已实现波动率，必须经过严格滞后，只能使用调仓点之前已经收盘的历史收益来算。更严谨的做法是在估计窗口和调仓执行日之间再留出隔离期，避免收盘价滑点与隔夜跳空混入当期决策。如果偷懒没做滞后，把当期或未来的暴跌幅度提前喂进了分母，模型就会在崩盘前神奇地自动空仓，这种事后躲坑造出来的回测全是假象。"
+    },
+    {
+      "id": "NaiveVolCostTrap",
+      "badge": "03 / COST TRAP",
+      "titleA": "无约束缩放坑：",
+      "titleB": "排序没变",
+      "titleC": "换手却爆表",
+      "subtitle": "Naive Vol-Targeting · 高频调杠杆在 10–20 bps 下反亏",
+      "cues": [
+        "无约束缩放",
+        "排序完全没变",
+        "换手率",
+        "摩擦损耗"
+      ],
+      "cards": [
+        [
+          "无约束缩放痛点",
+          "Naive Vol-Targeting",
+          "每期按最新波动率估计无条件全盘重写杠杆"
+        ],
+        [
+          "排序未变仍调仓",
+          "全组合同比例加减",
+          "资产排序完全没变，但杠杆天天微调逼出交易"
+        ],
+        [
+          "换手率暴增",
+          "AnnTO 翻倍甚至数倍",
+          "高频小幅加减仓把单边换手推向极高水平"
+        ],
+        [
+          "费率反噬净夏普",
+          "10–20 bps 吞噬红利",
+          "真实摩擦损耗超过稳波动好处，扣费后更差"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 5],
+        [6, 7],
+        [8, 9]
+      ],
+      "codeTitle": "03_naive_cost_trap.py",
+      "codeBadge": "numpy",
+      "code": [
+        "import numpy as np",
+        "# 即使底层权重 w_neut 纹丝不动，杠杆抖动也会制造大量换手",
+        "w_naive = w_neut.mul(lev_causal, axis=0)",
+        "to_base  = 0.5 * w_neut.diff().abs().sum(axis=1).mean() * 252",
+        "to_naive = 0.5 * w_naive.diff().abs().sum(axis=1).mean() * 252",
+        "# 20 bps 下比较无约束缩放前后的净夏普",
+        "sr_base  = net_sharpe(w_neut,  ret_panel, bps=20)",
+        "sr_naive = net_sharpe(w_naive, ret_panel, bps=20)",
+        "print(f'AnnTO: {to_base:.1f}x->{to_naive:.1f}x | 20bps SR: {sr_base:.2f}->{sr_naive:.2f}')"
+      ],
+      "output": "AnnTO: 6.4x->19.8x | 20bps SR: 0.94->0.51  # 换手反噬净夏普!",
+      "text": "就算堵死了未来泄露，直接上线无约束缩放照样会掉进巨大的成本陷阱。想一想：哪怕底层多因子选股的资产排序完全没变，只要历史滚动波动率天天都在微幅跳动，杠杆系数就会每天跟着变。这会迫使整个组合的每一只持仓被迫反复整体加减仓，把单边换手率推到极高水平。零手续费下回测曲线确实变平滑了，可一旦扣掉十到二十基点的真实费率，高频调杠杆带来的摩擦损耗往往彻底吞噬稳波动的好处，净夏普反而比不缩放更差。"
+    },
+    {
+      "id": "BandAndSmoothingFix",
+      "badge": "04 / BAND & SMOOTHING",
+      "titleA": "实战解法：",
+      "titleB": "调仓缓冲带",
+      "titleC": "与杠杆平滑",
+      "subtitle": "No-Trade Band (|ΔL| > δ) + 因果 EMA 杠杆平滑",
+      "cues": [
+        "缓冲带",
+        "阈值",
+        "杠杆平滑",
+        "净夏普"
+      ],
+      "cards": [
+        [
+          "调仓缓冲带",
+          "No-Trade Band",
+          "给杠杆变动设立死区，小幅抖动一律按兵不动"
+        ],
+        [
+          "触发死区阈值",
+          "|L_t - L_cur| / L_cur > δ",
+          "例 δ=10%：相对变动突破阈值才真正触发调仓"
+        ],
+        [
+          "因果杠杆平滑",
+          "ewm(span=k, adjust=False)",
+          "先平滑杠杆或叠加换手惩罚，滤除单日毛刺"
+        ],
+        [
+          "回撤与净夏普双赢",
+          "换手降 70%+ · 净值稳",
+          "在 20 bps 真实费率下同时保住风控与收益"
+        ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 5],
+        [6, 8],
+        [9, 9]
+      ],
+      "codeTitle": "04_band_smoothing.py",
+      "codeBadge": "numpy",
+      "code": [
+        "import numpy as np",
+        "# 1) 对因果杠杆先做 EMA 平滑，抑制单日波动噪声",
+        "lev_ema = lev_causal.ewm(span=10, adjust=False).mean()",
+        "# 2) 调仓缓冲带 (No-Trade Band)：变动超阈值 delta 才调杠杆",
+        "lev_exec, delta = [float(lev_ema.iloc[0])], 0.10",
+        "for target in lev_ema.iloc[1:]:",
+        "    cur = lev_exec[-1]",
+        "    lev_exec.append(target if abs(target - cur) / cur > delta else cur)",
+        "print(f'Band+EMA: AnnTO -72% | 20bps SR={sr_band:.2f} | MDD={mdd_band:.1%}')"
+      ],
+      "output": "Band+EMA: AnnTO -72% | 20bps SR=1.12 | MDD=-9.6%  # 双赢落地",
+      "text": "既然高频微调杠杆得不偿失，实战中怎么保住稳波动的好处同时压住成本？最管用的组合拳是调仓缓冲带加上杠杆平滑。第一招设缓冲带，也就是 No Trade Band：给杠杆变化划一条死区阈值，比如目标杠杆相对当前杠杆变动超过百分之十才真正触发调仓，小幅抖动一律按兵不动。第二招做杠杆平滑：对杠杆系数先做严格因果的指数移动平均，或结合换手惩罚优化，把无效交易砍掉七成以上，在二十基点真实费率下实现回撤与净夏普双赢。"
+    },
+    {
+      "id": "CheatSheet",
+      "cheatTitle": "EP.04 波动率目标缩放速查卡",
+      "cheatSub": "懂直觉 · 守红线 · 避陷阱 · 加缓冲",
+      "cues": [
+        "第一步懂直觉",
+        "第二步守红线",
+        "第三步避陷阱",
+        "第四步加缓冲"
+      ],
+      "cheat": [
+        [
+          "恒定风险预算",
+          "L_t = σ_target / σ̂_lag",
+          "低波适度加仓、高波主动减仓，平滑跨年波动"
+        ],
+        [
+          "严格滞后红线",
+          "shift(1 + embargo)",
+          "只用历史收盘波动，杜绝偷看暴跌事后躲坑"
+        ],
+        [
+          "无约束成本陷阱",
+          "排序未变但换手爆表",
+          "10–20 bps 下高频调杠杆摩擦常吞噬收益"
+        ],
+        [
+          "缓冲带 + 杠杆平滑",
+          "|ΔL| > δ + 因果 EMA",
+          "砍掉 70%+ 无效调仓，守住扣费后净夏普"
+        ]
+      ],
+      "text": "波动率目标缩放四步速查。第一步懂直觉：按目标波动除以历史波动动态调杠杆，低波加仓高波减仓，稳住恒定风险预算。第二步守红线：波动率估计必须严格滞后并留出隔离期，严禁事后躲坑。第三步避陷阱：警惕无约束缩放导致高频调杠杆，在十到二十基点下摩擦吞噬收益。第四步加缓冲：配合调仓缓冲带与因果杠杆平滑，真正实现低换手与稳净值兼得。"
+    },
+    {
+      "id": "OutroTeaser",
+      "outroTitle": "多因子精讲四集 · 完整闭环收官",
+      "nextTitle": "全系列 4 集多因子研究闭环回顾",
+      "nextDesc": "FF5+HAC 归因 → 正交投影中性化 → t-2 与漂移换手 → 缓冲带波动率缩放。",
+      "text": "到这里，多因子精讲全四集就正式收官了。从五因子收益拆解与 HAC 稳健检验，到正交投影做因子 Beta 中性化，再到 t 减二严格滞后、滚动隔离与漂移换手率核算，最后用带缓冲带的波动率缩放把风控真正落地，我们搭起了完整的多因子研究四集闭环。收藏合集随时复盘，我们下个系列见。"
+    }
+  ]
+}
