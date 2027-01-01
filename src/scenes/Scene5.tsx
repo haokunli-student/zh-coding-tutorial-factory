@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "抽样对照", code: "rng.normal + norm.pdf/cdf/ppf", desc: "直方图高度对照 pdf", cue: cueFrame(WORDS, "第一步抽样对照", 70), color: COLORS.cyan },
-  { num: "02", title: "CLT 验证", code: "means.std() vs 1/√n", desc: "标准误随根号 n 缩小", cue: cueFrame(WORDS, "第二步模拟均值", 290), color: COLORS.violet },
-  { num: "03", title: "贝叶斯更新", code: "post = sens·prior / den", desc: "1% 先验 → 16.7% 后验", cue: cueFrame(WORDS, "第三步更新后验", 510), color: COLORS.emerald },
-  { num: "04", title: "特征分解", code: "np.cov + np.linalg.eigh", desc: "解释率 = w / w.sum()", cue: cueFrame(WORDS, "第四步分解协方差", 730), color: COLORS.amber }
+  { num: "01", title: "第一步拼设计矩阵", code: "β=(XᵀX)⁻¹Xᵀy，查 Xᵀ残差=0", desc: "解析解与 lstsq 对照", cue: cueFrame(WORDS, "第一步拼设计矩阵", 70), color: COLORS.cyan },
+  { num: "02", title: "第二步查共线性", code: "Ridge 稳系数，Lasso 压零", desc: "震荡源于信息重复", cue: cueFrame(WORDS, "第二步查共线性", 290), color: COLORS.violet },
+  { num: "03", title: "第三步读 p 值", code: "ttest_1samp + 95% CI", desc: "检验管有没有，区间管多大", cue: cueFrame(WORDS, "第三步读 p 值", 510), color: COLORS.emerald },
+  { num: "04", title: "第四步看验证误差", code: "次数↑ 训练↓ 验证先↓后↑", desc: "选谷底，不选训练最优", cue: cueFrame(WORDS, "第四步看验证误差", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.05 实战演练（一）速查卡" subtitle="模拟 · 验证 · 更新 · 分解，四步全是代码" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.06 手把手实战（二）速查卡" subtitle="OLS · 正则化 · t 检验 · 偏差-方差" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

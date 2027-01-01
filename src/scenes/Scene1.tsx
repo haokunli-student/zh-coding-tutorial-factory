@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "随机数生成器", 150);
-const CUE_1 = cueFrame(WORDS, "概率密度", 370);
-const CUE_2 = cueFrame(WORDS, "累积概率", 590);
-const CUE_3 = cueFrame(WORDS, "分位数", 810);
+const CUE_0 = cueFrame(WORDS, "设计矩阵", 150);
+const CUE_1 = cueFrame(WORDS, "解析解", 370);
+const CUE_2 = cueFrame(WORDS, "lstsq 对照", 590);
+const CUE_3 = cueFrame(WORDS, "残差正交", 810);
 
 const CARDS = [
-  { title: "抽样", formula: "rng.normal(0, 1, N)", desc: "先查均值与标准差" },
-  { title: "密度 pdf", formula: "norm.pdf(0)≈0.3989", desc: "曲线高度不是概率" },
-  { title: "累积 cdf", formula: "norm.cdf(1.96)≈0.975", desc: "左边面积即概率" },
-  { title: "分位数 ppf", formula: "norm.ppf(0.975)=1.96", desc: "cdf 的逆运算" }
+  { title: "设计矩阵", formula: "X = [1, x]", desc: "全一列对应截距项" },
+  { title: "解析解", formula: "β = (XᵀX)⁻¹Xᵀy", desc: "正规方程的闭式解" },
+  { title: "lstsq 对照", formula: "np.linalg.lstsq", desc: "与解析解互相验证" },
+  { title: "残差正交", formula: "Xᵀ(y − Xβ) = 0", desc: "残差垂直于每一列" }
 ];
 
 const CODE_LINES = [
-  "import numpy as np",
-  "from scipy.stats import norm",
-  "rng = np.random.default_rng(42)  # 种子",
-  "x = rng.normal(0, 1, 100000)  # 抽样",
-  "print(round(x.mean(), 4), round(x.std(), 4))",
-  "print(round(norm.pdf(0), 4))  # 概率密度",
-  "print(round(norm.cdf(1.96), 4))  # 累积概率",
-  "print(round(norm.ppf(0.975), 4))  # 分位数",
-  "h, e = np.histogram(x, bins=6,  # 直方图",
-  "                    range=(-3, 3), density=True)",
-  "print(np.round(h, 3))  # 对照 pdf 高度"
+  "import numpy as np  # 导入 NumPy",
+  "rng = np.random.default_rng(0)  # 固定种子",
+  "x = rng.normal(size=100)  # 生成自变量",
+  "y = 2 + 3 * x  # 真值截距2斜率3",
+  "y = y + rng.normal(scale=0.5, size=100)",
+  "X = np.column_stack([np.ones(100), x])",
+  "beta = np.linalg.inv(X.T @ X) @ X.T @ y",
+  "beta2, *_ = np.linalg.lstsq(X, y, rcond=None)",
+  "resid = y - X @ beta  # 计算残差",
+  "print(beta.round(3), beta2.round(3))",
+  "print((X.T @ resid).round(8))  # 应接近0"
 ];
 
 export const Scene1: React.FC = () => {
@@ -42,9 +42,9 @@ export const Scene1: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / SIMULATION"
-      title={<>{"模拟分布："}<span style={{ color: COLORS.amber }}>{"抽样对照 PDF"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"分位数反查"}</span></>}
-      subtitle="default_rng · norm.pdf / cdf / ppf · 直方图"
+      badge="01 / OLS HANDS-ON"
+      title={<>{"从零实现 OLS："}<span style={{ color: COLORS.amber }}>{"解析解求系数"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"残差正交来验证"}</span></>}
+      subtitle="设计矩阵 · 正规方程 · lstsq 对照"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -61,8 +61,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_simulate.py"
-          badge="numpy + scipy.stats"
+          title="01_ols_from_scratch.py"
+          badge="NumPy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -70,7 +70,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["-0.0042 1.0037 | pdf(0)=0.3989 | ppf(0.975)=1.96"]}
+          output={["beta≈[2.0, 3.0]，Xᵀ·残差≈[0, 0]"]}
         />
       </div>
     </SceneLayout>

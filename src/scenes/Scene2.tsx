@@ -7,42 +7,44 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "中心极限定理", 150);
-const CUE_1 = cueFrame(WORDS, "样本均值", 370);
-const CUE_2 = cueFrame(WORDS, "标准误", 590);
-const CUE_3 = cueFrame(WORDS, "根号 n", 810);
+const CUE_0 = cueFrame(WORDS, "多重共线性", 150);
+const CUE_1 = cueFrame(WORDS, "系数震荡", 370);
+const CUE_2 = cueFrame(WORDS, "岭回归", 590);
+const CUE_3 = cueFrame(WORDS, "Lasso 稀疏", 810);
 
 const CARDS = [
-  { title: "原分布", formula: "指数分布 μ=σ=1", desc: "故意选右偏分布" },
-  { title: "重复抽样", formula: "每组 n 个，重复 2 万次", desc: "得到均值的分布" },
-  { title: "标准误", formula: "SE = σ/√n", desc: "n=30 时约 0.183" },
-  { title: "形状变化", formula: "右偏 → 钟形", desc: "n 越大越接近正态" }
+  { title: "多重共线性", formula: "x₂ ≈ x₁ + 小噪声", desc: "两个特征信息几乎重复" },
+  { title: "系数震荡", formula: "一正一负、数值很大", desc: "换数据就翻脸不稳定" },
+  { title: "岭回归", formula: "惩罚 α·Σβ²", desc: "系数压小并趋于平分" },
+  { title: "Lasso 稀疏", formula: "惩罚 α·Σ|β|", desc: "部分系数被压到零" }
 ];
 
 const CODE_LINES = [
-  "import numpy as np",
-  "rng = np.random.default_rng(0)",
-  "for n in [1, 5, 30, 100]:  # 样本量",
-  "    m = rng.exponential(1, (20000, n))",
-  "    means = m.mean(axis=1)  # 样本均值",
-  "    se = means.std()  # 模拟标准误",
-  "    theory = 1 / np.sqrt(n)  # 理论值",
-  "    print(n, round(se, 4), round(theory, 4))",
-  "# n 越大，均值分布越窄、越像正态"
+  "import numpy as np  # 导入 NumPy",
+  "from sklearn.linear_model import Ridge, Lasso",
+  "rng = np.random.default_rng(0)  # 固定种子",
+  "x1 = rng.normal(size=80)  # 第一个特征",
+  "x2 = x1 + rng.normal(scale=0.01, size=80)",
+  "X = np.column_stack([x1, x2])  # 共线矩阵",
+  "y = x1 + rng.normal(scale=0.3, size=80)",
+  "for a in [0.001, 0.1, 1, 10]:  # 扫描阿尔法",
+  "    m = Ridge(alpha=a).fit(X, y)  # 岭回归",
+  "    print(a, m.coef_.round(2))  # 系数路径",
+  "print(Lasso(alpha=0.1).fit(X, y).coef_.round(2))"
 ];
 
 export const Scene2: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(9, 4 + activeIdx * 3);
+  const visibleLines = Math.min(11, 4 + activeIdx * 3);
   const accent = COLORS.violet;
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / CLT LAB"
-      title={<>{"CLT 验证："}<span style={{ color: COLORS.amber }}>{"均值越抽越稳"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"标准误对数值"}</span></>}
-      subtitle="指数分布抽样 · 样本均值 · 标准误 1/√n"
+      badge="02 / REGULARIZATION"
+      title={<>{"多重共线性："}<span style={{ color: COLORS.amber }}>{"系数震荡复现"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"岭回归与 Lasso"}</span></>}
+      subtitle="系数路径 · 二范数惩罚 · 稀疏选择"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +61,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_clt.py"
-          badge="numpy simulation"
+          title="02_ridge_lasso.py"
+          badge="scikit-learn"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +70,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["n=30 模拟0.1835 理论0.1826；n=100 模拟0.0999 理论0.1"]}
+          output={["α变大系数趋稳，Lasso 留一个系数"]}
         />
       </div>
     </SceneLayout>

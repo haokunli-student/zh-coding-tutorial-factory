@@ -1,0 +1,298 @@
+{
+ "episodeId": "math-ep06",
+ "ep": "06",
+ "cn": "六",
+ "seriesName": "数理基础系列",
+ "seriesLabel": "MATH SERIES · EP.06",
+ "seriesLabelPrefix": "MATH SERIES",
+ "collection": "数理基础精讲",
+ "workflow": {
+  "scores": {
+   "sceneTemplate": 2,
+   "paramConfig": 2,
+   "generatableContent": 2,
+   "coverTemplate": 2,
+   "publishCollection": 2,
+   "reuseCount": 0
+  },
+  "rationale": "收官实战集与前五集同构：4讲解+速查+收官总结、公式卡+代码窗、双行标题对照封面、合集数理基础精讲，直接复用脚手架；系列最后一集，reuseCount=0。"
+ },
+ "biliTitle": "【数理基础精讲 EP.06】手把手实战（二）：OLS、岭回归、t检验与偏差-方差｜系列收官",
+ "tags": [
+  "数理统计",
+  "线性代数",
+  "NumPy",
+  "OLS",
+  "岭回归",
+  "Lasso",
+  "t检验",
+  "偏差方差",
+  "Python"
+ ],
+ "desc": "数理基础系列第6集（系列3收官）：手把手实战演练（二）。从零用 NumPy 实现 OLS 并验证残差正交，复现多重共线性震荡并对比岭回归与 Lasso，做 t 检验与置信区间，最后用多项式实验画出偏差-方差曲线。代码真实可运行，适合跟着敲一遍。",
+ "cover": {
+  "line1a": "系数震荡",
+  "line1b": "别慌",
+  "line2a": "正则化",
+  "line2b": "稳住它",
+  "leftFormula": "β̂ +99 / −98",
+  "leftDesc": "共线性在抢功劳",
+  "rightFormula": "(XᵀX+λI)⁻¹",
+  "rightDesc": "岭回归平分系数",
+  "footer": "OLS · 岭/Lasso · t检验 · 系列收官"
+ },
+ "scenes": [
+  {
+   "badge": "01 / OLS HANDS-ON",
+   "cards": [
+    [
+     "设计矩阵",
+     "X = [1, x]",
+     "全一列对应截距项"
+    ],
+    [
+     "解析解",
+     "β = (XᵀX)⁻¹Xᵀy",
+     "正规方程的闭式解"
+    ],
+    [
+     "lstsq 对照",
+     "np.linalg.lstsq",
+     "与解析解互相验证"
+    ],
+    [
+     "残差正交",
+     "Xᵀ(y − Xβ) = 0",
+     "残差垂直于每一列"
+    ]
+   ],
+   "code": [
+    "import numpy as np  # 导入 NumPy",
+    "rng = np.random.default_rng(0)  # 固定种子",
+    "x = rng.normal(size=100)  # 生成自变量",
+    "y = 2 + 3 * x  # 真值截距2斜率3",
+    "y = y + rng.normal(scale=0.5, size=100)",
+    "X = np.column_stack([np.ones(100), x])",
+    "beta = np.linalg.inv(X.T @ X) @ X.T @ y",
+    "beta2, *_ = np.linalg.lstsq(X, y, rcond=None)",
+    "resid = y - X @ beta  # 计算残差",
+    "print(beta.round(3), beta2.round(3))",
+    "print((X.T @ resid).round(8))  # 应接近0"
+   ],
+   "codeBadge": "NumPy",
+   "codeTitle": "01_ols_from_scratch.py",
+   "cues": [
+    "设计矩阵",
+    "解析解",
+    "lstsq 对照",
+    "残差正交"
+   ],
+   "id": "OLSFromScratch",
+   "output": "beta≈[2.0, 3.0]，Xᵀ·残差≈[0, 0]",
+   "subtitle": "设计矩阵 · 正规方程 · lstsq 对照",
+   "text": "这一集不讲新公式，全部动手。第一题从零实现普通最小二乘。先把一列全一和自变量拼成设计矩阵，第一列负责截距。再用正规方程求解析解，也就是 X 转置 X 求逆，再乘 X 转置 y。接着用 lstsq 对照，两个结果应该几乎完全一致，差别只来自浮点误差。最后算残差，把 X 转置乘残差，打印出来接近零向量，这就是残差正交：残差和每一列都垂直，说明再也找不到能减小平方误差的方向。记住这三步，OLS 就不是黑箱了。",
+   "titleA": "从零实现 OLS：",
+   "titleB": "解析解求系数",
+   "titleC": "残差正交来验证"
+  },
+  {
+   "badge": "02 / REGULARIZATION",
+   "cards": [
+    [
+     "多重共线性",
+     "x₂ ≈ x₁ + 小噪声",
+     "两个特征信息几乎重复"
+    ],
+    [
+     "系数震荡",
+     "一正一负、数值很大",
+     "换数据就翻脸不稳定"
+    ],
+    [
+     "岭回归",
+     "惩罚 α·Σβ²",
+     "系数压小并趋于平分"
+    ],
+    [
+     "Lasso 稀疏",
+     "惩罚 α·Σ|β|",
+     "部分系数被压到零"
+    ]
+   ],
+   "code": [
+    "import numpy as np  # 导入 NumPy",
+    "from sklearn.linear_model import Ridge, Lasso",
+    "rng = np.random.default_rng(0)  # 固定种子",
+    "x1 = rng.normal(size=80)  # 第一个特征",
+    "x2 = x1 + rng.normal(scale=0.01, size=80)",
+    "X = np.column_stack([x1, x2])  # 共线矩阵",
+    "y = x1 + rng.normal(scale=0.3, size=80)",
+    "for a in [0.001, 0.1, 1, 10]:  # 扫描阿尔法",
+    "    m = Ridge(alpha=a).fit(X, y)  # 岭回归",
+    "    print(a, m.coef_.round(2))  # 系数路径",
+    "print(Lasso(alpha=0.1).fit(X, y).coef_.round(2))"
+   ],
+   "codeBadge": "scikit-learn",
+   "codeTitle": "02_ridge_lasso.py",
+   "cues": [
+    "多重共线性",
+    "系数震荡",
+    "岭回归",
+    "Lasso 稀疏"
+   ],
+   "id": "CollinearityRidgeLasso",
+   "output": "α变大系数趋稳，Lasso 留一个系数",
+   "subtitle": "系数路径 · 二范数惩罚 · 稀疏选择",
+   "text": "第二题复现多重共线性。让第二个特征几乎等于第一个特征加一点点噪声，真实关系其实很简单。但普通最小二乘会给出系数震荡：一正一负、数值很大，换一批数据就翻脸，因为两个特征在互相抢功劳。岭回归加入二范数惩罚，随着阿尔法变大，系数被压小并趋于平分，路径逐渐稳定。Lasso 用一范数惩罚，结果更干脆，Lasso 稀疏会把其中一个系数直接压到零，等于自动做特征选择。记住，震荡不是数据坏了，是信息重复了。",
+   "titleA": "多重共线性：",
+   "titleB": "系数震荡复现",
+   "titleC": "岭回归与 Lasso"
+  },
+  {
+   "badge": "03 / T-TEST & CI",
+   "cards": [
+    [
+     "单样本 t 检验",
+     "stats.ttest_1samp",
+     "样本均值对比标称值"
+    ],
+    [
+     "p 值",
+     "原假设下更极端的概率",
+     "不是原假设为真的概率"
+    ],
+    [
+     "标准误",
+     "s / 根号 n",
+     "均值估计的波动尺度"
+    ],
+    [
+     "置信区间",
+     "均值 ± t临界值×标准误",
+     "均值的合理范围"
+    ]
+   ],
+   "code": [
+    "import numpy as np  # 导入 NumPy",
+    "from scipy import stats  # 导入统计模块",
+    "rng = np.random.default_rng(0)  # 固定种子",
+    "sample = rng.normal(10.4, 2, size=30)  # 样本",
+    "t, p = stats.ttest_1samp(sample, 10)  # t检验",
+    "mean = sample.mean()  # 样本均值",
+    "se = sample.std(ddof=1) / np.sqrt(30)  # 标准误",
+    "lo, hi = stats.t.interval(0.95, 29, mean, se)",
+    "print(f\"t={t:.2f} p={p:.3f}\")  # t值与p值",
+    "print(f\"95%CI=({lo:.2f}, {hi:.2f})\")  # 区间"
+   ],
+   "codeBadge": "scipy.stats",
+   "codeTitle": "03_ttest_ci.py",
+   "cues": [
+    "单样本 t 检验",
+    "p 值",
+    "置信区间",
+    "标准误"
+   ],
+   "id": "TTestConfidenceInterval",
+   "output": "打印 t、p 值与 95% 置信区间",
+   "subtitle": "ttest_1samp · 标准误 · 95% 置信区间",
+   "text": "第三题做单样本 t 检验。假设产品标称均值是十，我们抽三十个样本，用 scipy 的 ttest_1samp 比较样本均值和十。输出里 p 值表示：如果原假设为真，看到这么极端结果的概率有多大。p 值小，只能说证据不利于原假设，不能读成原假设为真的概率。接着用标准误算百分之九十五置信区间，它给的是均值的合理范围。看区间是否包含十，和看 p 值是否小于零点零五，结论应该一致。检验回答有没有差异，区间回答差异有多大。",
+   "titleA": "t 检验实操：",
+   "titleB": "p 值怎么读",
+   "titleC": "置信区间怎么算"
+  },
+  {
+   "badge": "04 / BIAS-VARIANCE",
+   "cards": [
+    [
+     "高偏差",
+     "次数太低、模型僵硬",
+     "训练与验证误差都高"
+    ],
+    [
+     "甜蜜点",
+     "验证误差谷底",
+     "复杂度与数据刚好匹配"
+    ],
+    [
+     "高方差",
+     "次数过高、背噪声",
+     "训练误差低验证误差升"
+    ],
+    [
+     "系列收官",
+     "概率→矩阵→回归→推断",
+     "公式全部亲手跑过"
+    ]
+   ],
+   "code": [
+    "import numpy as np  # 导入 NumPy",
+    "rng = np.random.default_rng(0)  # 固定种子",
+    "x = np.linspace(-3, 3, 120)  # 自变量",
+    "y = np.sin(x) + rng.normal(0, 0.2, 120)",
+    "idx = rng.permutation(120)  # 打乱顺序",
+    "tr, te = idx[:84], idx[84:]  # 划分数据",
+    "for d in [1, 3, 6, 12, 20]:  # 多项式次数",
+    "    c = np.polyfit(x[tr], y[tr], d)  # 拟合",
+    "    etr = np.mean((y[tr]-np.polyval(c,x[tr]))**2)",
+    "    ete = np.mean((y[te]-np.polyval(c,x[te]))**2)",
+    "    print(d, round(etr,3), round(ete,3))"
+   ],
+   "codeBadge": "NumPy",
+   "codeTitle": "04_bias_variance.py",
+   "cues": [
+    "偏差-方差",
+    "训练误差",
+    "验证误差",
+    "系列收官"
+   ],
+   "id": "BiasVarianceFinale",
+   "output": "训练误差降，验证误差先降后升",
+   "subtitle": "多项式次数 · 训练/验证误差 · 系列收官",
+   "text": "最后一题画偏差-方差曲线。用正弦函数加噪声生成数据，划分训练集和验证集，再让多项式次数从一涨到二十。次数太低，模型太僵硬，训练误差和验证误差都高，这是高偏差。次数升高，两条误差一起下降。次数过高，训练误差继续变小，验证误差却掉头上升，模型开始背噪声，这是高方差。最优点就在验证误差的谷底。到这里系列收官：从概率分布、矩阵、回归、检验到正则化，你已经能把公式亲手跑成结果了。",
+   "titleA": "偏差-方差实验：",
+   "titleB": "次数越高越好？",
+   "titleC": "验证误差说了算"
+  },
+  {
+   "cheat": [
+    [
+     "第一步拼设计矩阵",
+     "β=(XᵀX)⁻¹Xᵀy，查 Xᵀ残差=0",
+     "解析解与 lstsq 对照"
+    ],
+    [
+     "第二步查共线性",
+     "Ridge 稳系数，Lasso 压零",
+     "震荡源于信息重复"
+    ],
+    [
+     "第三步读 p 值",
+     "ttest_1samp + 95% CI",
+     "检验管有没有，区间管多大"
+    ],
+    [
+     "第四步看验证误差",
+     "次数↑ 训练↓ 验证先↓后↑",
+     "选谷底，不选训练最优"
+    ]
+   ],
+   "cheatSub": "OLS · 正则化 · t 检验 · 偏差-方差",
+   "cheatTitle": "EP.06 手把手实战（二）速查卡",
+   "cues": [
+    "第一步拼设计矩阵",
+    "第二步查共线性",
+    "第三步读 p 值",
+    "第四步看验证误差"
+   ],
+   "id": "CheatSheet",
+   "text": "速查只记四步。第一步拼设计矩阵，别忘截距列，用解析解和 lstsq 互相验证，再查残差是否正交。第二步查共线性，系数一大一小正负震荡时，先想岭回归稳住，再用 Lasso 做稀疏选择。第三步读 p 值，同时报置信区间，检验管有没有，区间管有多大。第四步看验证误差，选模型永远看没见过的数据。把这张卡贴在屏幕边，实操时照着走。"
+  },
+  {
+   "id": "OutroTeaser",
+   "nextDesc": "换一个主题继续实战：先直觉，再公式，最后代码验证。",
+   "nextTitle": "下一集新系列",
+   "outroTitle": "纯数理统计与线性代数基础 · 全打通",
+   "text": "系列三到这里正式收官。六集走完，你手里已经有概率、矩阵、回归、推断和正则化一整套工具，而且每一件都亲手跑过代码。下一集新系列我们换一个主题继续实战，方法不变：先讲直觉，再推公式，最后写代码验证。把本集四个脚本保存好，它们就是你的模板库。我们下一集见。"
+  }
+ ]
+}
