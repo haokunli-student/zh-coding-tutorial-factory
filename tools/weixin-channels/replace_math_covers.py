@@ -12,6 +12,8 @@ import json
 import random
 import subprocess
 import sys
+import urllib.request
+from datetime import datetime, timezone
 import time
 from pathlib import Path
 
@@ -43,10 +45,64 @@ def save_state(state: dict) -> None:
     STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+FONT_URL = "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
+RELEASE_API = "https://api.github.com/repos/haokunli-student/zh-coding-tutorial-factory/releases/tags/ep-{eid}"
+
+
+def ensure_font() -> bool:
+    """public/fonts/NotoSansSC-VF.ttf 不在仓库里（CI 现下载）；缺失时本地补下，
+    否则 Remotion 渲染 404、封面中文可能变小方块。"""
+    font = ROOT / "public" / "fonts" / "NotoSansSC-VF.ttf"
+    if font.is_file() and font.stat().st_size > 1_000_000:
+        return True
+    print("⚠️ public/fonts/NotoSansSC-VF.ttf 缺失，正在下载（与 CI 同源）…")
+    try:
+        font.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(FONT_URL, font)
+        ok = font.is_file() and font.stat().st_size > 1_000_000
+        print("✅ 字体下载完成" if ok else "⚠️ 字体下载不完整，封面可能有小方块")
+        return ok
+    except Exception as e:
+        print(f"⚠️ 字体下载失败（{e}），本地渲染封面中文可能变小方块，请渲染后目检")
+        return False
+
+
+def try_release_cover(covers_dir: Path, eid: str) -> bool:
+    """Release 上的预渲染封面若比 covers-manifest 新则直接下载用；旧版不用。"""
+    manifest = ROOT / "templates" / "covers-manifest.json"
+    try:
+        req = urllib.request.Request(RELEASE_API.format(eid=eid),
+                                     headers={"Accept": "application/vnd.github+json",
+                                              "User-Agent": "replace-math-covers"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = json.load(r)
+        asset = next((a for a in data.get("assets", [])
+                      if a["name"] == f"{eid}-cover-3x4.png"), None)
+        if not asset:
+            return False
+        updated = datetime.fromisoformat(asset["updated_at"].replace("Z", "+00:00"))
+        manifest_mtime = datetime.fromtimestamp(manifest.stat().st_mtime, timezone.utc)
+        if updated <= manifest_mtime:
+            print(f"  {eid} Release 封面为旧版（{asset['updated_at']}），不用，本地渲染新版")
+            return False
+        dest = covers_dir / f"{eid}-cover-3x4.png"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(asset["browser_download_url"], dest)
+        print(f"✅ {eid} 已下载 Release 新封面（{asset['updated_at']}）")
+        return dest.is_file()
+    except Exception as e:
+        print(f"  {eid} Release 封面检查失败（{e}），走本地渲染")
+        return False
+
+
 def ensure_covers(covers_dir: Path, wanted: list) -> None:
     missing = [eid for _, eid, _ in wanted if not (covers_dir / f"{eid}-cover-3x4.png").is_file()]
     if not missing:
         return
+    missing = [eid for eid in missing if not try_release_cover(covers_dir, eid)]
+    if not missing:
+        return
+    ensure_font()
     print(f"渲染缺失的新封面: {', '.join(missing)}")
     subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "render_batch_covers.py"),
@@ -122,6 +178,63 @@ def find_episode_card(page, keywords: list[str]) -> dict:
             r["frame"] = fr
             return r
     return {"count": 0, "titles": []}
+
+
+def _main_content_ready(page) -> bool:
+    """主区域是否有稿件列表内容（白屏时只有侧边栏，文本很短）。"""
+    for fr in page.frames:
+        try:
+            txt = fr.evaluate("() => document.body ? document.body.innerText : ''") or ""
+        except Exception:
+            continue
+        if len(txt) > 300 and any(k in txt for k in ("EP.", "内容管理", "全部", "已发表", "视频")):
+            return True
+    return False
+
+
+def load_post_list(page, eid: str) -> None:
+    """健壮加载内容管理列表：先首页热身，再列表页；白屏 15s 刷新一次，
+    最长等 90s；仍无内容则截图到 out/ 并明确报错中止。"""
+    for url in ("https://channels.weixin.qq.com/platform/",
+                "https://channels.weixin.qq.com/platform/post/list"):
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        except Exception as e:
+            print(f"  打开 {url} 超时/异常（{e}），继续等待内容…")
+        try:
+            page.wait_for_load_state("networkidle", timeout=20000)
+        except Exception:
+            pass
+    deadline = time.time() + 90
+    reloaded = False
+    start = time.time()
+    while time.time() < deadline:
+        if _main_content_ready(page):
+            return
+        if not reloaded and time.time() - start > 15:
+            print("  列表页主区域仍为空（白屏），刷新一次…")
+            reloaded = True
+            try:
+                page.reload(wait_until="domcontentloaded", timeout=60000)
+            except Exception:
+                pass
+            try:
+                page.wait_for_load_state("networkidle", timeout=20000)
+            except Exception:
+                pass
+        page.wait_for_timeout(2000)
+    shot_dir = ROOT / "out"
+    shot_dir.mkdir(parents=True, exist_ok=True)
+    shot = shot_dir / f"channels-list-fail-{eid}-{int(time.time())}.png"
+    try:
+        page.screenshot(path=str(shot), full_page=True)
+    except Exception:
+        shot = None
+    raise SystemExit(
+        f"❌ {eid} 内容管理列表 90 秒未加载出稿件（主区域白屏），已中止、未做任何修改。"
+        + (f"截图: {shot}。" if shot else "")
+        + "请确认网络/代理后重跑；若浏览器里手动打开也白屏，先在视频号助手里刷新或重新扫码登录。")
+
 
 
 def open_editor(page, keywords: list[str]) -> None:
@@ -244,8 +357,7 @@ def run(args) -> int:
                 print(f"⏭ {eid} 已换过，跳过")
                 continue
             print(f"\n=== {eid} 换封面 ===")
-            page.goto("https://channels.weixin.qq.com/platform/post/list",
-                      wait_until="domcontentloaded")
+            load_post_list(page, eid)
             wp._settle_login(page, cfg)
             if not wp._is_logged_in(page, cfg):
                 raise SystemExit("❌ 视频号未登录：先跑 web_publisher.py login --platform weixin-channels 扫码，再重跑本脚本")
