@@ -7,41 +7,42 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "样本均值", 150);
-const CUE_1 = cueFrame(WORDS, "贝塞尔校正", 370);
-const CUE_2 = cueFrame(WORDS, "自由度", 590);
-const CUE_3 = cueFrame(WORDS, "偏度峰度", 810);
+const CUE_0 = cueFrame(WORDS, "线性组合的方差", 150);
+const CUE_1 = cueFrame(WORDS, "二倍协方差", 370);
+const CUE_2 = cueFrame(WORDS, "分散风险", 590);
+const CUE_3 = cueFrame(WORDS, "负相关", 810);
 
 const CARDS = [
-  { title: "样本均值", formula: "x̄=(1/n)Σxᵢ", desc: "估计总体期望 E[X]" },
-  { title: "样本方差", formula: "s²=Σ(xᵢ-x̄)²/(n-1)", desc: "贝塞尔校正，纠正低估" },
-  { title: "自由度", formula: "df=n-1", desc: "均值定下后少一个自由量" },
-  { title: "偏度峰度", formula: "skew / kurtosis", desc: "看尾巴方向与厚薄" }
+  { title: "和的方差", formula: "Var(X+Y)=VarX+VarY+2Cov(X,Y)", desc: "交叉项来自展开平方" },
+  { title: "加权组合", formula: "Var(wᵀX)=wᵀΣw", desc: "Σ 为协方差矩阵" },
+  { title: "正相关", formula: "Cov>0，组合波动被放大", desc: "同涨同跌，风险叠加" },
+  { title: "负相关", formula: "Cov<0，总方差被压低", desc: "分散风险的数学本质" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "from scipy import stats",
-  "x = np.array([2., 4, 4, 4, 5, 5, 7, 9])",
-  "print(x.mean())  # 样本均值5",
-  "print(x.var(ddof=1))  # n-1校正",
-  "print(x.var(ddof=0))  # 未校正偏小",
-  "print(stats.skew(x))  # 偏度",
-  "print(stats.kurtosis(x))  # 超额峰度"
+  "w = np.array([0.6, 0.4])  # 组合权重",
+  "# 两资产负相关，协方差为负",
+  "sigma = np.array([[0.04, -0.01],",
+  "                  [-0.01, 0.09]])",
+  "var = w @ sigma @ w  # 线性组合方差",
+  "print(f\"var={var:.4f}\")  # 含交叉项",
+  "print(f\"std={np.sqrt(var):.4f}\")",
+  "# 负协方差压低组合总方差"
 ];
 
 export const Scene3: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(8, 4 + activeIdx * 3);
+  const visibleLines = Math.min(9, 4 + activeIdx * 3);
   const accent = COLORS.emerald;
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / SAMPLE"
-      title={<>"样本估计："<span style={{ color: COLORS.amber }}>"为什么除以"</span>{" "}<span style={{ color: COLORS.emerald }}>"n 减一"</span></>}
-      subtitle="样本均值 · 贝塞尔校正 · 偏度峰度"
+      badge="03 / VARIANCE OF SUM"
+      title={<>"线性组合方差："<span style={{ color: COLORS.amber }}>"方差不能直接相加"</span>{" "}<span style={{ color: COLORS.emerald }}>"交叉项决定风险"</span></>}
+      subtitle="Var(X+Y) · 协方差矩阵 · 分散风险"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -58,8 +59,8 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_sample_stats.py"
-          badge="scipy.stats"
+          title="03_portfolio_var.py"
+          badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -67,7 +68,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["5.0 / 4.571 / 4.0 / 0.656 / -0.218"]}
+          output={["var=0.0240，std=0.1549  # 低于单资产波动"]}
         />
       </div>
     </SceneLayout>
