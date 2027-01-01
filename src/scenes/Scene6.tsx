@@ -5,7 +5,7 @@ import { Backdrop } from "../components/Backdrop";
 import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
-const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "下一集", 270);
+const CUE_NEXT = cueFrame(SCENES_AUDIO[5].words, "全闭环", 270);
 
 export const Scene6: React.FC = () => {
   const frame = useCurrentFrame();
@@ -18,15 +18,15 @@ export const Scene6: React.FC = () => {
       <Backdrop accent={COLORS.emerald} />
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingBottom: 140, gap: 32, opacity: enter, transform: `translateY(${interpolate(enter, [0, 1], [16, 0])}px)` }}>
         <div style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 800, color: COLORS.emerald, padding: "8px 22px", borderRadius: 999, background: "rgba(52,211,153,0.14)", border: `1.5px solid ${COLORS.emerald}66`, letterSpacing: 1.5 }}>
-          ML ALPHA · EP.03 COMPLETED
+          ML ALPHA · EP.04 FINALE
         </div>
         <div style={{ fontFamily: FONT_FAMILY, fontSize: 54, fontWeight: 900, color: COLORS.text, textAlign: "center", lineHeight: 1.25, maxWidth: 1400 }}>
-          异构模型与排名集成 · 全打通
+          量化ML精讲四集 · 完整闭环收官
         </div>
         <div style={{ opacity: teaserOn ? 1 : 0, transform: `scale(${interpolate(teaserPop, [0, 1], [0.94, 1])})`, borderRadius: 22, background: COLORS.card, border: `2px solid ${COLORS.cyan}`, padding: "26px 44px", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-          <div style={{ fontFamily: MONO_FAMILY, fontSize: 20, fontWeight: 900, color: COLORS.cyan }}>NEXT EPISODE</div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 36, fontWeight: 900, color: COLORS.text }}>EP.04 换手率、交易成本与因果平滑</div>
-          <div style={{ fontFamily: FONT_FAMILY, fontSize: 21, fontWeight: 700, color: COLORS.muted }}>为什么纸面收益会被手续费打穿？EMA 因果平滑与换手-成本前沿全解析。</div>
+          <div style={{ fontFamily: MONO_FAMILY, fontSize: 20, fontWeight: 900, color: COLORS.cyan }}>SERIES COMPLETE</div>
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 36, fontWeight: 900, color: COLORS.text }}>全系列 4 集研究闭环回顾</div>
+          <div style={{ fontFamily: FONT_FAMILY, fontSize: 21, fontWeight: 700, color: COLORS.muted }}>RankIC 评估 → Purge+Embargo 防泄露 → 排名集成 → EMA 换手成本前沿。</div>
         </div>
       </div>
     </div>

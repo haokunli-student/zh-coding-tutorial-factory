@@ -1,0 +1,289 @@
+{
+  "episodeId": "ml-alpha-ep04",
+  "ep": "04",
+  "cn": "四",
+  "seriesName": "量化ML系列",
+  "seriesLabel": "ML ALPHA · EP.04",
+  "seriesLabelPrefix": "ML ALPHA",
+  "collection": "量化ML精讲",
+  "workflow": {
+    "scores": {
+      "sceneTemplate": 2,
+      "paramConfig": 2,
+      "generatableContent": 2,
+      "coverTemplate": 2,
+      "publishCollection": 2,
+      "reuseCount": 2
+    },
+    "rationale": "与 ml-alpha-ep01..03 同构：4讲解+速查+收官总结、公式卡+代码窗、双行标题封面、合集量化ML精讲，直接复用脚手架。"
+  },
+  "biliTitle": "【量化ML精讲 EP.04】换手率、交易成本与因果EMA平滑：为什么纸面收益会被手续费打穿｜系列收官",
+  "tags": [
+    "量化投资",
+    "机器学习",
+    "换手率",
+    "交易成本",
+    "EMA",
+    "回测",
+    "Python",
+    "Pandas",
+    "因子研究",
+    "编程教程"
+  ],
+  "desc": "量化ML系列第4集（系列收官）：拆解单边换手率 0.5×Σ|w_t - w_{t-1}| 与基点费率（1 bps = 0.01%）如何把 0 bps 下的亮眼纸面收益在 10/20 bps 下直接打穿，如何用严格因果的 EMA 信号平滑抑制频繁翻多翻空，并通过 EMA-1 到 EMA-8 画出换手-成本前沿，找到净夏普与回撤的最优平衡点。",
+  "cover": {
+    "line1a": "扣费",
+    "line1b": "打穿",
+    "line2a": "因果",
+    "line2b": "平滑",
+    "leftFormula": "0 → 20 bps",
+    "leftDesc": "高换手净收益转负",
+    "rightFormula": "因果 EMA",
+    "rightDesc": "换手成本前沿寻优",
+    "footer": "单边换手率 · bps 成本 · 系列收官"
+  },
+  "scenes": [
+    {
+      "id": "TurnoverAndBpsCost",
+      "badge": "01 / TURNOVER & BPS",
+      "titleA": "纸面幻觉：",
+      "titleB": "单边换手率与",
+      "titleC": "bps 交易成本",
+      "subtitle": "TO_t = 0.5 × Σ|w_t - w_{t-1}| · 1 bps = 0.01%",
+      "cues": [
+        "单边换手率",
+        "基点",
+        "纸面收益",
+        "转负"
+      ],
+      "cards": [
+        [
+          "单边换手率",
+          "TO = 0.5 × Σ|w_t - w_{t-1}|",
+          "刻画每期调仓买卖的组合权重总变动"
+        ],
+        [
+          "基点费率 bps",
+          "1 bps = 0.01% = 1e-4",
+          "涵盖佣金、印花税、买卖价差与冲击成本"
+        ],
+        [
+          "摩擦损耗公式",
+          "net_t = gross_t - TO_t × c",
+          "高换手叠加双边费率会持续侵蚀净值"
+        ],
+        [
+          "多费率压力测试",
+          "0 / 10 / 20 bps",
+          "0 bps 亮眼的策略在 20 bps 下常直接转负"
+        ]
+      ],
+      "codeTitle": "01_turnover_cost.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import pandas as pd",
+        "# weights: 行=日期, 列=资产权重 (如多空各占 0.5)",
+        "turnover = 0.5 * weights.diff().abs().sum(axis=1).fillna(0)",
+        "for bps in [0, 10, 20]:   # 0 / 10 / 20 bps 压力测试",
+        "    cost = turnover * (bps * 1e-4)",
+        "    net_ret = gross_ret - cost",
+        "    sharpe = (net_ret.mean() / net_ret.std()) * (52 ** 0.5)",
+        "    print(f'{bps:2d} bps | TO={turnover.mean():.2f} | SR={sharpe:.2f}')"
+      ],
+      "output": " 0 bps | SR=1.65  ->  10 bps | SR=0.42  ->  20 bps | SR=-0.81",
+      "text": "很多策略在回测里夏普高达一点六，一上实盘却稳步亏钱，罪魁祸首就是忽略了交易摩擦。衡量调仓频繁程度的标准指标叫单边换手率，等于二分之一乘以当期权重减去上期权重的绝对值之和。把它乘上按基点计算的交易费率，也就是一个基点等于万分之一，包括手续费、滑点和买卖价差，就是每期实打实的摩擦成本。高频调仓策略在零基点下纸面收益极其好看，可一旦放到十基点甚至二十基点的真实费率下，净收益往往会直接转负。"
+    },
+    {
+      "id": "WhiplashDrag",
+      "badge": "02 / WHIPLASH DRAG",
+      "titleA": "高换手病根：",
+      "titleB": "频繁翻多翻空",
+      "titleC": "吃光阿尔法",
+      "subtitle": "原始横截面打分噪声大 · 边界资产反复进出",
+      "cues": [
+        "频繁翻多翻空",
+        "边界资产",
+        "摩擦损耗",
+        "净夏普"
+      ],
+      "cards": [
+        [
+          "打分抖动痛点",
+          "噪声导致排名乱跳",
+          "基本面未变，仅因微小波动就换仓"
+        ],
+        [
+          "边界资产震荡",
+          "前20%门槛反复进出",
+          "第19名与第21名来回切，贡献大量无效换手"
+        ],
+        [
+          "复利摩擦损耗",
+          "52周 × 高TO × 20bps",
+          "年化换手超 30 倍时，年化费用轻松破 6%"
+        ],
+        [
+          "实盘评估铁律",
+          "只看扣费后净夏普",
+          "毛收益再高，扛不住 10-20 bps 一律淘汰"
+        ]
+      ],
+      "codeTitle": "02_whiplash_drag.py",
+      "codeBadge": "numpy",
+      "code": [
+        "import numpy as np",
+        "# 统计信号相邻两期正负号反转比例（翻多翻空频率）",
+        "sign_flip = (np.sign(weights) != np.sign(weights.shift(1)))",
+        "flip_rate = sign_flip.mean().mean()",
+        "ann_to = turnover.mean() * 52   # 年化单边换手倍数",
+        "ann_drag_20 = ann_to * 0.0020   # 20 bps 年化成本拖累",
+        "print(f'Flip={flip_rate:.1%} | AnnTO={ann_to:.1f}x')",
+        "print(f'20bps Ann Drag = {ann_drag_20:.2%} / yr')"
+      ],
+      "output": "Flip=38.4% | AnnTO=34.2x | 20bps Ann Drag = 6.84% / yr",
+      "text": "为什么原始模型打分会带来这么恐怖的换手？因为金融特征每天都在抖动，直接用当期原始打分建仓，会导致组合频繁翻多翻空。尤其是卡在多空分组门槛附近的边界资产，这周排第十九名买进来，下周稍微回撤排到第二十一名又立刻卖出去，反复折腾却几乎没有新增信息。一年五十二周滚下来，年化单边换手轻松超过三十倍，光摩擦损耗就能吃掉六个百分点以上的年化收益，直接把原本亮眼的净夏普拖进负区间。"
+    },
+    {
+      "id": "CausalEMASmoothing",
+      "badge": "03 / CAUSAL EMA",
+      "titleA": "因果信号平滑：",
+      "titleB": "指数移动平均",
+      "titleC": "锁死未来信息",
+      "subtitle": "s_t = α·score_t + (1-α)·s_{t-1} · 只用过去与当期",
+      "cues": [
+        "指数移动平均",
+        "历史旧信号",
+        "严格因果",
+        "无效调仓"
+      ],
+      "cards": [
+        [
+          "EMA 递推公式",
+          "s_t = α·x_t + (1-α)·s_{t-1}",
+          "α = 2/(span+1)，本周新预测与旧信号融合"
+        ],
+        [
+          "严格因果约束",
+          "ewm(adjust=False)",
+          "只用过去与当期值，绝不居中平滑偷看未来"
+        ],
+        [
+          "抗抖动机制",
+          "单次噪声无法翻仓",
+          "信号必须连续多期一致，才推动权重转向"
+        ],
+        [
+          "降换手立竿见影",
+          "换手率腰斩以上",
+          "大幅削减无效调仓，同时保留核心趋势信号"
+        ]
+      ],
+      "codeTitle": "03_causal_ema.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import pandas as pd",
+        "# 按资产时间排序，做严格因果的指数移动平均 (EMA)",
+        "df = df.sort_values(['asset', 'date'])",
+        "span = 4   # 4周半衰平滑，α = 2 / (4 + 1) = 0.4",
+        "df['smooth_score'] = (",
+        "    df.groupby('asset')['ens_score']",
+        "      .transform(lambda s: s.ewm(span=span, adjust=False).mean())",
+        ")",
+        "# 严禁使用 rolling(center=True) —— 居中平滑会泄露未来！"
+      ],
+      "output": "EMA-4: Turnover 0.66 -> 0.24 (-64%) | 20bps Sharpe: -0.81 -> +0.78",
+      "text": "想压低换手又不想丢掉核心预测力，最经典的工程手法就是严格因果的指数移动平均，也就是 EMA 信号平滑。它的递推公式非常干净：把本周的新预测和上一期的历史旧信号按权重相加融合。全过程只依赖过去和当期数据，满足严格因果约束，绝不允许用居中窗口偷看未来。加上 EMA 之后，单次随机波动再也无法把资产轻易踢出持仓，大幅减少频繁翻多翻空的无效调仓，换手率常常直接腰斩。"
+    },
+    {
+      "id": "TurnoverCostFrontier",
+      "badge": "04 / COST FRONTIER",
+      "titleA": "换手-成本前沿：",
+      "titleB": "EMA-1 到 EMA-8",
+      "titleC": "寻找最优平衡",
+      "subtitle": "灵敏度 vs 滞后性 · 按目标费率网格寻优",
+      "cues": [
+        "换手成本前沿",
+        "预测灵敏度",
+        "滞后",
+        "平衡点"
+      ],
+      "cards": [
+        [
+          "窗口过短 (EMA-1)",
+          "灵敏但换手爆表",
+          "捕捉快信号能力强，但高费率下摩擦致命"
+        ],
+        [
+          "窗口过长 (EMA-8)",
+          "换手极低但信号滞后",
+          "反应太慢错过反转，毛收益与 IC 同步衰减"
+        ],
+        [
+          "换手-成本前沿",
+          "Span ∈ {1, 2, 4, 6, 8}",
+          "横轴画换手率，纵轴画不同 bps 下的净夏普"
+        ],
+        [
+          "最优平衡点",
+          "净夏普高 + 回撤稳",
+          "结合实盘费率档位锁定前沿拐点处的平滑窗口"
+        ]
+      ],
+      "codeTitle": "04_cost_frontier.py",
+      "codeBadge": "pandas",
+      "code": [
+        "for span in [1, 2, 4, 6, 8]:   # 扫描 EMA-1 到 EMA-8",
+        "    sig = raw_score.ewm(span=span, adjust=False).mean()",
+        "    w   = build_ls_weights(sig)",
+        "    to  = 0.5 * w.diff().abs().sum(axis=1).mean()",
+        "    sr10 = net_sharpe(w, fwd_ret, bps=10)",
+        "    sr20 = net_sharpe(w, fwd_ret, bps=20)",
+        "    mdd  = max_drawdown(w, fwd_ret, bps=20)",
+        "    print(f'EMA-{span} | TO={to:.2f} | SR10={sr10:.2f} SR20={sr20:.2f} MDD={mdd:.1%}')"
+      ],
+      "output": "EMA-4 | TO=0.24 | SR10=1.08 SR20=0.78 MDD=-9.4%  # 前沿最优点",
+      "text": "平滑窗口并不是越长越好，这里存在一条清晰的换手成本前沿。如果窗口太短，比如 EMA 一，预测灵敏度最高，但换手爆表、手续费吞噬利润；如果窗口太长，比如 EMA 八，虽然换手压得很低，但信号严重滞后，行情都走完了还没调仓，毛收益也会跟着衰减。正确做法是在验证集上系统扫描 EMA 一到 EMA 八，把零、十、二十基点下的净夏普和最大回撤画在同一张图上，锁定拐点处那个兼顾收益与摩擦的最优平衡点。"
+    },
+    {
+      "id": "CheatSheet",
+      "cheatTitle": "EP.04 交易摩擦与因果平滑速查卡",
+      "cheatSub": "算换手 · 测费率 · 因果平滑 · 寻最优前沿",
+      "cues": [
+        "第一步算换手",
+        "第二步测多费率",
+        "第三步做因果平滑",
+        "第四步寻最优前沿"
+      ],
+      "cheat": [
+        [
+          "单边换手率",
+          "0.5 × Σ|w_t - w_{t-1}|",
+          "乘以 bps 费率即每期真实交易摩擦损耗"
+        ],
+        [
+          "多费率压力测试",
+          "0 / 10 / 20 bps",
+          "剔除只在零费率下好看的纸面富贵策略"
+        ],
+        [
+          "严格因果 EMA",
+          "ewm(span=k, adjust=False)",
+          "只用过去与当期信号，抑制频繁翻多翻空"
+        ],
+        [
+          "换手-成本前沿",
+          "扫描 EMA-1 到 EMA-8",
+          "在灵敏度与滞后间找净夏普回撤最优平衡"
+        ]
+      ],
+      "text": "实盘摩擦四步速查。第一步算换手：用二分之一权重变化绝对值之和度量单边换手率，乘上基点费率算出真实摩擦。第二步测多费率：同时对比零、十、二十基点下的净收益，筛掉纸面富贵策略。第三步做因果平滑：用严格因果的 EMA 融合历史旧信号，大幅削减无效调仓。第四步寻最优前沿：扫描 EMA 一到 EMA 八，找到净夏普与最大回撤的最佳平衡点。"
+    },
+    {
+      "id": "OutroTeaser",
+      "outroTitle": "量化ML精讲四集 · 完整闭环收官",
+      "nextTitle": "全系列 4 集研究闭环回顾",
+      "nextDesc": "RankIC 评估 → Purge+Embargo 防泄露 → 排名集成 → EMA 换手成本前沿。",
+      "text": "到这里，量化机器学习精讲四集就全部收官了。我们从横截面排序指标 RankIC 和衰减曲线起步，用带清洗和隔离的滚动验证焊死未来泄露，用异构模型排名集成稳住方差，最后用严格因果 EMA 和换手成本前沿把纸面收益真正落地为扣费后的实盘净值，搭起了一套完整的量化研究全闭环。收藏合集随时复盘，我们下个系列见。"
+    }
+  ]
+}

@@ -7,42 +7,41 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "排名集成", 150);
-const CUE_1 = cueFrame(WORDS, "百分位排名", 370);
-const CUE_2 = cueFrame(WORDS, "统一尺度", 590);
-const CUE_3 = cueFrame(WORDS, "泛化能力", 810);
+const CUE_0 = cueFrame(WORDS, "换手成本前沿", 150);
+const CUE_1 = cueFrame(WORDS, "预测灵敏度", 370);
+const CUE_2 = cueFrame(WORDS, "滞后", 590);
+const CUE_3 = cueFrame(WORDS, "平衡点", 810);
 
 const CARDS = [
-  { title: "横截面转排名", formula: "rank(pct=True) ∈ (0, 1]", desc: "每期各自映射到均匀分布，天然去量纲" },
-  { title: "真正统一尺度", formula: "等方差、抗极端值", desc: "线性与树模型站在完全平等的起跑线上" },
-  { title: "误差抵消机制", formula: "Var(avg) < mean(Var)", desc: "异构模型预测误差低相关，平均后方差骤降" },
-  { title: "泛化能力跃升", formula: "ICIR 与多空夏普双升", desc: "兼顾线性稳健底盘与树模型非线性超额" }
+  { title: "窗口过短 (EMA-1)", formula: "灵敏但换手爆表", desc: "捕捉快信号能力强，但高费率下摩擦致命" },
+  { title: "窗口过长 (EMA-8)", formula: "换手极低但信号滞后", desc: "反应太慢错过反转，毛收益与 IC 同步衰减" },
+  { title: "换手-成本前沿", formula: "Span ∈ {1, 2, 4, 6, 8}", desc: "横轴画换手率，纵轴画不同 bps 下的净夏普" },
+  { title: "最优平衡点", formula: "净夏普高 + 回撤稳", desc: "结合实盘费率档位锁定前沿拐点处的平滑窗口" }
 ];
 
 const CODE_LINES = [
-  "import pandas as pd",
-  "models = ['pred_ridge', 'pred_lgb', 'pred_xgb']",
-  "# 1) 在每个横截面(date)内将各模型打分转为 0~1 百分位排名",
-  "rank_df = pd.DataFrame({",
-  "    m: df.groupby('date')[m].rank(pct=True) for m in models",
-  "})",
-  "# 2) 统一尺度后再做等权（或验证集稳健加权）平均",
-  "df['ens_score'] = rank_df.mean(axis=1)",
-  "print('Ensemble ICIR:', round(calc_icir(df, 'ens_score'), 2))"
+  "for span in [1, 2, 4, 6, 8]:   # 扫描 EMA-1 到 EMA-8",
+  "    sig = raw_score.ewm(span=span, adjust=False).mean()",
+  "    w   = build_ls_weights(sig)",
+  "    to  = 0.5 * w.diff().abs().sum(axis=1).mean()",
+  "    sr10 = net_sharpe(w, fwd_ret, bps=10)",
+  "    sr20 = net_sharpe(w, fwd_ret, bps=20)",
+  "    mdd  = max_drawdown(w, fwd_ret, bps=20)",
+  "    print(f'EMA-{span} | TO={to:.2f} | SR10={sr10:.2f} SR20={sr20:.2f} MDD={mdd:.1%}')"
 ];
 
 export const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(9, 4 + activeIdx * 3);
+  const visibleLines = Math.min(8, 4 + activeIdx * 3);
   const accent = COLORS.amber;
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / RANK AVERAGING"
-      title={<>排名集成：<span style={{ color: COLORS.amber }}>横截面百分位</span>{" "}<span style={{ color: COLORS.emerald }}>等尺融合</span></>}
-      subtitle="groupby('date').rank(pct=True) · 降方差提泛化"
+      badge="04 / COST FRONTIER"
+      title={<>换手-成本前沿：<span style={{ color: COLORS.amber }}>EMA-1 到 EMA-8</span>{" "}<span style={{ color: COLORS.emerald }}>寻找最优平衡</span></>}
+      subtitle="灵敏度 vs 滞后性 · 按目标费率网格寻优"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,7 +58,7 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_rank_averaging.py"
+          title="04_cost_frontier.py"
           badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
@@ -68,7 +67,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Ensemble ICIR: 0.54  # 高于任意单模 (Ridge 0.42 / LGBM 0.38)"]}
+          output={["EMA-4 | TO=0.24 | SR10=1.08 SR20=0.78 MDD=-9.4%  # 前沿最优点"]}
         />
       </div>
     </SceneLayout>

@@ -7,43 +7,41 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "岭回归", 150);
-const CUE_1 = cueFrame(WORDS, "L2 正则", 370);
-const CUE_2 = cueFrame(WORDS, "低方差", 590);
-const CUE_3 = cueFrame(WORDS, "强基线", 810);
+const CUE_0 = cueFrame(WORDS, "单边换手率", 150);
+const CUE_1 = cueFrame(WORDS, "基点", 370);
+const CUE_2 = cueFrame(WORDS, "纸面收益", 590);
+const CUE_3 = cueFrame(WORDS, "转负", 810);
 
 const CARDS = [
-  { title: "金融高噪痛点", formula: "SNR 极低易翻车", desc: "直接堆复杂模型往往是在拟合随机噪声" },
-  { title: "L2 正则惩罚", formula: "min ‖y-Xβ‖² + α‖β‖²", desc: "压缩共线性因子权重，防系数剧烈震荡" },
-  { title: "低方差优势", formula: "结构克制稳健", desc: "跨年份迁移能力强，不易被极端值带偏" },
-  { title: "上线强基线", formula: "Benchmark 铁律", desc: "复杂模型样本外打不过 Ridge 一律淘汰" }
+  { title: "单边换手率", formula: "TO = 0.5 × Σ|w_t - w_{t-1}|", desc: "刻画每期调仓买卖的组合权重总变动" },
+  { title: "基点费率 bps", formula: "1 bps = 0.01% = 1e-4", desc: "涵盖佣金、印花税、买卖价差与冲击成本" },
+  { title: "摩擦损耗公式", formula: "net_t = gross_t - TO_t × c", desc: "高换手叠加双边费率会持续侵蚀净值" },
+  { title: "多费率压力测试", formula: "0 / 10 / 20 bps", desc: "0 bps 亮眼的策略在 20 bps 下常直接转负" }
 ];
 
 const CODE_LINES = [
-  "from sklearn.pipeline import make_pipeline",
-  "from sklearn.preprocessing import StandardScaler",
-  "from sklearn.linear_model import Ridge",
-  "# 标准化 + L2 正则岭回归，仅在训练集 fit 防泄露",
-  "ridge = make_pipeline(",
-  "    StandardScaler(),",
-  "    Ridge(alpha=100.0)   # 大 alpha 强力压住金融噪声",
-  ")",
-  "ridge.fit(X_train, y_train)",
-  "pred_ridge = ridge.predict(X_test)"
+  "import pandas as pd",
+  "# weights: 行=日期, 列=资产权重 (如多空各占 0.5)",
+  "turnover = 0.5 * weights.diff().abs().sum(axis=1).fillna(0)",
+  "for bps in [0, 10, 20]:   # 0 / 10 / 20 bps 压力测试",
+  "    cost = turnover * (bps * 1e-4)",
+  "    net_ret = gross_ret - cost",
+  "    sharpe = (net_ret.mean() / net_ret.std()) * (52 ** 0.5)",
+  "    print(f'{bps:2d} bps | TO={turnover.mean():.2f} | SR={sharpe:.2f}')"
 ];
 
 export const Scene1: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(10, 4 + activeIdx * 3);
+  const visibleLines = Math.min(8, 4 + activeIdx * 3);
   const accent = COLORS.cyan;
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / LINEAR BASELINE"
-      title={<>线性强基线：<span style={{ color: COLORS.amber }}>Ridge 岭回归</span>{" "}<span style={{ color: COLORS.emerald }}>压住高噪声</span></>}
-      subtitle="L2 正则化 · 低方差 · 量化建模第一块试金石"
+      badge="01 / TURNOVER & BPS"
+      title={<>纸面幻觉：<span style={{ color: COLORS.amber }}>单边换手率与</span>{" "}<span style={{ color: COLORS.emerald }}>bps 交易成本</span></>}
+      subtitle="TO_t = 0.5 × Σ|w_t - w_{t-1}| · 1 bps = 0.01%"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -60,8 +58,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_ridge_baseline.py"
-          badge="sklearn"
+          title="01_turnover_cost.py"
+          badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -69,7 +67,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Ridge OOS RankIC = 0.0312 | ICIR = 0.42  # 稳健强基线"]}
+          output={[" 0 bps | SR=1.65  ->  10 bps | SR=0.42  ->  20 bps | SR=-0.81"]}
         />
       </div>
     </SceneLayout>

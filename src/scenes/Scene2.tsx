@@ -7,44 +7,41 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "梯度提升树", 150);
-const CUE_1 = cueFrame(WORDS, "非线性", 370);
-const CUE_2 = cueFrame(WORDS, "特征交互", 590);
-const CUE_3 = cueFrame(WORDS, "过拟合", 810);
+const CUE_0 = cueFrame(WORDS, "频繁翻多翻空", 150);
+const CUE_1 = cueFrame(WORDS, "边界资产", 370);
+const CUE_2 = cueFrame(WORDS, "摩擦损耗", 590);
+const CUE_3 = cueFrame(WORDS, "净夏普", 810);
 
 const CARDS = [
-  { title: "非线性门槛", formula: "分段阶梯拟合", desc: "捕捉极端估值、波动率区间等非单调效应" },
-  { title: "高阶特征交互", formula: "Vol × Momentum", desc: "自动发现不同市场状态下的因子条件失效" },
-  { title: "高噪过拟合风险", formula: "树深过大会背噪声", desc: "样本内完美无瑕，样本外 IC 断崖下跌" },
-  { title: "防过拟合三板斧", formula: "浅树 + 强正则 + 早停", desc: "max_depth=3~4、大 min_child、低学习率" }
+  { title: "打分抖动痛点", formula: "噪声导致排名乱跳", desc: "基本面未变，仅因微小波动就换仓" },
+  { title: "边界资产震荡", formula: "前20%门槛反复进出", desc: "第19名与第21名来回切，贡献大量无效换手" },
+  { title: "复利摩擦损耗", formula: "52周 × 高TO × 20bps", desc: "年化换手超 30 倍时，年化费用轻松破 6%" },
+  { title: "实盘评估铁律", formula: "只看扣费后净夏普", desc: "毛收益再高，扛不住 10-20 bps 一律淘汰" }
 ];
 
 const CODE_LINES = [
-  "import lightgbm as lgb, xgboost as xgb",
-  "lgbm = lgb.LGBMRegressor(",
-  "    n_estimators=300, learning_rate=0.03,",
-  "    max_depth=3, num_leaves=7, min_child_samples=80,",
-  "    subsample=0.8, colsample_bytree=0.7, reg_lambda=10.0,",
-  ")",
-  "xgbm = xgb.XGBRegressor(",
-  "    n_estimators=300, learning_rate=0.03, max_depth=3,",
-  "    min_child_weight=50, subsample=0.8, reg_lambda=10.0,",
-  ")",
-  "pred_lgb = lgbm.fit(X_tr, y_tr).predict(X_te)"
+  "import numpy as np",
+  "# 统计信号相邻两期正负号反转比例（翻多翻空频率）",
+  "sign_flip = (np.sign(weights) != np.sign(weights.shift(1)))",
+  "flip_rate = sign_flip.mean().mean()",
+  "ann_to = turnover.mean() * 52   # 年化单边换手倍数",
+  "ann_drag_20 = ann_to * 0.0020   # 20 bps 年化成本拖累",
+  "print(f'Flip={flip_rate:.1%} | AnnTO={ann_to:.1f}x')",
+  "print(f'20bps Ann Drag = {ann_drag_20:.2%} / yr')"
 ];
 
 export const Scene2: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(11, 4 + activeIdx * 3);
+  const visibleLines = Math.min(8, 4 + activeIdx * 3);
   const accent = COLORS.violet;
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / GBDT MODELS"
-      title={<>梯度提升树：<span style={{ color: COLORS.amber }}>捕捉非线性</span>{" "}<span style={{ color: COLORS.emerald }}>与特征交互</span></>}
-      subtitle="LightGBM / XGBoost · 表达力强但须严控过拟合"
+      badge="02 / WHIPLASH DRAG"
+      title={<>高换手病根：<span style={{ color: COLORS.amber }}>频繁翻多翻空</span>{" "}<span style={{ color: COLORS.emerald }}>吃光阿尔法</span></>}
+      subtitle="原始横截面打分噪声大 · 边界资产反复进出"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -61,8 +58,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_gbdt_models.py"
-          badge="lgbm / xgb"
+          title="02_whiplash_drag.py"
+          badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -70,7 +67,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["LGBM IC=0.0345 (ICIR 0.38) | XGB IC=0.0338 (ICIR 0.39)"]}
+          output={["Flip=38.4% | AnnTO=34.2x | 20bps Ann Drag = 6.84% / yr"]}
         />
       </div>
     </SceneLayout>
