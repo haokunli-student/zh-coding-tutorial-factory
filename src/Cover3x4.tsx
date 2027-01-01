@@ -60,7 +60,7 @@ export const Cover3x4: React.FC = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              数理基础系列 · 第 02 集
+              数理基础系列 · 第 03 集
             </span>
           </div>
           <div
@@ -76,7 +76,7 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            EP.02
+            EP.03
           </div>
         </div>
 
@@ -92,7 +92,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            数理基础第2集
+            数理基础第3集
           </div>
           <div
             style={{
@@ -103,7 +103,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            <span style={{ color: COLORS.emerald }}>协方差相关</span><span style={{ color: COLORS.cyan }}>条件概率</span>
+            <span style={{ color: COLORS.emerald }}>向量投影</span><span style={{ color: COLORS.cyan }}>矩阵性质</span>
           </div>
           <div
             style={{
@@ -115,7 +115,7 @@ export const Cover3x4: React.FC = () => {
               letterSpacing: -1,
             }}
           >
-            贝叶斯基础
+            特征分解直觉
           </div>
         </div>
 
@@ -166,12 +166,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                相关为零就是没关系
+                只把矩阵当数字表格
               </div>
               {[
-                { k: "ρ=0", v: "以为独立" },
-                { k: "协方差大", v: "以为关系强" },
-                { k: "阳性检出", v: "以为必患病" }
+                { k: "矩阵", v: "一堆数字" },
+                { k: "特征值", v: "难算的数" },
+                { k: "秩", v: "行列式大小" }
               ].map((r) => (
                 <div
                   key={r.k}
@@ -226,12 +226,12 @@ export const Cover3x4: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                先分清线性与全部依赖
+                矩阵是空间的变换
               </div>
               {[
-                { k: "ρ=0", v: "仅不相关" },
-                { k: "除以标准差", v: "去量纲比强弱" },
-                { k: "后验", v: "似然乘先验" }
+                { k: "矩阵", v: "旋转拉伸" },
+                { k: "特征向量", v: "不变方向" },
+                { k: "秩", v: "保留方向数" }
               ].map((r) => (
                 <div
                   key={r.k}
@@ -269,18 +269,18 @@ export const Cover3x4: React.FC = () => {
               whiteSpace: "nowrap",
             }}
           >
-            <span style={{ color: COLORS.cyan }}>协方差</span>{" "}
+            <span style={{ color: COLORS.cyan }}>内积投影</span>{" "}
             <span style={{ color: COLORS.amber }}>·</span>{" "}
-            <span style={{ color: COLORS.emerald }}>相关系数</span>{" "}
+            <span style={{ color: COLORS.emerald }}>半正定 PSD</span>{" "}
             <span style={{ color: COLORS.amber }}>·</span>{" "}
-            <span style={{ color: COLORS.violet }}>贝叶斯</span>
+            <span style={{ color: COLORS.violet }}>SVD 降维</span>
           </div>
         </div>
 
         {/* Footer Tags */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 14 }}>
-            {["NumPy", "SciPy", "多变量统计"].map((t) => (
+            {["线性代数", "NumPy", "主成分分析"].map((t) => (
               <div
                 key={t}
                 style={{

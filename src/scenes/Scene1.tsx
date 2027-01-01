@@ -7,41 +7,42 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "协方差", 150);
-const CUE_1 = cueFrame(WORDS, "皮尔逊相关系数", 370);
-const CUE_2 = cueFrame(WORDS, "去量纲", 590);
-const CUE_3 = cueFrame(WORDS, "斯皮尔曼秩相关", 810);
+const CUE_0 = cueFrame(WORDS, "内积", 150);
+const CUE_1 = cueFrame(WORDS, "L2 范数", 370);
+const CUE_2 = cueFrame(WORDS, "正交", 590);
+const CUE_3 = cueFrame(WORDS, "正交投影", 810);
 
 const CARDS = [
-  { title: "协方差", formula: "Cov(X,Y)=E[(X-EX)(Y-EY)]", desc: "正同向、负反向，带量纲" },
-  { title: "皮尔逊相关", formula: "ρ=Cov(X,Y)/(σX·σY)∈[-1,1]", desc: "去量纲，只测线性强弱" },
-  { title: "斯皮尔曼秩相关", formula: "先排名次再算皮尔逊", desc: "测单调关系，抗异常值" },
-  { title: "选用原则", formula: "线性用 ρ，单调或有异常用秩相关", desc: "先画散点图再选指标" }
+  { title: "内积", formula: "uᵀv = Σ uᵢvᵢ", desc: "量长度与夹角" },
+  { title: "L1 范数", formula: "‖u‖₁ = Σ|uᵢ|", desc: "网格距离" },
+  { title: "L2 范数", formula: "‖u‖₂ = √(Σuᵢ²)", desc: "箭头真实长度" },
+  { title: "正交投影", formula: "proj = (uᵀv/vᵀv)v", desc: "残差与 v 垂直" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "from scipy import stats",
-  "x = np.array([1., 2, 3, 4, 5])",
-  "y = np.array([2., 4, 5, 4, 5])",
-  "cov = np.cov(x, y, ddof=0)  # 协方差矩阵",
-  "rho = np.corrcoef(x, y)[0, 1]  # 皮尔逊",
-  "rho_s = stats.spearmanr(x, y).statistic",
-  "print(cov[0, 1], rho, rho_s)  # 输出三量"
+  "u = np.array([3., 4.])  # 向量 u",
+  "v = np.array([1., 0.])  # 向量 v",
+  "print(u @ v)  # 内积 = 3",
+  "print(np.linalg.norm(u, 1))  # L1 范数",
+  "print(np.linalg.norm(u))  # L2 范数 = 5",
+  "proj = (u @ v) / (v @ v) * v  # 投影",
+  "print(proj)  # [3. 0.] 影子",
+  "print(u - proj)  # 残差与 v 正交"
 ];
 
 export const Scene1: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(8, 4 + activeIdx * 3);
+  const visibleLines = Math.min(9, 4 + activeIdx * 3);
   const accent = COLORS.cyan;
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / COVARIANCE"
-      title={<>"协方差与相关："<span style={{ color: COLORS.amber }}>"方向看协方差"</span>{" "}<span style={{ color: COLORS.emerald }}>"强弱看相关系数"</span></>}
-      subtitle="Cov(X,Y) · Pearson ρ · Spearman 秩相关"
+      badge="01 / INNER PRODUCT"
+      title={<>"内积与范数："<span style={{ color: COLORS.amber }}>"正交看垂直"</span>{" "}<span style={{ color: COLORS.emerald }}>"投影取影子"</span></>}
+      subtitle="内积 · L1/L2 范数 · 正交投影"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -58,8 +59,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_cov_corr.py"
-          badge="numpy / scipy.stats"
+          title="01_projection.py"
+          badge="numpy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -67,7 +68,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["0.8 0.7746 0.7379  # 协方差、皮尔逊、斯皮尔曼"]}
+          output={["内积 3，L1=7，L2=5，投影 [3. 0.]"]}
         />
       </div>
     </SceneLayout>
