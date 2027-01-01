@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "内积与投影", code: "uᵀv=0 正交", desc: "投影残差垂直", cue: cueFrame(WORDS, "第一步看内积", 70), color: COLORS.cyan },
-  { num: "02", title: "秩与可逆", code: "满秩 det≠0", desc: "Ax=b 唯一解", cue: cueFrame(WORDS, "第二步查秩", 290), color: COLORS.violet },
-  { num: "03", title: "半正定 PSD", code: "wᵀΣw ≥ 0", desc: "协方差天然满足", cue: cueFrame(WORDS, "第三步验半正定", 510), color: COLORS.emerald },
-  { num: "04", title: "特征与 SVD", code: "Av=λv", desc: "保留大 λ 降维", cue: cueFrame(WORDS, "第四步找主轴", 730), color: COLORS.amber }
+  { num: "01", title: "① 看分布", code: "PMF/PDF + CDF + ppf", desc: "面积是概率，分位数反查", cue: cueFrame(WORDS, "第一步看分布", 70), color: COLORS.cyan },
+  { num: "02", title: "② 中心散布", code: "E[aX+bY] / Var(aX+b)=a²Var(X)", desc: "期望线性，方差缩放平方", cue: cueFrame(WORDS, "第二步算中心与散布", 290), color: COLORS.violet },
+  { num: "03", title: "③ 样本估计", code: "x̄, s²(ddof=1), skew/kurtosis", desc: "n-1 校正，再看偏度峰度", cue: cueFrame(WORDS, "第三步用样本估计", 510), color: COLORS.emerald },
+  { num: "04", title: "④ 不确定性", code: "SE=σ/√n", desc: "先查 iid，再谈精度", cue: cueFrame(WORDS, "第四步谈不确定性", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.03 线性代数速查卡" subtitle="内积投影 · 秩与可逆 · 半正定 · 特征分解" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.01 概率分布速查卡" subtitle="分布 → 期望方差 → 样本估计 → 极限定理" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

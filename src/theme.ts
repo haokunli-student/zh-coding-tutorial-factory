@@ -22,7 +22,7 @@ export const COLORS = {
 };
 
 export const FONT_FAMILY = "'NotoSansSC', 'Microsoft YaHei', sans-serif";
-export const MONO_FAMILY = "'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace";
+export const MONO_FAMILY = "'JetBrains Mono', 'Cascadia Code', 'Consolas', 'NotoSansSC', monospace";
 
 export function useNotoFont(): boolean {
   const [ready, setReady] = useState(false);

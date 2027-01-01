@@ -7,27 +7,27 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "对称矩阵", 150);
-const CUE_1 = cueFrame(WORDS, "半正定", 370);
-const CUE_2 = cueFrame(WORDS, "二次型", 590);
-const CUE_3 = cueFrame(WORDS, "协方差矩阵", 810);
+const CUE_0 = cueFrame(WORDS, "样本均值", 150);
+const CUE_1 = cueFrame(WORDS, "贝塞尔校正", 370);
+const CUE_2 = cueFrame(WORDS, "自由度", 590);
+const CUE_3 = cueFrame(WORDS, "偏度峰度", 810);
 
 const CARDS = [
-  { title: "对称矩阵", formula: "Aᵀ = A", desc: "协方差矩阵典型" },
-  { title: "二次型", formula: "wᵀΣw", desc: "组合的方差" },
-  { title: "半正定 PSD", formula: "wᵀΣw ≥ 0", desc: "对任意 w 成立" },
-  { title: "特征值判据", formula: "λᵢ ≥ 0", desc: "全非负即 PSD" }
+  { title: "样本均值", formula: "x̄=(1/n)Σxᵢ", desc: "估计总体期望 E[X]" },
+  { title: "样本方差", formula: "s²=Σ(xᵢ-x̄)²/(n-1)", desc: "贝塞尔校正，纠正低估" },
+  { title: "自由度", formula: "df=n-1", desc: "均值定下后少一个自由量" },
+  { title: "偏度峰度", formula: "skew / kurtosis", desc: "看尾巴方向与厚薄" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "X = np.random.randn(100, 3)  # 样本",
-  "Sigma = np.cov(X, rowvar=False)  # 协方差",
-  "print(np.allclose(Sigma, Sigma.T))  # 对称",
-  "w = np.array([0.5, -0.3, 0.2])  # 权重",
-  "print(w @ Sigma @ w)  # 二次型 >= 0",
-  "print(np.linalg.eigvalsh(Sigma))  # 特征值",
-  "# 特征值全非负 <=> 半正定 PSD"
+  "from scipy import stats",
+  "x = np.array([2., 4, 4, 4, 5, 5, 7, 9])",
+  "print(x.mean())  # 样本均值5",
+  "print(x.var(ddof=1))  # n-1校正",
+  "print(x.var(ddof=0))  # 未校正偏小",
+  "print(stats.skew(x))  # 偏度",
+  "print(stats.kurtosis(x))  # 超额峰度"
 ];
 
 export const Scene3: React.FC = () => {
@@ -39,9 +39,9 @@ export const Scene3: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / SYMMETRIC & PSD"
-      title={<>"对称矩阵："<span style={{ color: COLORS.amber }}>"半正定守方差"</span>{" "}<span style={{ color: COLORS.emerald }}>"二次型非负"</span></>}
-      subtitle="对称矩阵 · PSD · wᵀΣw ≥ 0"
+      badge="03 / SAMPLE"
+      title={<>"样本估计："<span style={{ color: COLORS.amber }}>"为什么除以"</span>{" "}<span style={{ color: COLORS.emerald }}>"n 减一"</span></>}
+      subtitle="样本均值 · 贝塞尔校正 · 偏度峰度"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -58,8 +58,8 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_psd.py"
-          badge="numpy"
+          title="03_sample_stats.py"
+          badge="scipy.stats"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -67,7 +67,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["对称 True，二次型非负，特征值全 >= 0"]}
+          output={["5.0 / 4.571 / 4.0 / 0.656 / -0.218"]}
         />
       </div>
     </SceneLayout>

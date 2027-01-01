@@ -7,28 +7,28 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "内积", 150);
-const CUE_1 = cueFrame(WORDS, "L2 范数", 370);
-const CUE_2 = cueFrame(WORDS, "正交", 590);
-const CUE_3 = cueFrame(WORDS, "正交投影", 810);
+const CUE_0 = cueFrame(WORDS, "随机变量", 150);
+const CUE_1 = cueFrame(WORDS, "概率密度函数", 370);
+const CUE_2 = cueFrame(WORDS, "累积分布函数", 590);
+const CUE_3 = cueFrame(WORDS, "九十分位数", 810);
 
 const CARDS = [
-  { title: "内积", formula: "uᵀv = Σ uᵢvᵢ", desc: "量长度与夹角" },
-  { title: "L1 范数", formula: "‖u‖₁ = Σ|uᵢ|", desc: "网格距离" },
-  { title: "L2 范数", formula: "‖u‖₂ = √(Σuᵢ²)", desc: "箭头真实长度" },
-  { title: "正交投影", formula: "proj = (uᵀv/vᵀv)v", desc: "残差与 v 垂直" }
+  { title: "PMF 离散", formula: "P(X=x)", desc: "柱高就是该取值的概率" },
+  { title: "PDF 连续", formula: "P(a≤X≤b)=∫ₐᵇ f(x)dx", desc: "面积才是概率，单点为零" },
+  { title: "CDF 累积", formula: "F(x)=P(X≤x)", desc: "从左累加，单调升到 1" },
+  { title: "分位数", formula: "qₚ=F⁻¹(p)", desc: "给定 p 反查横轴位置" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "u = np.array([3., 4.])  # 向量 u",
-  "v = np.array([1., 0.])  # 向量 v",
-  "print(u @ v)  # 内积 = 3",
-  "print(np.linalg.norm(u, 1))  # L1 范数",
-  "print(np.linalg.norm(u))  # L2 范数 = 5",
-  "proj = (u @ v) / (v @ v) * v  # 投影",
-  "print(proj)  # [3. 0.] 影子",
-  "print(u - proj)  # 残差与 v 正交"
+  "from scipy import stats",
+  "x = np.linspace(-3, 3, 7)  # 取样点",
+  "pdf = stats.norm.pdf(x)  # 密度看形状",
+  "cdf = stats.norm.cdf(x)  # 累积看面积",
+  "q90 = stats.norm.ppf(0.90)  # 90%分位数",
+  "print(np.round(pdf, 3))",
+  "print(np.round(cdf, 3))",
+  "print(f'q90={q90:.3f}')  # 约1.282"
 ];
 
 export const Scene1: React.FC = () => {
@@ -40,9 +40,9 @@ export const Scene1: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / INNER PRODUCT"
-      title={<>"内积与范数："<span style={{ color: COLORS.amber }}>"正交看垂直"</span>{" "}<span style={{ color: COLORS.emerald }}>"投影取影子"</span></>}
-      subtitle="内积 · L1/L2 范数 · 正交投影"
+      badge="01 / DISTRIBUTION"
+      title={<>"概率分布："<span style={{ color: COLORS.amber }}>"PDF 看形状"</span>{" "}<span style={{ color: COLORS.emerald }}>"CDF 看累积"</span></>}
+      subtitle="PDF/PMF · CDF · 分位数 Quantile"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +59,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_projection.py"
-          badge="numpy"
+          title="01_distribution.py"
+          badge="scipy.stats"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +68,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["内积 3，L1=7，L2=5，投影 [3. 0.]"]}
+          output={["q90=1.282  # 标准正态 90% 分位数"]}
         />
       </div>
     </SceneLayout>

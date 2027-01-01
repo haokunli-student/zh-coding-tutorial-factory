@@ -7,27 +7,27 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "线性变换", 150);
-const CUE_1 = cueFrame(WORDS, "秩", 370);
-const CUE_2 = cueFrame(WORDS, "满秩", 590);
-const CUE_3 = cueFrame(WORDS, "唯一解", 810);
+const CUE_0 = cueFrame(WORDS, "概率加权的平均值", 150);
+const CUE_1 = cueFrame(WORDS, "线性", 370);
+const CUE_2 = cueFrame(WORDS, "方差", 590);
+const CUE_3 = cueFrame(WORDS, "标准差西格玛", 810);
 
 const CARDS = [
-  { title: "线性变换", formula: "x → Ax", desc: "旋转拉伸压缩" },
-  { title: "秩", formula: "rank(A)", desc: "保留的独立方向" },
-  { title: "满秩可逆", formula: "det(A) ≠ 0", desc: "变换可完整撤销" },
-  { title: "Ax=b", formula: "满秩 → 唯一解", desc: "秩不足无解或多解" }
+  { title: "期望", formula: "E[X]=Σx·P(x) / ∫x·f(x)dx", desc: "概率加权平均，分布重心" },
+  { title: "线性性质", formula: "E[aX+bY]=aE[X]+bE[Y]", desc: "不要求 X、Y 独立" },
+  { title: "方差", formula: "Var(X)=E[(X-E[X])²]", desc: "离重心的平均平方距离" },
+  { title: "缩放规律", formula: "Var(aX+b)=a²Var(X)", desc: "平移不变，缩放要平方" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "A = np.array([[2., 1.], [1., 3.]])",
-  "b = np.array([5., 5.])  # 右端项",
-  "print(np.linalg.matrix_rank(A))  # 秩",
-  "print(np.linalg.det(A))  # 行列式非零",
-  "x = np.linalg.solve(A, b)  # 解 Ax=b",
-  "print(x)  # 唯一解 [2. 1.]",
-  "print(A @ x)  # 验证等于 b"
+  "rng = np.random.default_rng(0)",
+  "x = rng.normal(10, 2, 100000)  # 均值10",
+  "y = rng.normal(5, 1, 100000)  # 均值5",
+  "print(x.mean(), x.var())  # 约10和4",
+  "print((2*x + 3*y).mean())  # 约35",
+  "print((2*x + 3).var())  # 约16",
+  "print(x.std())  # 标准差约2"
 ];
 
 export const Scene2: React.FC = () => {
@@ -39,9 +39,9 @@ export const Scene2: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / MATRIX & RANK"
-      title={<>"矩阵即变换："<span style={{ color: COLORS.amber }}>"秩看信息"</span>{" "}<span style={{ color: COLORS.emerald }}>"满秩才可逆"</span></>}
-      subtitle="线性变换 · 秩 · Ax=b 唯一解"
+      badge="02 / EXPECTATION"
+      title={<>"期望方差："<span style={{ color: COLORS.amber }}>"期望是重心"</span>{" "}<span style={{ color: COLORS.emerald }}>"方差是散布"</span></>}
+      subtitle="E[aX+bY] · Var(aX+b)=a²Var(X)"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -58,8 +58,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_matrix_rank.py"
-          badge="numpy"
+          title="02_expectation.py"
+          badge="NumPy"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -67,7 +67,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["秩 2，行列式 5.0，唯一解 [2. 1.]"]}
+          output={["约 10.0 4.0 / 35.0 / 16.0 / 2.0"]}
         />
       </div>
     </SceneLayout>
