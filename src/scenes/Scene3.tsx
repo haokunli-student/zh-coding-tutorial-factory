@@ -19,6 +19,8 @@ const CARDS = [
   { title: "降换手立竿见影", formula: "换手率腰斩以上", desc: "大幅削减无效调仓，同时保留核心趋势信号" }
 ];
 
+const CARD_LINES: number[][] = [[2, 3, 4], [5, 6, 7], [7, 8, 9], [5, 6, 7, 8, 9]];
+
 const CODE_LINES = [
   "import pandas as pd",
   "# 按资产时间排序，做严格因果的指数移动平均 (EMA)",
@@ -34,20 +36,38 @@ const CODE_LINES = [
 export const Scene3: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
-  const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(9, 4 + activeIdx * 3);
+  // Pick the most recently triggered cue by timestamp (safe even if cues are non-monotonic)
+  let activeIdx = 0;
+  let bestCue = -1;
+  cueArr.forEach((c, idx) => {
+    if (frame >= c && c >= bestCue) {
+      bestCue = c;
+      activeIdx = idx;
+    }
+  });
+  const activeLines = CARD_LINES[activeIdx] || [9];
+  // Reveal code monotonically up to the furthest triggered card's block
+  const maxShownLine = cueArr.reduce((mx, c, idx) => {
+    if (frame >= c || idx === activeIdx) {
+      const seg = CARD_LINES[idx] || [];
+      const end = seg.length > 0 ? seg[seg.length - 1] : 0;
+      return Math.max(mx, end);
+    }
+    return mx;
+  }, activeLines[activeLines.length - 1] || 9);
+  const visibleLines = Math.min(9, Math.max(1, maxShownLine));
   const accent = COLORS.emerald;
   return (
     <SceneLayout
       accent={accent}
       badge="03 / CAUSAL EMA"
-      title={<>因果信号平滑：<span style={{ color: COLORS.amber }}>指数移动平均</span>{" "}<span style={{ color: COLORS.emerald }}>锁死未来信息</span></>}
+      title={<>{"因果信号平滑："}<span style={{ color: COLORS.amber }}>{"指数移动平均"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"锁死未来信息"}</span></>}
       subtitle="s_t = α·score_t + (1-α)·s_{t-1} · 只用过去与当期"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
-          const on = frame >= cueArr[idx];
           const cur = idx === activeIdx;
+          const on = cur || frame >= cueArr[idx];
           return (
             <div key={card.title} style={{ flex: 1, borderRadius: 16, padding: "14px 20px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 5, background: cur ? `${accent}1f` : "rgba(30,41,59,0.6)", border: `1.5px solid ${cur ? accent : "rgba(148,163,184,0.18)"}`, opacity: on ? 1 : 0.42 }}>
               <div style={{ fontFamily: FONT_FAMILY, fontSize: 19, fontWeight: 900, color: cur ? accent : COLORS.muted }}>{card.title}</div>
@@ -64,7 +84,7 @@ export const Scene3: React.FC = () => {
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
-          activeLines={[visibleLines]}
+          activeLines={activeLines}
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}

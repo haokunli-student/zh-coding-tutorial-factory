@@ -19,6 +19,8 @@ const CARDS = [
   { title: "最优平衡点", formula: "净夏普高 + 回撤稳", desc: "结合实盘费率档位锁定前沿拐点处的平滑窗口" }
 ];
 
+const CARD_LINES: number[][] = [[1, 2], [3, 4], [5, 6], [7, 8]];
+
 const CODE_LINES = [
   "for span in [1, 2, 4, 6, 8]:   # 扫描 EMA-1 到 EMA-8",
   "    sig = raw_score.ewm(span=span, adjust=False).mean()",
@@ -33,20 +35,38 @@ const CODE_LINES = [
 export const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
-  const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(8, 4 + activeIdx * 3);
+  // Pick the most recently triggered cue by timestamp (safe even if cues are non-monotonic)
+  let activeIdx = 0;
+  let bestCue = -1;
+  cueArr.forEach((c, idx) => {
+    if (frame >= c && c >= bestCue) {
+      bestCue = c;
+      activeIdx = idx;
+    }
+  });
+  const activeLines = CARD_LINES[activeIdx] || [8];
+  // Reveal code monotonically up to the furthest triggered card's block
+  const maxShownLine = cueArr.reduce((mx, c, idx) => {
+    if (frame >= c || idx === activeIdx) {
+      const seg = CARD_LINES[idx] || [];
+      const end = seg.length > 0 ? seg[seg.length - 1] : 0;
+      return Math.max(mx, end);
+    }
+    return mx;
+  }, activeLines[activeLines.length - 1] || 8);
+  const visibleLines = Math.min(8, Math.max(1, maxShownLine));
   const accent = COLORS.amber;
   return (
     <SceneLayout
       accent={accent}
       badge="04 / COST FRONTIER"
-      title={<>换手-成本前沿：<span style={{ color: COLORS.amber }}>EMA-1 到 EMA-8</span>{" "}<span style={{ color: COLORS.emerald }}>寻找最优平衡</span></>}
+      title={<>{"换手-成本前沿："}<span style={{ color: COLORS.amber }}>{"EMA-1 到 EMA-8"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"寻找最优平衡"}</span></>}
       subtitle="灵敏度 vs 滞后性 · 按目标费率网格寻优"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
-          const on = frame >= cueArr[idx];
           const cur = idx === activeIdx;
+          const on = cur || frame >= cueArr[idx];
           return (
             <div key={card.title} style={{ flex: 1, borderRadius: 16, padding: "14px 20px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 5, background: cur ? `${accent}1f` : "rgba(30,41,59,0.6)", border: `1.5px solid ${cur ? accent : "rgba(148,163,184,0.18)"}`, opacity: on ? 1 : 0.42 }}>
               <div style={{ fontFamily: FONT_FAMILY, fontSize: 19, fontWeight: 900, color: cur ? accent : COLORS.muted }}>{card.title}</div>
@@ -63,7 +83,7 @@ export const Scene4: React.FC = () => {
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
-          activeLines={[visibleLines]}
+          activeLines={activeLines}
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}

@@ -78,6 +78,12 @@
           "0 bps 亮眼的策略在 20 bps 下常直接转负"
         ]
       ],
+      "cardLines": [
+        [2, 3],
+        [4, 5],
+        [6, 6],
+        [7, 8]
+      ],
       "codeTitle": "01_turnover_cost.py",
       "codeBadge": "pandas",
       "code": [
@@ -127,6 +133,12 @@
           "只看扣费后净夏普",
           "毛收益再高，扛不住 10-20 bps 一律淘汰"
         ]
+      ],
+      "cardLines": [
+        [2, 3],
+        [4, 4],
+        [5, 6],
+        [7, 8]
       ],
       "codeTitle": "02_whiplash_drag.py",
       "codeBadge": "numpy",
@@ -178,6 +190,12 @@
           "大幅削减无效调仓，同时保留核心趋势信号"
         ]
       ],
+      "cardLines": [
+        [2, 4],
+        [5, 7],
+        [7, 9],
+        [5, 9]
+      ],
       "codeTitle": "03_causal_ema.py",
       "codeBadge": "pandas",
       "code": [
@@ -228,6 +246,12 @@
           "净夏普高 + 回撤稳",
           "结合实盘费率档位锁定前沿拐点处的平滑窗口"
         ]
+      ],
+      "cardLines": [
+        [1, 2],
+        [3, 4],
+        [5, 6],
+        [7, 8]
       ],
       "codeTitle": "04_cost_frontier.py",
       "codeBadge": "pandas",
