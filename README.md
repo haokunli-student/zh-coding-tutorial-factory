@@ -26,6 +26,22 @@ GitHub Actions (`ubuntu-latest`)
   在本机 Windows Self-Hosted Runner（标签 `self-hosted, windows, weixin-channels`，需保持在线）上，使用本地浏览器登录态 `~/.easel-browser-profiles/ChannelsProfile`（无需 Secret），经 `scripts/channels_ci_helper.py` 调用 `tools/weixin-channels/web_publisher.py` 自动上传 3:4 封面、设置不显示位置、合集（无则自动创建）与声明原创后发布微信视频号
 ```
 
+## 选题先评估，再做工作流，最后做视频
+
+每集开工前先评估选题能否变成可复用工作流（6 维度打分、结论分级见 [`docs/workflow-evaluation.md`](docs/workflow-evaluation.md)）：
+
+```text
+选题评估（workflow.scores 写进规格 JSON）
+  ──▶ 结论 reuse：直接用脚手架生成
+  ──▶ 结论 extend：先扩展脚手架/模板并推送 GitHub，再生成
+  ──▶ 结论 oneoff：手工做并在 rationale 说明原因
+python3 scripts/scaffold_episode.py templates/<spec>.json   # 生成 config + Scene1..6 + Cover3x4
+  ──▶ 推送 episode.config.json + src/** 触发渲染 ──▶ 双平台发布（封面规范、合集校验、防重复）
+```
+
+- `scripts/scaffold_episode.py`：选题规格 JSON → 本集骨架；未评估（缺 `workflow.scores`）拒绝生成。改脚手架/文档不触发重渲染。
+- `templates/`：选题规格示例（如 `math-ep04.spec.json`）。
+
 ## 一次性配置 B 站自动投稿 Secret
 
 在本机扫码生成 `cookies.json` 后，执行一次：
@@ -43,6 +59,8 @@ gh secret set BILI_COOKIES_B64 --repo haokunli-student/zh-coding-tutorial-factor
 - `src/Cover3x4.tsx`：`1080×1440` 3:4 封面（Remotion `Still`）
 - `src/components/`：`SceneLayout`（字幕安全区统一壳子）、`CodeWindow`（超长行字号自适应）、`KineticCaptions`、`Backdrop`、`ColorGrade`
 - `src/scenes/Scene1.tsx..Scene6.tsx`：固定命名的 6 个场景组件（每集原地覆盖，避免旧文件堆积）
+- `docs/workflow-evaluation.md`：选题工作流评估标准与流程顺序
+- `scripts/scaffold_episode.py`：选题规格 → 本集骨架生成器
 - `scripts/`：渲染用 `build_sfx_bgm.py`、`build_audio.py`、`verify_episode.py`、`render_previews.py`、`master_audio.py`、`open_review_issue.py`；发布用 `publish_bilibili.py`、`channels_ci_helper.py`（改发布脚本不会触发重渲染）
 - `.github/workflows/`：`render.yml` 云端自动渲染、发布 Release 与 Issue 回执；`publish-bilibili.yml` / `publish-weixin-channels.yml` 在审核 Issue 被批准后自动投稿
 - `GEMINI_PROMPT.md`：可直接复制给 Gemini C 端 App 的操作提示词
