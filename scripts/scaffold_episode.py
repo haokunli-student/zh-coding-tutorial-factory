@@ -28,6 +28,8 @@ const CARDS = [
 __CARDS__
 ];
 
+const CARD_LINES: number[][] = __CARDLINES__;
+
 const CODE_LINES = [
 __CODE__
 ];
@@ -35,8 +37,26 @@ __CODE__
 export const Scene__N__: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
-  const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(__NLINES__, 4 + activeIdx * 3);
+  // Pick the most recently triggered cue by timestamp (safe even if cues are non-monotonic)
+  let activeIdx = 0;
+  let bestCue = -1;
+  cueArr.forEach((c, idx) => {
+    if (frame >= c && c >= bestCue) {
+      bestCue = c;
+      activeIdx = idx;
+    }
+  });
+  const activeLines = CARD_LINES[activeIdx] || [__NLINES__];
+  // Reveal code monotonically up to the furthest triggered card's block
+  const maxShownLine = cueArr.reduce((mx, c, idx) => {
+    if (frame >= c || idx === activeIdx) {
+      const seg = CARD_LINES[idx] || [];
+      const end = seg.length > 0 ? seg[seg.length - 1] : 0;
+      return Math.max(mx, end);
+    }
+    return mx;
+  }, activeLines[activeLines.length - 1] || __NLINES__);
+  const visibleLines = Math.min(__NLINES__, Math.max(1, maxShownLine));
   const accent = __ACCENT__;
   return (
     <SceneLayout
@@ -47,8 +67,8 @@ export const Scene__N__: React.FC = () => {
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
-          const on = frame >= cueArr[idx];
           const cur = idx === activeIdx;
+          const on = cur || frame >= cueArr[idx];
           return (
             <div key={card.title} style={{ flex: 1, borderRadius: 16, padding: "14px 20px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 5, background: cur ? `${accent}1f` : "rgba(30,41,59,0.6)", border: `1.5px solid ${cur ? accent : "rgba(148,163,184,0.18)"}`, opacity: on ? 1 : 0.42 }}>
               <div style={{ fontFamily: FONT_FAMILY, fontSize: 19, fontWeight: 900, color: cur ? accent : COLORS.muted }}>{card.title}</div>
@@ -65,7 +85,7 @@ export const Scene__N__: React.FC = () => {
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
-          activeLines={[visibleLines]}
+          activeLines={activeLines}
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
@@ -77,12 +97,58 @@ export const Scene__N__: React.FC = () => {
 };
 '''
 
+def resolve_card_lines(sc):
+    """Map each knowledge card to 1-based code line numbers.
+
+    Uses explicit `cardLines` in spec if provided (each item is either [start, end]
+    inclusive range or an explicit list of line numbers), otherwise evenly partitions
+    non-import code lines across all cards so every card highlights a distinct block.
+    """
+    code = sc["code"]
+    n_lines = len(code)
+    n_cards = len(sc["cards"])
+    raw = sc.get("cardLines")
+    if raw is not None:
+        if len(raw) != n_cards:
+            raise ValueError(f"Scene {sc.get('id')}: cardLines length {len(raw)} != cards length {n_cards}")
+        out = []
+        for seg in raw:
+            if isinstance(seg, int):
+                lines = [seg]
+            elif len(seg) == 2 and seg[0] <= seg[1]:
+                lines = list(range(int(seg[0]), int(seg[1]) + 1))
+            else:
+                lines = [int(x) for x in seg]
+            lines = [x for x in lines if 1 <= x <= n_lines]
+            if not lines:
+                raise ValueError(f"Scene {sc.get('id')}: invalid cardLines entry {seg} for {n_lines} code lines")
+            out.append(lines)
+        return out
+
+    # Auto-partition fallback: skip leading import statements if enough body lines remain
+    start = 1
+    while start <= n_lines and re.match(r"^\s*(import |from \S+ import )", code[start - 1]):
+        start += 1
+    if n_lines - start + 1 < n_cards:
+        start = 1
+    body_len = n_lines - start + 1
+    out = []
+    for idx in range(n_cards):
+        s = start + (idx * body_len) // n_cards
+        e = start + ((idx + 1) * body_len) // n_cards - 1
+        if e < s:
+            e = s
+        out.append(list(range(s, min(e, n_lines) + 1)))
+    return out
+
 def scene_tsx(i, sc):
     cards = ",\n".join(f'  {{ title: {js(c[0])}, formula: {js(c[1])}, desc: {js(c[2])} }}' for c in sc["cards"])
     cues = "\n".join(f'const CUE_{j} = cueFrame(WORDS, {js(c)}, {150+j*220});' for j,c in enumerate(sc["cues"]))
     code = ",\n".join("  "+js(l) for l in sc["code"])
+    card_lines = resolve_card_lines(sc)
     out = SCENE_TPL
     for k,v in [("__I__",str(i)),("__N__",str(i+1)),("__CUES__",cues),("__CARDS__",cards),
+                ("__CARDLINES__",json.dumps(card_lines)),
                 ("__CODE__",code),("__NLINES__",str(len(sc["code"]))),("__ACCENT__",ACCENTS[i]),
                 ("__BADGE__",js(sc["badge"])),("__TITLEA__",js(sc["titleA"])),("__TITLEB__",js(sc["titleB"])),
                 ("__TITLEC__",js(sc["titleC"])),("__SUBTITLE__",js(sc["subtitle"])),
