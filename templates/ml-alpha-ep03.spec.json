@@ -1,0 +1,295 @@
+{
+  "episodeId": "ml-alpha-ep03",
+  "ep": "03",
+  "cn": "三",
+  "seriesName": "量化ML系列",
+  "seriesLabel": "ML ALPHA · EP.03",
+  "seriesLabelPrefix": "ML ALPHA",
+  "collection": "量化ML精讲",
+  "workflow": {
+    "scores": {
+      "sceneTemplate": 2,
+      "paramConfig": 2,
+      "generatableContent": 2,
+      "coverTemplate": 2,
+      "publishCollection": 2,
+      "reuseCount": 2
+    },
+    "rationale": "与 ml-alpha-ep01/02 同构：4讲解+速查+预告、公式卡+代码窗、双行标题封面、合集量化ML精讲，直接复用脚手架。"
+  },
+  "biliTitle": "【量化ML精讲 EP.03】异构模型对比与排名集成：Ridge vs LightGBM/XGBoost，为什么放弃直接加权",
+  "tags": [
+    "量化投资",
+    "机器学习",
+    "LightGBM",
+    "XGBoost",
+    "岭回归",
+    "模型集成",
+    "Python",
+    "Pandas",
+    "因子研究",
+    "编程教程"
+  ],
+  "desc": "量化ML系列第3集：拆解金融预测中为什么同时上线线性模型 Ridge（L2正则、低方差强基线）与梯度提升树 LightGBM/XGBoost（捕捉非线性与特征交互、需严控过拟合），并讲透为什么要用横截面百分位排名集成（Rank Averaging）替代直接加权原始预测值，附完整 Python 融合代码。",
+  "cover": {
+    "line1a": "异构",
+    "line1b": "互补",
+    "line2a": "排名",
+    "line2b": "集成",
+    "leftFormula": "直接加权 ŷ",
+    "leftDesc": "大尺度模型吞并基线",
+    "rightFormula": "Rank Avg",
+    "rightDesc": "统一百分位稳降方差",
+    "footer": "Ridge · LightGBM · XGBoost"
+  },
+  "scenes": [
+    {
+      "id": "RidgeStrongBaseline",
+      "badge": "01 / LINEAR BASELINE",
+      "titleA": "线性强基线：",
+      "titleB": "Ridge 岭回归",
+      "titleC": "压住高噪声",
+      "subtitle": "L2 正则化 · 低方差 · 量化建模第一块试金石",
+      "cues": [
+        "岭回归",
+        "L2 正则",
+        "低方差",
+        "强基线"
+      ],
+      "cards": [
+        [
+          "金融高噪痛点",
+          "SNR 极低易翻车",
+          "直接堆复杂模型往往是在拟合随机噪声"
+        ],
+        [
+          "L2 正则惩罚",
+          "min ‖y-Xβ‖² + α‖β‖²",
+          "压缩共线性因子权重，防系数剧烈震荡"
+        ],
+        [
+          "低方差优势",
+          "结构克制稳健",
+          "跨年份迁移能力强，不易被极端值带偏"
+        ],
+        [
+          "上线强基线",
+          "Benchmark 铁律",
+          "复杂模型样本外打不过 Ridge 一律淘汰"
+        ]
+      ],
+      "codeTitle": "01_ridge_baseline.py",
+      "codeBadge": "sklearn",
+      "code": [
+        "from sklearn.pipeline import make_pipeline",
+        "from sklearn.preprocessing import StandardScaler",
+        "from sklearn.linear_model import Ridge",
+        "# 标准化 + L2 正则岭回归，仅在训练集 fit 防泄露",
+        "ridge = make_pipeline(",
+        "    StandardScaler(),",
+        "    Ridge(alpha=100.0)   # 大 alpha 强力压住金融噪声",
+        ")",
+        "ridge.fit(X_train, y_train)",
+        "pred_ridge = ridge.predict(X_test)"
+      ],
+      "output": "Ridge OOS RankIC = 0.0312 | ICIR = 0.42  # 稳健强基线",
+      "text": "金融数据信噪比极低，一上来就堆复杂模型很容易翻车，所以第一步一定要先立一块强基线，首选带 L2 正则的岭回归 Ridge。它用一条线性超平面拟合全部特征，同时对系数平方和施加惩罚，把高度相关的因子权重整体向零压缩。正因为结构克制，岭回归的方差极低、极难被极端噪声带偏，能稳稳守住低方差底线。实盘研究里有一条铁律：任何更复杂的模型，如果在样本外连岭回归这道强基线都打不过，就根本没有上线资格。"
+    },
+    {
+      "id": "TreeModelsNonLinear",
+      "badge": "02 / GBDT MODELS",
+      "titleA": "梯度提升树：",
+      "titleB": "捕捉非线性",
+      "titleC": "与特征交互",
+      "subtitle": "LightGBM / XGBoost · 表达力强但须严控过拟合",
+      "cues": [
+        "梯度提升树",
+        "非线性",
+        "特征交互",
+        "过拟合"
+      ],
+      "cards": [
+        [
+          "非线性门槛",
+          "分段阶梯拟合",
+          "捕捉极端估值、波动率区间等非单调效应"
+        ],
+        [
+          "高阶特征交互",
+          "Vol × Momentum",
+          "自动发现不同市场状态下的因子条件失效"
+        ],
+        [
+          "高噪过拟合风险",
+          "树深过大会背噪声",
+          "样本内完美无瑕，样本外 IC 断崖下跌"
+        ],
+        [
+          "防过拟合三板斧",
+          "浅树 + 强正则 + 早停",
+          "max_depth=3~4、大 min_child、低学习率"
+        ]
+      ],
+      "codeTitle": "02_gbdt_models.py",
+      "codeBadge": "lgbm / xgb",
+      "code": [
+        "import lightgbm as lgb, xgboost as xgb",
+        "lgbm = lgb.LGBMRegressor(",
+        "    n_estimators=300, learning_rate=0.03,",
+        "    max_depth=3, num_leaves=7, min_child_samples=80,",
+        "    subsample=0.8, colsample_bytree=0.7, reg_lambda=10.0,",
+        ")",
+        "xgbm = xgb.XGBRegressor(",
+        "    n_estimators=300, learning_rate=0.03, max_depth=3,",
+        "    min_child_weight=50, subsample=0.8, reg_lambda=10.0,",
+        ")",
+        "pred_lgb = lgbm.fit(X_tr, y_tr).predict(X_te)"
+      ],
+      "output": "LGBM IC=0.0345 (ICIR 0.38) | XGB IC=0.0338 (ICIR 0.39)",
+      "text": "有了线性基线之后，为什么还要引入梯度提升树 LightGBM 和 XGBoost？因为真实市场的因子规律往往不是直线，而是带有明显的非线性门槛和特征交互，比如高波动环境下动量因子容易反转，低波动下才持续有效。树模型通过不断切分特征空间，天然擅长捕捉这种非线性关系和高阶特征交互。但硬币的另一面是自由度极高，在充满随机波动的金融数据上极易过拟合，因此必须严格限制树深、加大叶子最小样本数并配合早停机制。"
+    },
+    {
+      "id": "ScaleMismatchTrap",
+      "badge": "03 / SCALE TRAP",
+      "titleA": "直接加权坑：",
+      "titleB": "尺度差异大",
+      "titleC": "分布被吞并",
+      "subtitle": "异构模型输出量纲不同 · 简单平均失效",
+      "cues": [
+        "异构模型",
+        "打分尺度",
+        "分布形态",
+        "主导"
+      ],
+      "cards": [
+        [
+          "异构输出错配",
+          "std(ŷ_tree) >> std(ŷ_ridge)",
+          "不同模型的预测值量纲与波动幅度天差地别"
+        ],
+        [
+          "分布形态迥异",
+          "连续平滑 vs 阶梯肥尾",
+          "线性输出平滑对称，树模型输出易出尖峰"
+        ],
+        [
+          "隐性权重失衡",
+          "名义 50/50 实为 90/10",
+          "大尺度模型彻底主导结果，强基线被吞并"
+        ],
+        [
+          "直接加权后果",
+          "方差未降反升",
+          "丧失异构互补价值，集成效果不如单模"
+        ]
+      ],
+      "codeTitle": "03_scale_mismatch.py",
+      "codeBadge": "numpy",
+      "code": [
+        "import numpy as np",
+        "# 模拟同一期横截面上 Ridge 与 Tree 的原始输出",
+        "std_r = pred_ridge.std()   # 例: 0.0021 (紧凑平滑)",
+        "std_t = pred_lgb.std()     # 例: 0.0185 (跨度大 9 倍)",
+        "raw_avg = 0.5 * pred_ridge + 0.5 * pred_lgb",
+        "# 检查融合结果与各单模的相关性",
+        "c_r = np.corrcoef(raw_avg, pred_ridge)[0, 1]",
+        "c_t = np.corrcoef(raw_avg, pred_lgb)[0, 1]",
+        "print(f'corr(raw, Ridge)={c_r:.2f} | corr(raw, LGBM)={c_t:.2f}')"
+      ],
+      "output": "corr(raw, Ridge)=0.31 | corr(raw, LGBM)=0.99  # 基线被吞并!",
+      "text": "既然线性模型和树模型各有优劣，最自然的想法就是把异构模型集成起来。但千万别把它们的原始预测值直接相加或求平均！因为不同模型的打分尺度与分布形态差异极大：岭回归的输出可能是平滑的连续小数值，而树模型的叶子输出往往呈阶梯状且尾部跨度大得多。直接按原始数值加权，波动幅度更大的那个模型就会彻底主导最终结果，方差小的强基线被无声吞并，非但没起到互补作用，反而把整个集成的稳定性拉垮。"
+    },
+    {
+      "id": "RankAveraging",
+      "badge": "04 / RANK AVERAGING",
+      "titleA": "排名集成：",
+      "titleB": "横截面百分位",
+      "titleC": "等尺融合",
+      "subtitle": "groupby('date').rank(pct=True) · 降方差提泛化",
+      "cues": [
+        "排名集成",
+        "百分位排名",
+        "统一尺度",
+        "泛化能力"
+      ],
+      "cards": [
+        [
+          "横截面转排名",
+          "rank(pct=True) ∈ (0, 1]",
+          "每期各自映射到均匀分布，天然去量纲"
+        ],
+        [
+          "真正统一尺度",
+          "等方差、抗极端值",
+          "线性与树模型站在完全平等的起跑线上"
+        ],
+        [
+          "误差抵消机制",
+          "Var(avg) < mean(Var)",
+          "异构模型预测误差低相关，平均后方差骤降"
+        ],
+        [
+          "泛化能力跃升",
+          "ICIR 与多空夏普双升",
+          "兼顾线性稳健底盘与树模型非线性超额"
+        ]
+      ],
+      "codeTitle": "04_rank_averaging.py",
+      "codeBadge": "pandas",
+      "code": [
+        "import pandas as pd",
+        "models = ['pred_ridge', 'pred_lgb', 'pred_xgb']",
+        "# 1) 在每个横截面(date)内将各模型打分转为 0~1 百分位排名",
+        "rank_df = pd.DataFrame({",
+        "    m: df.groupby('date')[m].rank(pct=True) for m in models",
+        "})",
+        "# 2) 统一尺度后再做等权（或验证集稳健加权）平均",
+        "df['ens_score'] = rank_df.mean(axis=1)",
+        "print('Ensemble ICIR:', round(calc_icir(df, 'ens_score'), 2))"
+      ],
+      "output": "Ensemble ICIR: 0.54  # 高于任意单模 (Ridge 0.42 / LGBM 0.38)",
+      "text": "破解尺度错配的标准武器就是排名集成，也就是 Rank Averaging。做法非常优雅：在每一个交易日或每一周的横截面上，先把 Ridge、LightGBM 和 XGBoost 各自的预测打分，分别转换成零到一之间的百分位排名。这样无论原来谁的数值大、谁的尾部肥，全部被拉平到完全一致的统一尺度上，再对三组百分位排名做等权或稳健加权平均。既保留了树模型的非线性洞察，又借线性基线锚住方差，样本外 RankIC 和泛化能力都会显著跃升。"
+    },
+    {
+      "id": "CheatSheet",
+      "cheatTitle": "EP.03 异构模型对比与排名集成速查卡",
+      "cheatSub": "立基线 · 上树模 · 防吞并 · 排名融合",
+      "cues": [
+        "第一步立基线",
+        "第二步上树模",
+        "第三步防吞并",
+        "第四步做排融"
+      ],
+      "cheat": [
+        [
+          "Ridge 强基线",
+          "StandardScaler + L2",
+          "低方差抗金融高噪，所有复杂模型的基准线"
+        ],
+        [
+          "LightGBM / XGBoost",
+          "浅树 + 强正则 + 早停",
+          "挖掘非线性与特征交互，严防高噪过拟合"
+        ],
+        [
+          "禁用原始值直加",
+          "尺度与分布形态错配",
+          "避免大跨度模型吞并低方差基线"
+        ],
+        [
+          "Rank Averaging",
+          "groupby('date').rank(pct=True)",
+          "横截面转百分位再平均，稳降方差提泛化"
+        ]
+      ],
+      "text": "异构模型集成四步速查。第一步立基线：先跑带 L2 正则的岭回归，低方差抗噪声，建立不可逾越的基准线。第二步上树模：用 LightGBM 和 XGBoost 挖掘非线性与特征交互，同时严控树深防过拟合。第三步防吞并：绝不直接相加原始预测值，避免高尺度模型主导整体输出。第四步做排融：按横截面转成百分位排名后再平均，稳定方差并全面提升泛化能力。"
+    },
+    {
+      "id": "OutroTeaser",
+      "outroTitle": "异构模型与排名集成 · 全打通",
+      "nextTitle": "EP.04 换手率、交易成本与因果平滑",
+      "nextDesc": "为什么纸面收益会被手续费打穿？EMA 因果平滑与换手-成本前沿全解析。",
+      "text": "这一集我们用岭回归搭稳基线，用梯度提升树补足非线性，再用横截面排名集成完美解决了异构模型的尺度错配。但模型预测力再强，只要一进实盘扣手续费，纸面收益照样可能被高换手彻底打穿。下一集 EP.04 系列收官，我们拆解单边换手率、基点交易成本与严格因果的 EMA 信号平滑，带你在换手与成本前沿上找到实盘最优平衡点，我们下集见。"
+    }
+  ]
+}

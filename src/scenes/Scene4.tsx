@@ -7,28 +7,28 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "隔离期", 150);
-const CUE_1 = cueFrame(WORDS, "特征自相关", 370);
-const CUE_2 = cueFrame(WORDS, "冷却带", 590);
-const CUE_3 = cueFrame(WORDS, "Purge", 810);
+const CUE_0 = cueFrame(WORDS, "排名集成", 150);
+const CUE_1 = cueFrame(WORDS, "百分位排名", 370);
+const CUE_2 = cueFrame(WORDS, "统一尺度", 590);
+const CUE_3 = cueFrame(WORDS, "泛化能力", 810);
 
 const CARDS = [
-  { title: "隐性边界泄露", formula: "滚动特征跨期共享", desc: "20日动量/波动率在边界前后高度重合" },
-  { title: "Embargo 隔离期", formula: "强制留白 embargo 期", desc: "在清洗之后再加一段冷却带，彻底拉开距离" },
-  { title: "双锁分工对比", formula: "Purge vs Embargo", desc: "Purge 斩标签重叠，Embargo 断特征自相关" },
-  { title: "组合边界公式", formula: "gap = horizon + embargo", desc: "训练终点与测试起点间留足总安全缓冲带" }
+  { title: "横截面转排名", formula: "rank(pct=True) ∈ (0, 1]", desc: "每期各自映射到均匀分布，天然去量纲" },
+  { title: "真正统一尺度", formula: "等方差、抗极端值", desc: "线性与树模型站在完全平等的起跑线上" },
+  { title: "误差抵消机制", formula: "Var(avg) < mean(Var)", desc: "异构模型预测误差低相关，平均后方差骤降" },
+  { title: "泛化能力跃升", formula: "ICIR 与多空夏普双升", desc: "兼顾线性稳健底盘与树模型非线性超额" }
 ];
 
 const CODE_LINES = [
-  "def purged_embargo_wf(dates, min_tr=104, te_len=26,",
-  "                      horizon=4, embargo=2):",
-  "    gap = horizon + embargo   # 4周清洗 + 2周冷却隔离",
-  "    t = min_tr + gap",
-  "    while t + te_len <= len(dates):",
-  "        tr = dates[: t - gap]        # Purge + Embargo",
-  "        te = dates[t : t + te_len]   # 严格纯净测试集",
-  "        yield tr, te",
-  "        t += te_len"
+  "import pandas as pd",
+  "models = ['pred_ridge', 'pred_lgb', 'pred_xgb']",
+  "# 1) 在每个横截面(date)内将各模型打分转为 0~1 百分位排名",
+  "rank_df = pd.DataFrame({",
+  "    m: df.groupby('date')[m].rank(pct=True) for m in models",
+  "})",
+  "# 2) 统一尺度后再做等权（或验证集稳健加权）平均",
+  "df['ens_score'] = rank_df.mean(axis=1)",
+  "print('Ensemble ICIR:', round(calc_icir(df, 'ens_score'), 2))"
 ];
 
 export const Scene4: React.FC = () => {
@@ -40,9 +40,9 @@ export const Scene4: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / EMBARGO"
-      title={<>Embargo 隔离：<span style={{ color: COLORS.amber }}>冷却隔离带</span>{" "}<span style={{ color: COLORS.emerald }}>切断特征自相关</span></>}
-      subtitle="Purge 截标签重叠 · Embargo 断特征惯性"
+      badge="04 / RANK AVERAGING"
+      title={<>排名集成：<span style={{ color: COLORS.amber }}>横截面百分位</span>{" "}<span style={{ color: COLORS.emerald }}>等尺融合</span></>}
+      subtitle="groupby('date').rank(pct=True) · 降方差提泛化"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +59,8 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_purged_embargo_cv.py"
-          badge="python"
+          title="04_rank_averaging.py"
+          badge="pandas"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +68,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Train [0..103] | Gap [104..109] (4P+2E) | Test [110..135]"]}
+          output={["Ensemble ICIR: 0.54  # 高于任意单模 (Ridge 0.42 / LGBM 0.38)"]}
         />
       </div>
     </SceneLayout>

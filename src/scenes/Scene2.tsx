@@ -7,42 +7,44 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "滚动验证", 150);
-const CUE_1 = cueFrame(WORDS, "只看过去", 370);
-const CUE_2 = cueFrame(WORDS, "扩展窗口", 590);
-const CUE_3 = cueFrame(WORDS, "真实约束", 810);
+const CUE_0 = cueFrame(WORDS, "梯度提升树", 150);
+const CUE_1 = cueFrame(WORDS, "非线性", 370);
+const CUE_2 = cueFrame(WORDS, "特征交互", 590);
+const CUE_3 = cueFrame(WORDS, "过拟合", 810);
 
 const CARDS = [
-  { title: "Walk-Forward CV", formula: "沿时间轴向前推进", desc: "每折严格遵守 Train_end < Test_start" },
-  { title: "因果铁律", formula: "只看过去预测未来", desc: "所有特征缩放与选模都在训练集内完成" },
-  { title: "扩展 vs 滑动窗口", formula: "Expanding / Rolling", desc: "扩展积累全历史；滑动聚焦近期市场风格" },
-  { title: "真实世界约束", formula: "多折样本外拼接", desc: "检验策略跨越不同年份与牛熊周期的表现" }
+  { title: "非线性门槛", formula: "分段阶梯拟合", desc: "捕捉极端估值、波动率区间等非单调效应" },
+  { title: "高阶特征交互", formula: "Vol × Momentum", desc: "自动发现不同市场状态下的因子条件失效" },
+  { title: "高噪过拟合风险", formula: "树深过大会背噪声", desc: "样本内完美无瑕，样本外 IC 断崖下跌" },
+  { title: "防过拟合三板斧", formula: "浅树 + 强正则 + 早停", desc: "max_depth=3~4、大 min_child、低学习率" }
 ];
 
 const CODE_LINES = [
-  "def walk_forward_splits(dates, min_train=104, test_len=26):",
-  "    \"\"\"Expanding-window walk-forward on sorted unique dates.\"\"\"",
-  "    n = len(dates)",
-  "    t = min_train",
-  "    while t + test_len <= n:",
-  "        tr_dates = dates[:t]               # 仅用过去历史",
-  "        te_dates = dates[t : t + test_len] # 预测未来窗口",
-  "        yield tr_dates, te_dates",
-  "        t += test_len                      # 按测试步长前推"
+  "import lightgbm as lgb, xgboost as xgb",
+  "lgbm = lgb.LGBMRegressor(",
+  "    n_estimators=300, learning_rate=0.03,",
+  "    max_depth=3, num_leaves=7, min_child_samples=80,",
+  "    subsample=0.8, colsample_bytree=0.7, reg_lambda=10.0,",
+  ")",
+  "xgbm = xgb.XGBRegressor(",
+  "    n_estimators=300, learning_rate=0.03, max_depth=3,",
+  "    min_child_weight=50, subsample=0.8, reg_lambda=10.0,",
+  ")",
+  "pred_lgb = lgbm.fit(X_tr, y_tr).predict(X_te)"
 ];
 
 export const Scene2: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(9, 4 + activeIdx * 3);
+  const visibleLines = Math.min(11, 4 + activeIdx * 3);
   const accent = COLORS.violet;
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / WALK-FORWARD"
-      title={<>滚动验证：<span style={{ color: COLORS.amber }}>过去训练</span>{" "}<span style={{ color: COLORS.emerald }}>未来测试</span></>}
-      subtitle="Walk-Forward CV · 扩展窗口 vs 滑动窗口"
+      badge="02 / GBDT MODELS"
+      title={<>梯度提升树：<span style={{ color: COLORS.amber }}>捕捉非线性</span>{" "}<span style={{ color: COLORS.emerald }}>与特征交互</span></>}
+      subtitle="LightGBM / XGBoost · 表达力强但须严控过拟合"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +61,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_walk_forward.py"
-          badge="python"
+          title="02_gbdt_models.py"
+          badge="lgbm / xgb"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +70,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Fold 1: [0..103] -> [104..129] | Fold 2: [0..129] -> [130..155]"]}
+          output={["LGBM IC=0.0345 (ICIR 0.38) | XGB IC=0.0338 (ICIR 0.39)"]}
         />
       </div>
     </SceneLayout>

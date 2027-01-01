@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "禁用随机 K-Fold", code: "禁止 shuffle=True", desc: "打乱时间轴会导致用明天行情预测今天", cue: cueFrame(WORDS, "第一步禁随机", 70), color: COLORS.cyan },
-  { num: "02", title: "Walk-Forward 滚动", code: "Train_end < Test_start", desc: "严格过去训练、未来测试，多折样本外拼接", cue: cueFrame(WORDS, "第二步按时间滚", 290), color: COLORS.violet },
-  { num: "03", title: "Purge 清洗", code: "剔除 label_end > te_start", desc: "清除训练集末尾标签跨边界重叠的样本", cue: cueFrame(WORDS, "第三步做清洗", 510), color: COLORS.emerald },
-  { num: "04", title: "Embargo 隔离", code: "gap = horizon + embargo", desc: "边界留出冷却带，切断特征自相关泄露", cue: cueFrame(WORDS, "第四步加隔离", 730), color: COLORS.amber }
+  { num: "01", title: "Ridge 强基线", code: "StandardScaler + L2", desc: "低方差抗金融高噪，所有复杂模型的基准线", cue: cueFrame(WORDS, "第一步立基线", 70), color: COLORS.cyan },
+  { num: "02", title: "LightGBM / XGBoost", code: "浅树 + 强正则 + 早停", desc: "挖掘非线性与特征交互，严防高噪过拟合", cue: cueFrame(WORDS, "第二步上树模", 290), color: COLORS.violet },
+  { num: "03", title: "禁用原始值直加", code: "尺度与分布形态错配", desc: "避免大跨度模型吞并低方差基线", cue: cueFrame(WORDS, "第三步防吞并", 510), color: COLORS.emerald },
+  { num: "04", title: "Rank Averaging", code: "groupby('date').rank(pct=True)", desc: "横截面转百分位再平均，稳降方差提泛化", cue: cueFrame(WORDS, "第四步做排融", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.02 金融时序防泄露验证速查卡" subtitle="禁随机 · 滚动切 · Purge 清洗 · Embargo 隔离" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.03 异构模型对比与排名集成速查卡" subtitle="立基线 · 上树模 · 防吞并 · 排名融合" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;
