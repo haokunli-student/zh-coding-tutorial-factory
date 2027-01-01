@@ -7,28 +7,28 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[1].words;
-const CUE_0 = cueFrame(WORDS, "均方误差", 150);
-const CUE_1 = cueFrame(WORDS, "异常值", 370);
-const CUE_2 = cueFrame(WORDS, "RankIC", 590);
-const CUE_3 = cueFrame(WORDS, "单调排序", 810);
+const CUE_0 = cueFrame(WORDS, "滚动验证", 150);
+const CUE_1 = cueFrame(WORDS, "只看过去", 370);
+const CUE_2 = cueFrame(WORDS, "扩展窗口", 590);
+const CUE_3 = cueFrame(WORDS, "真实约束", 810);
 
 const CARDS = [
-  { title: "MSE / R² 痛点", formula: "mean((y - ŷ)²)", desc: "对幅度误差敏感，极值一拉就失真" },
-  { title: "金融收益肥尾", formula: "极端暴涨/暴跌", desc: "单个异常值即可主导皮尔逊相关" },
-  { title: "Spearman RankIC", formula: "corr(rank(ŷ), rank(y))", desc: "先转排名再算相关，天然抗异常值" },
-  { title: "单调排序力", formula: "IC > 0.03 即有价值", desc: "精准刻画预测高低与收益先后一致性" }
+  { title: "Walk-Forward CV", formula: "沿时间轴向前推进", desc: "每折严格遵守 Train_end < Test_start" },
+  { title: "因果铁律", formula: "只看过去预测未来", desc: "所有特征缩放与选模都在训练集内完成" },
+  { title: "扩展 vs 滑动窗口", formula: "Expanding / Rolling", desc: "扩展积累全历史；滑动聚焦近期市场风格" },
+  { title: "真实世界约束", formula: "多折样本外拼接", desc: "检验策略跨越不同年份与牛熊周期的表现" }
 ];
 
 const CODE_LINES = [
-  "import numpy as np",
-  "from scipy.stats import pearsonr, spearmanr",
-  "score = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=float)",
-  "ret   = np.array([-2, -1, 0, 1, 2, 3, 4, 50], dtype=float)",
-  "# 第 8 只资产极端暴涨 +50%，对比 Pearson 与 RankIC",
-  "p_ic = pearsonr(score, ret)[0]",
-  "r_ic = spearmanr(score, ret)[0]",
-  "print(f'Pearson IC = {p_ic:.3f}  |  RankIC = {r_ic:.3f}')",
-  "# 极端值改成 -50% 时 Pearson 崩塌，RankIC 依然稳健"
+  "def walk_forward_splits(dates, min_train=104, test_len=26):",
+  "    \"\"\"Expanding-window walk-forward on sorted unique dates.\"\"\"",
+  "    n = len(dates)",
+  "    t = min_train",
+  "    while t + test_len <= n:",
+  "        tr_dates = dates[:t]               # 仅用过去历史",
+  "        te_dates = dates[t : t + test_len] # 预测未来窗口",
+  "        yield tr_dates, te_dates",
+  "        t += test_len                      # 按测试步长前推"
 ];
 
 export const Scene2: React.FC = () => {
@@ -40,9 +40,9 @@ export const Scene2: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="02 / RANK IC"
-      title={<>放弃 MSE：<span style={{ color: COLORS.amber }}>用 RankIC 抗住</span>{" "}<span style={{ color: COLORS.emerald }}>极端异常值</span></>}
-      subtitle="Spearman 秩相关 · 对肥尾收益更稳健"
+      badge="02 / WALK-FORWARD"
+      title={<>滚动验证：<span style={{ color: COLORS.amber }}>过去训练</span>{" "}<span style={{ color: COLORS.emerald }}>未来测试</span></>}
+      subtitle="Walk-Forward CV · 扩展窗口 vs 滑动窗口"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +59,8 @@ export const Scene2: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="02_rank_ic.py"
-          badge="scipy.stats"
+          title="02_walk_forward.py"
+          badge="python"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +68,7 @@ export const Scene2: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["Pearson IC = 0.659  |  RankIC = 1.000  # 排序完全一致"]}
+          output={["Fold 1: [0..103] -> [104..129] | Fold 2: [0..129] -> [130..155]"]}
         />
       </div>
     </SceneLayout>

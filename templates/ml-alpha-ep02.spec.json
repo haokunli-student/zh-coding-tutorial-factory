@@ -1,0 +1,292 @@
+{
+  "episodeId": "ml-alpha-ep02",
+  "ep": "02",
+  "cn": "二",
+  "seriesName": "量化ML系列",
+  "seriesLabel": "ML ALPHA · EP.02",
+  "seriesLabelPrefix": "ML ALPHA",
+  "collection": "量化ML精讲",
+  "workflow": {
+    "scores": {
+      "sceneTemplate": 2,
+      "paramConfig": 2,
+      "generatableContent": 2,
+      "coverTemplate": 2,
+      "publishCollection": 2,
+      "reuseCount": 2
+    },
+    "rationale": "与 ml-alpha-ep01 同构：4讲解+速查+预告、公式卡+代码窗、双行标题封面、合集量化ML精讲，直接复用脚手架。"
+  },
+  "biliTitle": "【量化ML精讲 EP.02】金融时序防泄露验证：告别随机K-Fold，Purge清洗与Embargo隔离全打通",
+  "tags": [
+    "量化投资",
+    "机器学习",
+    "交叉验证",
+    "防泄露",
+    "时间序列",
+    "Python",
+    "Pandas",
+    "回测",
+    "因子研究",
+    "编程教程"
+  ],
+  "desc": "量化ML系列第2集：讲透为什么金融时间序列不能用普通随机 K-Fold（时间顺序与自相关导致回测虚高），如何搭建严格因果的 Walk-Forward 滚动验证，以及 Purge（剔除标签跨边界重叠样本）与 Embargo（冷却隔离期切断特征自相关）的本质区别与 Python 切分实现。",
+  "cover": {
+    "line1a": "严防",
+    "line1b": "泄露",
+    "line2a": "清洗",
+    "line2b": "隔离",
+    "leftFormula": "Random K-Fold",
+    "leftDesc": "偷看未来回测虚高",
+    "rightFormula": "Purge+Embargo",
+    "rightDesc": "切断重叠与自相关",
+    "footer": "滚动验证 · 清洗 · 隔离期"
+  },
+  "scenes": [
+    {
+      "id": "RandomKFoldLeak",
+      "badge": "01 / LEAKAGE TRAP",
+      "titleA": "随机 K-Fold：",
+      "titleB": "偷看明天行情",
+      "titleC": "回测必虚高",
+      "subtitle": "时间顺序与自相关 · 为什么绝对不能 shuffle=True",
+      "cues": [
+        "随机 K 折",
+        "时间顺序",
+        "自相关",
+        "回测虚高"
+      ],
+      "cards": [
+        [
+          "默认随机 K-Fold",
+          "KFold(shuffle=True)",
+          "假设样本独立同分布，随机打散切分"
+        ],
+        [
+          "严格时间顺序",
+          "t-1 → t → t+1",
+          "实盘只能站在今天，绝无可能预知明天"
+        ],
+        [
+          "强烈自相关",
+          "相邻日期高度黏连",
+          "打乱后训练集混入测试点前后相邻日"
+        ],
+        [
+          "回测虚高陷阱",
+          "样本外假繁荣",
+          "模型靠时间穿越作弊，一上实盘就失效"
+        ]
+      ],
+      "codeTitle": "01_kfold_leak.py",
+      "codeBadge": "sklearn",
+      "code": [
+        "from sklearn.model_selection import KFold",
+        "# 反面教材：对金融时序直接随机打乱切分",
+        "kf = KFold(n_splits=5, shuffle=True, random_state=42)",
+        "for tr_idx, te_idx in kf.split(df):",
+        "    tr_max = df.iloc[tr_idx]['date'].max()",
+        "    te_min = df.iloc[te_idx]['date'].min()",
+        "    print(f'Train max={tr_max} > Test min={te_min} !!')",
+        "    break",
+        "# 训练集覆盖了测试集之后的日期 -> 严重未来信息泄露"
+      ],
+      "output": "Train max=2025-12-26 > Test min=2021-01-08 !!  # 时间穿越",
+      "text": "很多人在金融数据上直接套用机器学习默认的随机 K 折交叉验证，结果样本外指标漂亮得离谱，一上实盘却立刻亏钱。根源在于金融数据具有严格的时间顺序和强烈的自相关：相邻交易日的价格、动量和波动率高度黏连。一旦把样本随机打乱，训练集里就会混进测试样本前后相邻的日期，相当于让模型偷看明天的行情去预测今天。这种时间穿越式的数据泄露，只会制造严重的回测虚高，让你误以为自己挖到了圣杯。"
+    },
+    {
+      "id": "WalkForwardCV",
+      "badge": "02 / WALK-FORWARD",
+      "titleA": "滚动验证：",
+      "titleB": "过去训练",
+      "titleC": "未来测试",
+      "subtitle": "Walk-Forward CV · 扩展窗口 vs 滑动窗口",
+      "cues": [
+        "滚动验证",
+        "只看过去",
+        "扩展窗口",
+        "真实约束"
+      ],
+      "cards": [
+        [
+          "Walk-Forward CV",
+          "沿时间轴向前推进",
+          "每折严格遵守 Train_end < Test_start"
+        ],
+        [
+          "因果铁律",
+          "只看过去预测未来",
+          "所有特征缩放与选模都在训练集内完成"
+        ],
+        [
+          "扩展 vs 滑动窗口",
+          "Expanding / Rolling",
+          "扩展积累全历史；滑动聚焦近期市场风格"
+        ],
+        [
+          "真实世界约束",
+          "多折样本外拼接",
+          "检验策略跨越不同年份与牛熊周期的表现"
+        ]
+      ],
+      "codeTitle": "02_walk_forward.py",
+      "codeBadge": "python",
+      "code": [
+        "def walk_forward_splits(dates, min_train=104, test_len=26):",
+        "    \"\"\"Expanding-window walk-forward on sorted unique dates.\"\"\"",
+        "    n = len(dates)",
+        "    t = min_train",
+        "    while t + test_len <= n:",
+        "        tr_dates = dates[:t]               # 仅用过去历史",
+        "        te_dates = dates[t : t + test_len] # 预测未来窗口",
+        "        yield tr_dates, te_dates",
+        "        t += test_len                      # 按测试步长前推"
+      ],
+      "output": "Fold 1: [0..103] -> [104..129] | Fold 2: [0..129] -> [130..155]",
+      "text": "要堵住时间穿越，第一步是把随机切分换成严格按时间向前推进的滚动验证，也就是 Walk Forward CV。每一次切分都坚持铁律：只看过去的数据做训练，只用未来的数据做测试，然后把时间切点沿着日历一步步往后推。常见有两种推进方式：一种是扩展窗口，训练集起点固定、历史越滚越厚；另一种是滑动窗口，只保留最近几年以适应市场风格切换。无论选哪一种，它都严格模拟了实盘里永远无法偷看未来的真实约束。"
+    },
+    {
+      "id": "PurgeOverlap",
+      "badge": "03 / PURGE",
+      "titleA": "Purge 清洗：",
+      "titleB": "剔除标签",
+      "titleC": "跨边界重叠",
+      "subtitle": "多期持有期收益 · 结算日必须早于测试起点",
+      "cues": [
+        "多周持有期",
+        "跨边界重叠",
+        "清洗",
+        "剔除"
+      ],
+      "cards": [
+        [
+          "多期标签结构",
+          "y_t = ret(t → t+h)",
+          "预测未来 h 周收益，标签横跨多个时间点"
+        ],
+        [
+          "跨边界重叠",
+          "t + h > test_start",
+          "训练集末尾样本的收益结算跨进了测试集"
+        ],
+        [
+          "Purge 清洗操作",
+          "tr_end = t - horizon",
+          "把所有标签区间触碰测试集的训练样本剔除"
+        ],
+        [
+          "安全验收线",
+          "label_end <= te_start",
+          "确保测试起点前所有训练标签已彻底落袋"
+        ]
+      ],
+      "codeTitle": "03_purge.py",
+      "codeBadge": "python",
+      "code": [
+        "horizon = 4   # 预测未来 4 周收益 (label_end = t + 4)",
+        "def purged_split(dates, split_idx, test_len, horizon=4):",
+        "    # 训练集末尾最后 horizon 期的标签跨入测试集，必须清洗剔除",
+        "    tr_end = split_idx - horizon",
+        "    tr_dates = dates[:tr_end]",
+        "    te_dates = dates[split_idx : split_idx + test_len]",
+        "    assert tr_end + horizon <= split_idx  # 零标签重叠",
+        "    return tr_dates, te_dates",
+        "tr, te = purged_split(all_dates, split_idx=104, test_len=26)"
+      ],
+      "output": "Purged Train: [0..99] (dropped 100..103) -> Test: [104..129]",
+      "text": "光做普通滚动切分还不够，因为量化预测的标签往往是多周持有期的未来收益，比如预测未来四周的涨跌幅。假设训练集最后一周的样本，它的标签计算用到了之后四周的行情，这就直接跨进了测试集的时间段，造成标签跨边界重叠。解决办法叫做清洗，也就是 Purge：把训练集末尾那些标签区间与测试集产生重叠的样本统统剔除掉。只要训练样本的收益结算日还没落定在测试起点之前，就绝不允许它留在训练集里。"
+    },
+    {
+      "id": "EmbargoCooldown",
+      "badge": "04 / EMBARGO",
+      "titleA": "Embargo 隔离：",
+      "titleB": "冷却隔离带",
+      "titleC": "切断特征自相关",
+      "subtitle": "Purge 截标签重叠 · Embargo 断特征惯性",
+      "cues": [
+        "隔离期",
+        "特征自相关",
+        "冷却带",
+        "Purge"
+      ],
+      "cards": [
+        [
+          "隐性边界泄露",
+          "滚动特征跨期共享",
+          "20日动量/波动率在边界前后高度重合"
+        ],
+        [
+          "Embargo 隔离期",
+          "强制留白 embargo 期",
+          "在清洗之后再加一段冷却带，彻底拉开距离"
+        ],
+        [
+          "双锁分工对比",
+          "Purge vs Embargo",
+          "Purge 斩标签重叠，Embargo 断特征自相关"
+        ],
+        [
+          "组合边界公式",
+          "gap = horizon + embargo",
+          "训练终点与测试起点间留足总安全缓冲带"
+        ]
+      ],
+      "codeTitle": "04_purged_embargo_cv.py",
+      "codeBadge": "python",
+      "code": [
+        "def purged_embargo_wf(dates, min_tr=104, te_len=26,",
+        "                      horizon=4, embargo=2):",
+        "    gap = horizon + embargo   # 4周清洗 + 2周冷却隔离",
+        "    t = min_tr + gap",
+        "    while t + te_len <= len(dates):",
+        "        tr = dates[: t - gap]        # Purge + Embargo",
+        "        te = dates[t : t + te_len]   # 严格纯净测试集",
+        "        yield tr, te",
+        "        t += te_len"
+      ],
+      "output": "Train [0..103] | Gap [104..109] (4P+2E) | Test [110..135]",
+      "text": "做完清洗之后，边界上还有一道隐性暗门，这就需要第二把锁：隔离期，也就是 Embargo。即使标签不再重叠，测试集开头那几周的特征——比如二十日动量或波动率——依然和训练集末尾存在强烈的特征自相关，模型还是能顺着惯性偷到便宜。因此我们在训练与测试边界之间，强行划出一段空白冷却带，把紧挨着边界的样本空出来不用。记住两者的分工：Purge 斩断的是标签跨界重叠，Embargo 切断的是相邻特征的隐性自相关。"
+    },
+    {
+      "id": "CheatSheet",
+      "cheatTitle": "EP.02 金融时序防泄露验证速查卡",
+      "cheatSub": "禁随机 · 滚动切 · Purge 清洗 · Embargo 隔离",
+      "cues": [
+        "第一步禁随机",
+        "第二步按时间滚",
+        "第三步做清洗",
+        "第四步加隔离"
+      ],
+      "cheat": [
+        [
+          "禁用随机 K-Fold",
+          "禁止 shuffle=True",
+          "打乱时间轴会导致用明天行情预测今天"
+        ],
+        [
+          "Walk-Forward 滚动",
+          "Train_end < Test_start",
+          "严格过去训练、未来测试，多折样本外拼接"
+        ],
+        [
+          "Purge 清洗",
+          "剔除 label_end > te_start",
+          "清除训练集末尾标签跨边界重叠的样本"
+        ],
+        [
+          "Embargo 隔离",
+          "gap = horizon + embargo",
+          "边界留出冷却带，切断特征自相关泄露"
+        ]
+      ],
+      "text": "防泄露验证四步速查。第一步禁随机：绝不对金融时序用普通随机 K 折，防止拿明天行情预测今天。第二步按时间滚：采用 Walk Forward 滚动切分，严格遵守过去训练、未来测试的因果铁律。第三步做清洗：用 Purge 剔除训练集末尾标签跨入测试集的重叠样本。第四步加隔离：在边界留出 Embargo 冷却隔离期，彻底切断相邻特征自相关带来的隐性泄露。"
+    },
+    {
+      "id": "OutroTeaser",
+      "outroTitle": "金融时序防泄露验证 · 全打通",
+      "nextTitle": "EP.03 异构模型对比与排名集成",
+      "nextDesc": "Ridge vs LightGBM / XGBoost：为什么横截面排名集成完胜直接加权。",
+      "text": "这一集我们用滚动验证加上 Purge 清洗和 Embargo 隔离，把金融机器学习最隐蔽的未来泄露漏洞彻底焊死了。有了可信的验证框架，接下来就该选模型了。下一集 EP.03，我们把线性岭回归 Ridge 和梯度提升树 LightGBM、XGBoost 拉到同一个赛场正面对比，讲清为什么异构模型要用横截面排名集成，而不是直接加权预测值，我们下集见。"
+    }
+  ]
+}

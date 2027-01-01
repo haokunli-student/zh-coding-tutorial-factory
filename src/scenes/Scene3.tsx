@@ -7,43 +7,42 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[2].words;
-const CUE_0 = cueFrame(WORDS, "ICIR", 150);
-const CUE_1 = cueFrame(WORDS, "稳定性", 370);
-const CUE_2 = cueFrame(WORDS, "标准差", 590);
-const CUE_3 = cueFrame(WORDS, "胜率", 810);
+const CUE_0 = cueFrame(WORDS, "多周持有期", 150);
+const CUE_1 = cueFrame(WORDS, "跨边界重叠", 370);
+const CUE_2 = cueFrame(WORDS, "清洗", 590);
+const CUE_3 = cueFrame(WORDS, "剔除", 810);
 
 const CARDS = [
-  { title: "单看均值陷阱", formula: "大起大落难实盘", desc: "+0.20 与 -0.18 交替，均值正但回撤惨" },
-  { title: "信息比率 ICIR", formula: "Mean(IC) / Std(IC)", desc: "每单位 IC 波动换来的平均预测力" },
-  { title: "显著性 t 值", formula: "t = ICIR × √T", desc: "期数 T 足够且 t > 2 才难归因于运气" },
-  { title: "正 IC 胜率", formula: "P(IC_t > 0)", desc: "长期稳定 > 55%，穿越牛熊更可靠" }
+  { title: "多期标签结构", formula: "y_t = ret(t → t+h)", desc: "预测未来 h 周收益，标签横跨多个时间点" },
+  { title: "跨边界重叠", formula: "t + h > test_start", desc: "训练集末尾样本的收益结算跨进了测试集" },
+  { title: "Purge 清洗操作", formula: "tr_end = t - horizon", desc: "把所有标签区间触碰测试集的训练样本剔除" },
+  { title: "安全验收线", formula: "label_end <= te_start", desc: "确保测试起点前所有训练标签已彻底落袋" }
 ];
 
 const CODE_LINES = [
-  "import numpy as np, pandas as pd",
-  "def eval_ic_series(ic: pd.Series):",
-  "    mean_ic = ic.mean()",
-  "    std_ic  = ic.std(ddof=1)",
-  "    icir    = mean_ic / std_ic",
-  "    t_stat  = icir * np.sqrt(len(ic))",
-  "    win_pct = (ic > 0).mean()",
-  "    return mean_ic, icir, t_stat, win_pct",
-  "m, ir, t, w = eval_ic_series(weekly_rank_ic)",
-  "print(f'IC={m:.4f} ICIR={ir:.2f} t={t:.2f} Win={w:.1%}')"
+  "horizon = 4   # 预测未来 4 周收益 (label_end = t + 4)",
+  "def purged_split(dates, split_idx, test_len, horizon=4):",
+  "    # 训练集末尾最后 horizon 期的标签跨入测试集，必须清洗剔除",
+  "    tr_end = split_idx - horizon",
+  "    tr_dates = dates[:tr_end]",
+  "    te_dates = dates[split_idx : split_idx + test_len]",
+  "    assert tr_end + horizon <= split_idx  # 零标签重叠",
+  "    return tr_dates, te_dates",
+  "tr, te = purged_split(all_dates, split_idx=104, test_len=26)"
 ];
 
 export const Scene3: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(10, 4 + activeIdx * 3);
+  const visibleLines = Math.min(9, 4 + activeIdx * 3);
   const accent = COLORS.emerald;
   return (
     <SceneLayout
       accent={accent}
-      badge="03 / ICIR"
-      title={<>预测稳定性：<span style={{ color: COLORS.amber }}>ICIR 与</span>{" "}<span style={{ color: COLORS.emerald }}>正 IC 胜率</span></>}
-      subtitle="ICIR = Mean(IC) / Std(IC) · 筛掉靠运气的伪信号"
+      badge="03 / PURGE"
+      title={<>Purge 清洗：<span style={{ color: COLORS.amber }}>剔除标签</span>{" "}<span style={{ color: COLORS.emerald }}>跨边界重叠</span></>}
+      subtitle="多期持有期收益 · 结算日必须早于测试起点"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -60,8 +59,8 @@ export const Scene3: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="03_icir.py"
-          badge="pandas"
+          title="03_purge.py"
+          badge="python"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -69,7 +68,7 @@ export const Scene3: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["IC=0.0380 ICIR=0.45 t=4.59 Win=63.5%  # 稳定有效信号"]}
+          output={["Purged Train: [0..99] (dropped 100..103) -> Test: [104..129]"]}
         />
       </div>
     </SceneLayout>

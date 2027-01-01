@@ -7,28 +7,28 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "衰减曲线", 150);
-const CUE_1 = cueFrame(WORDS, "保质期", 370);
-const CUE_2 = cueFrame(WORDS, "调仓频率", 590);
-const CUE_3 = cueFrame(WORDS, "换手", 810);
+const CUE_0 = cueFrame(WORDS, "隔离期", 150);
+const CUE_1 = cueFrame(WORDS, "特征自相关", 370);
+const CUE_2 = cueFrame(WORDS, "冷却带", 590);
+const CUE_3 = cueFrame(WORDS, "Purge", 810);
 
 const CARDS = [
-  { title: "IC 衰减定义", formula: "IC(h), h = 1w..8w", desc: "同一份预测对齐未来 h 周收益的 RankIC" },
-  { title: "快衰减信号", formula: "1w 高 · 2w 归零", desc: "保质期极短，必须高频调仓才能吃到" },
-  { title: "慢衰减信号", formula: "4w–8w 仍保持正 IC", desc: "预测红利持久，可降频持有省交易费" },
-  { title: "调仓决策", formula: "匹配半衰期与成本", desc: "低频换手就能保住绝大部分净收益" }
+  { title: "隐性边界泄露", formula: "滚动特征跨期共享", desc: "20日动量/波动率在边界前后高度重合" },
+  { title: "Embargo 隔离期", formula: "强制留白 embargo 期", desc: "在清洗之后再加一段冷却带，彻底拉开距离" },
+  { title: "双锁分工对比", formula: "Purge vs Embargo", desc: "Purge 斩标签重叠，Embargo 断特征自相关" },
+  { title: "组合边界公式", formula: "gap = horizon + embargo", desc: "训练终点与测试起点间留足总安全缓冲带" }
 ];
 
 const CODE_LINES = [
-  "import pandas as pd",
-  "decay = {}",
-  "for h in [1, 2, 4, 8]:   # 未来 1w / 2w / 4w / 8w",
-  "    fwd = df.groupby('asset')['close'].pct_change(h).shift(-h)",
-  "    ic_h = df.assign(fwd=fwd).groupby('date').apply(",
-  "        lambda g: g['score'].corr(g['fwd'], method='spearman')",
-  "    )",
-  "    decay[f'{h}w'] = round(float(ic_h.mean()), 4)",
-  "print('IC Decay:', decay)"
+  "def purged_embargo_wf(dates, min_tr=104, te_len=26,",
+  "                      horizon=4, embargo=2):",
+  "    gap = horizon + embargo   # 4周清洗 + 2周冷却隔离",
+  "    t = min_tr + gap",
+  "    while t + te_len <= len(dates):",
+  "        tr = dates[: t - gap]        # Purge + Embargo",
+  "        te = dates[t : t + te_len]   # 严格纯净测试集",
+  "        yield tr, te",
+  "        t += te_len"
 ];
 
 export const Scene4: React.FC = () => {
@@ -40,9 +40,9 @@ export const Scene4: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / IC DECAY"
-      title={<>信号保质期：<span style={{ color: COLORS.amber }}>1w 到 8w</span>{" "}<span style={{ color: COLORS.emerald }}>IC 衰减曲线</span></>}
-      subtitle="对齐多期未来收益 · 决定最优调仓频率"
+      badge="04 / EMBARGO"
+      title={<>Embargo 隔离：<span style={{ color: COLORS.amber }}>冷却隔离带</span>{" "}<span style={{ color: COLORS.emerald }}>切断特征自相关</span></>}
+      subtitle="Purge 截标签重叠 · Embargo 断特征惯性"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +59,8 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_ic_decay.py"
-          badge="pandas"
+          title="04_purged_embargo_cv.py"
+          badge="python"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +68,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["IC Decay: {'1w': 0.0412, '2w': 0.0365, '4w': 0.0281, '8w': 0.0140}"]}
+          output={["Train [0..103] | Gap [104..109] (4P+2E) | Test [110..135]"]}
         />
       </div>
     </SceneLayout>
