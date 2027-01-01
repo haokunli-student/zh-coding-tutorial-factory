@@ -1,0 +1,183 @@
+[
+  {
+    "episodeId": "math-ep01",
+    "ep": "01",
+    "seriesName": "数理基础系列",
+    "seriesLabel": "MATH SERIES · EP.01",
+    "cover": {
+      "cardMode": "contrast",
+      "line1a": "分布看",
+      "line1b": "形状",
+      "line2a": "期望看",
+      "line2b": "中心",
+      "leftFormula": "PDF 高度",
+      "leftDesc": "单点不是概率",
+      "rightFormula": "PDF 面积",
+      "rightDesc": "积分才是概率",
+      "footer": "概率分布 · 期望方差 · 极限定理"
+    }
+  },
+  {
+    "episodeId": "math-ep02",
+    "ep": "02",
+    "seriesName": "数理基础系列",
+    "seriesLabel": "MATH SERIES · EP.02",
+    "cover": {
+      "cardMode": "contrast",
+      "line1a": "相关",
+      "line1b": "为零",
+      "line2a": "不等于",
+      "line2b": "独立",
+      "leftFormula": "ρ = 0",
+      "leftDesc": "只排除线性关系",
+      "rightFormula": "相互独立",
+      "rightDesc": "排除一切依赖",
+      "footer": "协方差 · 相关性 · 贝叶斯更新"
+    }
+  },
+  {
+    "episodeId": "math-ep03",
+    "ep": "03",
+    "seriesName": "数理基础系列",
+    "seriesLabel": "MATH SERIES · EP.03",
+    "cover": {
+      "cardMode": "dual",
+      "line1a": "投影找",
+      "line1b": "最近",
+      "line2a": "特征找",
+      "line2b": "方向",
+      "leftFormula": "Av = λv",
+      "leftDesc": "方向不变，只伸缩",
+      "rightFormula": "秩 = 保留方向",
+      "rightDesc": "SVD 降维看主成分",
+      "footer": "正交投影 · 半正定 · 特征分解"
+    }
+  },
+  {
+    "episodeId": "math-ep04",
+    "ep": "04",
+    "seriesName": "数理基础系列",
+    "seriesLabel": "MATH SERIES · EP.04",
+    "cover": {
+      "cardMode": "dual",
+      "connector": "→",
+      "line1a": "投影找",
+      "line1b": "最近",
+      "line2a": "系数怕",
+      "line2b": "共线",
+      "leftFormula": "min ‖y−Xβ‖²",
+      "leftDesc": "残差与特征正交",
+      "rightFormula": "(XᵀX+λI)⁻¹",
+      "rightDesc": "岭回归稳住系数",
+      "footer": "OLS 回归 · 假设检验 · 偏差方差"
+    }
+  },
+  {
+    "episodeId": "math-ep05",
+    "ep": "05",
+    "seriesName": "数理基础系列",
+    "seriesLabel": "MATH SERIES · EP.05",
+    "cover": {
+      "cardMode": "dual",
+      "line1a": "阳性≠",
+      "line1b": "患病",
+      "line2a": "模拟跑出",
+      "line2b": "直觉",
+      "leftFormula": "P 1%→16.7%",
+      "leftDesc": "先验决定后验",
+      "rightFormula": "SE = σ/√n",
+      "rightDesc": "均值越抽越稳",
+      "footer": "模拟抽样 · CLT · 贝叶斯 · PCA"
+    }
+  },
+  {
+    "episodeId": "math-ep06",
+    "ep": "06",
+    "seriesName": "数理基础系列",
+    "seriesLabel": "MATH SERIES · EP.06",
+    "cover": {
+      "cardMode": "contrast",
+      "line1a": "系数震荡",
+      "line1b": "别慌",
+      "line2a": "正则化",
+      "line2b": "稳住它",
+      "leftFormula": "β̂ +99 / −98",
+      "leftDesc": "共线性在抢功劳",
+      "rightFormula": "(XᵀX+λI)⁻¹",
+      "rightDesc": "岭回归平分系数",
+      "footer": "OLS · 岭/Lasso · t检验 · 收官"
+    }
+  },
+  {
+    "episodeId": "ml-alpha-ep01",
+    "ep": "01",
+    "seriesName": "量化ML系列",
+    "seriesLabel": "ML ALPHA · EP.01",
+    "cover": {
+      "cardMode": "contrast",
+      "line1a": "不猜",
+      "line1b": "涨跌",
+      "line2a": "只排",
+      "line2b": "先后",
+      "leftFormula": "MSE / R²",
+      "leftDesc": "极值一拉就失真",
+      "rightFormula": "RankIC",
+      "rightDesc": "排序相关才稳健",
+      "footer": "横截面预测 · ICIR · IC 衰减"
+    }
+  },
+  {
+    "episodeId": "ml-alpha-ep02",
+    "ep": "02",
+    "seriesName": "量化ML系列",
+    "seriesLabel": "ML ALPHA · EP.02",
+    "cover": {
+      "cardMode": "contrast",
+      "line1a": "严防",
+      "line1b": "泄露",
+      "line2a": "清洗",
+      "line2b": "隔离",
+      "leftFormula": "Random K-Fold",
+      "leftDesc": "偷看未来回测虚高",
+      "rightFormula": "Purge+Embargo",
+      "rightDesc": "切断重叠与自相关",
+      "footer": "滚动验证 · 清洗 · 隔离期"
+    }
+  },
+  {
+    "episodeId": "ml-alpha-ep03",
+    "ep": "03",
+    "seriesName": "量化ML系列",
+    "seriesLabel": "ML ALPHA · EP.03",
+    "cover": {
+      "cardMode": "contrast",
+      "line1a": "异构",
+      "line1b": "互补",
+      "line2a": "排名",
+      "line2b": "集成",
+      "leftFormula": "直接加权 ŷ",
+      "leftDesc": "大尺度模型吞并基线",
+      "rightFormula": "Rank Avg",
+      "rightDesc": "统一百分位稳降方差",
+      "footer": "Ridge · LightGBM · XGBoost"
+    }
+  },
+  {
+    "episodeId": "ml-alpha-ep04",
+    "ep": "04",
+    "seriesName": "量化ML系列",
+    "seriesLabel": "ML ALPHA · EP.04",
+    "cover": {
+      "cardMode": "contrast",
+      "line1a": "扣费",
+      "line1b": "打穿",
+      "line2a": "因果",
+      "line2b": "平滑",
+      "leftFormula": "0 → 20 bps",
+      "leftDesc": "高换手净收益转负",
+      "rightFormula": "因果 EMA",
+      "rightDesc": "换手成本前沿寻优",
+      "footer": "单边换手率 · bps 成本 · 收官"
+    }
+  }
+]

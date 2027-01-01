@@ -259,7 +259,7 @@ export const Cover3x4: React.FC = () => {
     <AbsoluteFill style={{ width: 1080, height: 1440, backgroundColor: "#070D1A", fontFamily: FONT_FAMILY, overflow: "hidden" }}>
       {/* Ambient dual-tone glows */}
       <div style={{ position: "absolute", inset: 0, background: `radial-gradient(760px 620px at 82% 24%, ${ACCENT}24, transparent 66%), radial-gradient(760px 680px at 18% 82%, ${ACCENT2}20, transparent 68%)` }} />
-      {/* Subtle architectural grid & corner reticles */}
+      {/* Subtle architectural grid & decorative telemetry wave */}
       <svg width="1080" height="1440" viewBox="0 0 1080 1440" style={{ position: "absolute", inset: 0, opacity: 0.22 }}>
         <defs>
           <pattern id="coverGrid" width="60" height="60" patternUnits="userSpaceOnUse">
@@ -310,28 +310,28 @@ export const Cover3x4: React.FC = () => {
         {/* Accent divider */}
         <div style={{ marginTop: 22, height: 5, width: 220, borderRadius: 999, background: `linear-gradient(90deg, ${ACCENT}, ${ACCENT2}, transparent)` }} />
 
-        {/* Contrast cards with center transition badge */}
+        {/* Dual / Contrast cards with center connector */}
         <div style={{ marginTop: 28, position: "relative", display: "flex", gap: 26 }}>
-          <div style={{ flex: 1, borderRadius: 26, padding: "26px 32px", background: "linear-gradient(155deg, rgba(30,41,59,0.78), rgba(15,23,42,0.88))", border: "2px solid rgba(148,163,184,0.22)", boxShadow: "0 18px 42px rgba(0,0,0,0.45)", position: "relative", overflow: "hidden" }}>
-            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: "linear-gradient(90deg, rgba(248,113,113,0.75), rgba(148,163,184,0.25))" }} />
+          <div style={{ flex: 1, borderRadius: 26, padding: "26px 32px", background: "linear-gradient(155deg, rgba(30,41,59,0.78), rgba(15,23,42,0.88))", border: "2px solid __LEFTBORDER__", boxShadow: "0 18px 42px rgba(0,0,0,0.45)", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: "__LEFTBAR__" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: "rgba(226,232,240,0.68)", whiteSpace: "nowrap" }}>__LEFTFORMULA__</div>
-              <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "#F87171", background: "rgba(248,113,113,0.14)", borderRadius: 999, padding: "4px 12px" }}>✕</span>
+              <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: "__LEFTFORMULACOLOR__", whiteSpace: "nowrap" }}>__LEFTFORMULA__</div>
+              <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "__LEFTBADGECOLOR__", background: "__LEFTBADGEBG__", borderRadius: 999, padding: "4px 12px" }}>__LEFTBADGE__</span>
             </div>
-            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 800, color: "rgba(203,213,225,0.84)", lineHeight: 1.3 }}>__LEFTDESC__</div>
+            <div style={{ marginTop: 14, fontSize: 33, fontWeight: 800, color: "rgba(203,213,225,0.86)", lineHeight: 1.3 }}>__LEFTDESC__</div>
           </div>
 
           <div style={{ flex: 1, borderRadius: 26, padding: "26px 32px", background: `linear-gradient(155deg, ${ACCENT}24, rgba(15,23,42,0.92))`, border: `2px solid ${ACCENT}`, boxShadow: `0 18px 44px ${ACCENT}22`, position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: `linear-gradient(90deg, ${ACCENT}, ${ACCENT2})` }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ fontFamily: MONO_FAMILY, fontSize: 38, fontWeight: 900, color: ACCENT, whiteSpace: "nowrap" }}>__RIGHTFORMULA__</div>
-              <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "#34D399", background: "rgba(52,211,153,0.16)", borderRadius: 999, padding: "4px 12px" }}>✓</span>
+              <span style={{ fontFamily: MONO_FAMILY, fontSize: 22, fontWeight: 900, color: "__RIGHTBADGECOLOR__", background: "__RIGHTBADGEBG__", borderRadius: 999, padding: "4px 12px" }}>__RIGHTBADGE__</span>
             </div>
             <div style={{ marginTop: 14, fontSize: 33, fontWeight: 900, color: "#FFFFFF", lineHeight: 1.3 }}>__RIGHTDESC__</div>
           </div>
 
-          {/* Center arrow connector */}
-          <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 52, height: 52, borderRadius: 999, background: "#0B1220", border: `2px solid ${ACCENT}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO_FAMILY, fontSize: 26, fontWeight: 900, color: ACCENT, boxShadow: `0 0 22px ${ACCENT}44` }}>→</div>
+          {/* Center connector badge */}
+          <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 52, height: 52, borderRadius: 999, background: "#0B1220", border: `2px solid ${ACCENT}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO_FAMILY, fontSize: 26, fontWeight: 900, color: ACCENT, boxShadow: `0 0 22px ${ACCENT}44` }}>__CONNECTOR__</div>
         </div>
       </div>
 
@@ -357,7 +357,7 @@ export const Cover3x4: React.FC = () => {
 '''
 
 def cover_tsx(d):
-    """Two-line hook title + contrast cards in 16:9 safe band, plus 3:4 top/bottom framing."""
+    """Two-line hook title + dual/contrast cards in 16:9 safe band, plus 3:4 top/bottom framing."""
     c = d["cover"]
     ep_id = d.get("episodeId", "")
     default_acc, default_acc2 = "#FBBF24", "#38BDF8"
@@ -368,12 +368,37 @@ def cover_tsx(d):
     accent = c.get("accent", default_acc)
     accent2 = c.get("accent2", default_acc2)
     footer_tags = [t.strip() for t in re.split(r"[·•|]+", c.get("footer", "")) if t.strip()]
+    mode = c.get("cardMode", "contrast")
+    if mode == "dual":
+        left_border = f"{accent2}66"
+        left_bar = f"linear-gradient(90deg, {accent2}, {accent2}44)"
+        left_formula_color = accent2
+        left_badge, left_badge_color, left_badge_bg = c.get("leftBadge", "01"), accent2, f"{accent2}22"
+        right_badge, right_badge_color, right_badge_bg = c.get("rightBadge", "02"), accent, f"{accent}22"
+        connector = c.get("connector", "+")
+    else:
+        left_border = "rgba(148,163,184,0.22)"
+        left_bar = "linear-gradient(90deg, rgba(248,113,113,0.75), rgba(148,163,184,0.25))"
+        left_formula_color = "rgba(226,232,240,0.68)"
+        left_badge, left_badge_color, left_badge_bg = c.get("leftBadge", "✕"), "#F87171", "rgba(248,113,113,0.14)"
+        right_badge, right_badge_color, right_badge_bg = c.get("rightBadge", "✓"), "#34D399", "rgba(52,211,153,0.16)"
+        connector = c.get("connector", "→")
     out = COVER_TPL
     for k, v in [("__SERIESNAME__", d.get("seriesName", "数理基础系列")),
                  ("__SERIESLABEL__", d.get("seriesLabel", f'EP.{d["ep"]}')),
                  ("__EP__", d["ep"]),
                  ("__ACCENT__", accent), ("__ACCENT2__", accent2),
                  ("__FOOTERTAGS__", js(footer_tags)),
+                 ("__LEFTBORDER__", left_border),
+                 ("__LEFTBAR__", left_bar),
+                 ("__LEFTFORMULACOLOR__", left_formula_color),
+                 ("__LEFTBADGE__", left_badge),
+                 ("__LEFTBADGECOLOR__", left_badge_color),
+                 ("__LEFTBADGEBG__", left_badge_bg),
+                 ("__RIGHTBADGE__", right_badge),
+                 ("__RIGHTBADGECOLOR__", right_badge_color),
+                 ("__RIGHTBADGEBG__", right_badge_bg),
+                 ("__CONNECTOR__", connector),
                  ("__LINE1A__", c["line1a"]), ("__LINE1B__", c["line1b"]),
                  ("__LINE2A__", c["line2a"]), ("__LINE2B__", c["line2b"]),
                  ("__LEFTFORMULA__", c["leftFormula"]), ("__LEFTDESC__", c["leftDesc"]),

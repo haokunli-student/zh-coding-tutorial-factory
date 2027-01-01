@@ -139,15 +139,12 @@ def cmd_prepare(args: argparse.Namespace) -> None:
     print(f"  episode_id={ep_id}, title={title}, collection={collection or '(none)'}")
 
 
-COVER_DATA = {
-    "math-ep01": ("EP.01", "分布看形状", "期望看中心", ("PDF 高度", "不是概率"), ("PDF 面积", "才是概率"), "概率分布 · 期望方差 · 极限定理"),
-    "math-ep02": ("EP.02", "不相关", "不等于独立", ("ρ = 0", "只说明不线性相关"), ("相互独立", "是整个分布无关"), "协方差 · 相关性 · 贝叶斯基础"),
-    "math-ep03": ("EP.03", "投影找最近", "特征找方向", ("正交投影", "误差最小的那一点"), ("特征向量", "只伸缩，不转向"), "向量投影 · 矩阵性质 · 特征分解"),
-}
+# Cleared legacy Pillow overrides so all episodes use the upgraded Remotion 3:4 Release covers
+COVER_DATA: dict = {}
 
 
 def make_channels_cover(ep_id: str, out: pathlib.Path) -> bool:
-    """Generate a dedicated WeChat Channels 3:4 cover (1080x1440) with series name."""
+    """Optional Pillow fallback cover generator (unused when COVER_DATA is empty)."""
     data = COVER_DATA.get(ep_id)
     if not data:
         return False
