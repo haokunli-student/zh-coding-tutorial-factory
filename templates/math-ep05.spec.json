@@ -1,0 +1,297 @@
+{
+ "episodeId": "math-ep05",
+ "ep": "05",
+ "cn": "五",
+ "seriesName": "数理基础系列",
+ "seriesLabel": "MATH SERIES · EP.05",
+ "seriesLabelPrefix": "MATH SERIES",
+ "collection": "数理基础精讲",
+ "workflow": {
+  "scores": {
+   "sceneTemplate": 2,
+   "paramConfig": 2,
+   "generatableContent": 2,
+   "coverTemplate": 2,
+   "publishCollection": 2,
+   "reuseCount": 1
+  },
+  "rationale": "实战集与 EP.01-04 同构：4讲解+速查+预告、公式卡+代码窗、双行标题对照封面、合集数理基础精讲，直接复用脚手架；后续同构 EP.06 一集，reuseCount=1。"
+ },
+ "biliTitle": "【数理基础精讲 EP.05】手把手实战（一）：模拟抽样、CLT验证、贝叶斯更新与特征分解",
+ "tags": [
+  "数理统计",
+  "线性代数",
+  "概率论",
+  "Python",
+  "NumPy",
+  "SciPy",
+  "贝叶斯",
+  "中心极限定理",
+  "PCA",
+  "编程教程"
+ ],
+ "desc": "数理基础系列第5集：手把手实战演练（一）。用 NumPy 与 SciPy 模拟正态分布并对照直方图，模拟验证中心极限定理与标准误，算一遍疾病检测的贝叶斯更新，再用 np.cov 与 eigh 做协方差矩阵特征分解，全部代码可直接运行。",
+ "cover": {
+  "line1a": "阳性≠",
+  "line1b": "患病",
+  "line2a": "模拟跑出",
+  "line2b": "直觉",
+  "leftFormula": "P 1%→16.7%",
+  "leftDesc": "先验决定后验",
+  "rightFormula": "SE=σ/√n",
+  "rightDesc": "均值越抽越稳",
+  "footer": "模拟抽样 · CLT · 贝叶斯 · 特征分解"
+ },
+ "scenes": [
+  {
+   "id": "SimulateDistribution",
+   "badge": "01 / SIMULATION",
+   "titleA": "模拟分布：",
+   "titleB": "抽样对照 PDF",
+   "titleC": "分位数反查",
+   "subtitle": "default_rng · norm.pdf / cdf / ppf · 直方图",
+   "text": "这一集不讲新公式，全部动手跑代码。第一步用 NumPy 的随机数生成器抽十万个标准正态样本，均值约负零点零零四、标准差约一点零零四，先确认抽样没写错。再用 SciPy 的 norm 点 pdf 算概率密度，零点处约零点三九八九；norm 点 cdf 算累积概率，一点九六左边约百分之九十七点五；反过来 norm 点 ppf 给概率求分位数，零点九七五正好对应一点九六。最后把样本做成直方图，柱子高度和 pdf 曲线几乎重合，分布就从公式变成了看得见的形状。",
+   "cues": [
+    "随机数生成器",
+    "概率密度",
+    "累积概率",
+    "分位数"
+   ],
+   "cards": [
+    [
+     "抽样",
+     "rng.normal(0, 1, N)",
+     "先查均值与标准差"
+    ],
+    [
+     "密度 pdf",
+     "norm.pdf(0)≈0.3989",
+     "曲线高度不是概率"
+    ],
+    [
+     "累积 cdf",
+     "norm.cdf(1.96)≈0.975",
+     "左边面积即概率"
+    ],
+    [
+     "分位数 ppf",
+     "norm.ppf(0.975)=1.96",
+     "cdf 的逆运算"
+    ]
+   ],
+   "codeTitle": "01_simulate.py",
+   "codeBadge": "numpy + scipy.stats",
+   "code": [
+    "import numpy as np",
+    "from scipy.stats import norm",
+    "rng = np.random.default_rng(42)  # 种子",
+    "x = rng.normal(0, 1, 100000)  # 抽样",
+    "print(round(x.mean(), 4), round(x.std(), 4))",
+    "print(round(norm.pdf(0), 4))  # 概率密度",
+    "print(round(norm.cdf(1.96), 4))  # 累积概率",
+    "print(round(norm.ppf(0.975), 4))  # 分位数",
+    "h, e = np.histogram(x, bins=6,  # 直方图",
+    "                    range=(-3, 3), density=True)",
+    "print(np.round(h, 3))  # 对照 pdf 高度"
+   ],
+   "output": "-0.0042 1.0037 | pdf(0)=0.3989 | ppf(0.975)=1.96"
+  },
+  {
+   "id": "CltSimulation",
+   "badge": "02 / CLT LAB",
+   "titleA": "CLT 验证：",
+   "titleB": "均值越抽越稳",
+   "titleC": "标准误对数值",
+   "subtitle": "指数分布抽样 · 样本均值 · 标准误 1/√n",
+   "text": "中心极限定理别只背结论，模拟一遍就信了。原分布故意选右偏的指数分布，均值和标准差都是一。每次抽 n 个数求样本均值，重复两万次，再看这些均值的标准差，也就是标准误。n 等于一时约零点九九四，n 等于五时约零点四五，n 等于三十时约零点一八四，n 等于一百时约零点一零零，和理论值一除以根号 n 几乎逐项对上。同时均值的直方图从右偏慢慢变成钟形：样本量越大，均值越稳、越像正态，这就是定理的全部直觉。",
+   "cues": [
+    "中心极限定理",
+    "样本均值",
+    "标准误",
+    "根号 n"
+   ],
+   "cards": [
+    [
+     "原分布",
+     "指数分布 μ=σ=1",
+     "故意选右偏分布"
+    ],
+    [
+     "重复抽样",
+     "每组 n 个，重复 2 万次",
+     "得到均值的分布"
+    ],
+    [
+     "标准误",
+     "SE = σ/√n",
+     "n=30 时约 0.183"
+    ],
+    [
+     "形状变化",
+     "右偏 → 钟形",
+     "n 越大越接近正态"
+    ]
+   ],
+   "codeTitle": "02_clt.py",
+   "codeBadge": "numpy simulation",
+   "code": [
+    "import numpy as np",
+    "rng = np.random.default_rng(0)",
+    "for n in [1, 5, 30, 100]:  # 样本量",
+    "    m = rng.exponential(1, (20000, n))",
+    "    means = m.mean(axis=1)  # 样本均值",
+    "    se = means.std()  # 模拟标准误",
+    "    theory = 1 / np.sqrt(n)  # 理论值",
+    "    print(n, round(se, 4), round(theory, 4))",
+    "# n 越大，均值分布越窄、越像正态"
+   ],
+   "output": "n=30 模拟0.1835 理论0.1826；n=100 模拟0.0999 理论0.1"
+  },
+  {
+   "id": "BayesExperiment",
+   "badge": "03 / BAYES LAB",
+   "titleA": "贝叶斯实验：",
+   "titleB": "阳性不等于患病",
+   "titleC": "后验算给你看",
+   "subtitle": "先验 → 似然 → 后验 · 疾病检测数值实验",
+   "text": "贝叶斯更新用疾病检测算一遍最有感觉。先验概率是发病率百分之一，似然分两边：真患病时检出阳性的概率百分之九十九，没患病却误报的假阳性率百分之五。把数字代入公式，分子是零点九九乘零点零一，分母再加上零点零五乘零点九九，算出的后验概率只有百分之十六点七。原因很简单：健康人基数太大，误报的人数反而更多。再测一次还是阳性，把后验当新先验继续更新，概率立刻跳到百分之七十九点八，证据就是这样一步步累积的。",
+   "cues": [
+    "先验概率",
+    "似然",
+    "假阳性率",
+    "后验概率"
+   ],
+   "cards": [
+    [
+     "先验",
+     "P(患病)=1%",
+     "检测前的判断"
+    ],
+    [
+     "似然",
+     "真阳性 99% / 假阳性 5%",
+     "证据在两种假设下的概率"
+    ],
+    [
+     "一次阳性",
+     "后验 ≈ 16.7%",
+     "健康人基数太大"
+    ],
+    [
+     "两次阳性",
+     "后验 ≈ 79.8%",
+     "后验变新先验再更新"
+    ]
+   ],
+   "codeTitle": "03_bayes.py",
+   "codeBadge": "pure python",
+   "code": [
+    "prior = 0.01  # 先验：发病率 1%",
+    "sens = 0.99   # 似然：真阳性率",
+    "fpr = 0.05    # 假阳性率 5%",
+    "num = sens * prior  # 患病且阳性",
+    "den = num + fpr * (1 - prior)",
+    "post = num / den  # 后验概率",
+    "print(f\"一次阳性后 {post:.1%}\")  # 16.7%",
+    "prior = post  # 后验变新先验",
+    "post2 = sens*prior/(sens*prior+fpr*(1-prior))",
+    "print(f\"两次阳性后 {post2:.1%}\")  # 79.8%"
+   ],
+   "output": "一次阳性后 16.7% | 两次阳性后 79.8%"
+  },
+  {
+   "id": "CovEighLab",
+   "badge": "04 / EIGEN LAB",
+   "titleA": "特征分解实操：",
+   "titleB": "协方差找方向",
+   "titleC": "特征值定方差",
+   "subtitle": "np.cov · np.linalg.eigh · 主成分与解释率",
+   "text": "最后把协方差矩阵和特征分解真正跑一遍。先造五百个二维样本，让两个变量带上正相关，再用 np 点 cov 算出协方差矩阵，对角线是各自的方差，非对角线约一点四零说明它们同涨同落。接着用 eigh 做特征分解并按特征值降序排列，得到约四点四三和零点八五，第一主成分方向约负零点九零、负零点四三，符号整体翻转不影响方向。方差解释率是特征值除以总和，第一主成分占百分之八十三点九，一个方向就抓住了绝大部分变化，这正是 PCA 的核心。",
+   "cues": [
+    "协方差矩阵",
+    "特征分解",
+    "主成分方向",
+    "方差解释率"
+   ],
+   "cards": [
+    [
+     "协方差",
+     "np.cov(x, rowvar=False)",
+     "对角方差、非对角协方差"
+    ],
+    [
+     "特征分解",
+     "w, V = np.linalg.eigh(C)",
+     "对称矩阵专用求解"
+    ],
+    [
+     "主成分方向",
+     "V 的列向量",
+     "数据伸展最长的方向"
+    ],
+    [
+     "解释率",
+     "w / w.sum() ≈ [0.839, 0.161]",
+     "第一主成分占 83.9%"
+    ]
+   ],
+   "codeTitle": "04_cov_eigh.py",
+   "codeBadge": "numpy linalg",
+   "code": [
+    "import numpy as np",
+    "rng = np.random.default_rng(1)",
+    "z = rng.normal(size=(500, 2))",
+    "x = z @ [[2, 0.8], [0, 1]]  # 造相关",
+    "C = np.cov(x, rowvar=False)  # 协方差",
+    "w, V = np.linalg.eigh(C)  # 特征分解",
+    "order = np.argsort(w)[::-1]  # 降序",
+    "w, V = w[order], V[:, order]",
+    "print(np.round(w, 3))  # 主成分方差",
+    "print(np.round(w / w.sum(), 3))  # 解释率",
+    "print(np.round(V, 3))  # 主成分方向"
+   ],
+   "output": "特征值 [4.431 0.851] 解释率 [0.839 0.161]"
+  },
+  {
+   "id": "CheatSheet",
+   "text": "这一集的速查就四步。第一步抽样对照：用随机数生成器抽大样本，均值标准差先自检，再用 pdf、cdf、ppf 三件套和直方图互相验证。第二步模拟均值：不同样本量重复抽样，标准误对一除以根号 n。第三步更新后验：先验乘似然再归一化，后验可以当新先验继续喂证据。第四步分解协方差：np 点 cov 加 eigh，特征向量给方向、特征值给方差解释率。四步代码都在本集，改个参数就能自己做实验。",
+   "cues": [
+    "第一步抽样对照",
+    "第二步模拟均值",
+    "第三步更新后验",
+    "第四步分解协方差"
+   ],
+   "cheatTitle": "EP.05 实战演练（一）速查卡",
+   "cheatSub": "模拟 · 验证 · 更新 · 分解，四步全是代码",
+   "cheat": [
+    [
+     "抽样对照",
+     "rng.normal + norm.pdf/cdf/ppf",
+     "直方图高度对照 pdf"
+    ],
+    [
+     "CLT 验证",
+     "means.std() vs 1/√n",
+     "标准误随根号 n 缩小"
+    ],
+    [
+     "贝叶斯更新",
+     "post = sens·prior / den",
+     "1% 先验 → 16.7% 后验"
+    ],
+    [
+     "特征分解",
+     "np.cov + np.linalg.eigh",
+     "解释率 = w / w.sum()"
+    ]
+   ]
+  },
+  {
+   "id": "OutroTeaser",
+   "text": "这一集我们把分布、极限定理、贝叶斯和特征分解全部用代码跑了一遍，公式不再是背出来的，而是算出来、看出来的。下一集是实战演练（二）收官：把回归、假设检验和前面所有工具串成一个完整的数据分析流程，从读数据到下结论走完最后一公里，记得带上这一集的四段代码一起来。",
+   "outroTitle": "实战演练（一）· 四个实验全跑通",
+   "nextTitle": "EP.06 实战演练（二）收官",
+   "nextDesc": "回归与假设检验串联完整分析流程，系列收官"
+  }
+ ]
+}

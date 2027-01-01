@@ -7,30 +7,30 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[3].words;
-const CUE_0 = cueFrame(WORDS, "偏差", 150);
-const CUE_1 = cueFrame(WORDS, "方差", 370);
-const CUE_2 = cueFrame(WORDS, "过拟合", 590);
-const CUE_3 = cueFrame(WORDS, "验证集", 810);
+const CUE_0 = cueFrame(WORDS, "协方差矩阵", 150);
+const CUE_1 = cueFrame(WORDS, "特征分解", 370);
+const CUE_2 = cueFrame(WORDS, "主成分方向", 590);
+const CUE_3 = cueFrame(WORDS, "方差解释率", 810);
 
 const CARDS = [
-  { title: "误差分解", formula: "偏差² + 方差 + 噪声", desc: "噪声不可约，前两项可调" },
-  { title: "欠拟合", formula: "高偏差", desc: "太简单，训练验证都差" },
-  { title: "过拟合", formula: "高方差", desc: "背噪声，验证误差反弹" },
-  { title: "纪律", formula: "训练 / 验证 / 测试", desc: "挑参数只用验证集" }
+  { title: "协方差", formula: "np.cov(x, rowvar=False)", desc: "对角方差、非对角协方差" },
+  { title: "特征分解", formula: "w, V = np.linalg.eigh(C)", desc: "对称矩阵专用求解" },
+  { title: "主成分方向", formula: "V 的列向量", desc: "数据伸展最长的方向" },
+  { title: "解释率", formula: "w / w.sum() ≈ [0.839, 0.161]", desc: "第一主成分占 83.9%" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "np.random.seed(2)",
-  "x = np.sort(np.random.rand(60) * 6 - 3)",
-  "y = np.sin(x) + np.random.randn(60) * 0.3",
-  "idx = np.random.permutation(60)  # 打乱划分",
-  "tr, va = idx[:40], idx[40:]  # 训练/验证",
-  "for deg in [1, 3, 15]:  # 欠拟合到过拟合",
-  "    c = np.polyfit(x[tr], y[tr], deg)",
-  "    pred = np.polyval(c, x[va])",
-  "    mse = np.mean((y[va] - pred) ** 2)",
-  "    print(deg, round(float(mse), 3))"
+  "rng = np.random.default_rng(1)",
+  "z = rng.normal(size=(500, 2))",
+  "x = z @ [[2, 0.8], [0, 1]]  # 造相关",
+  "C = np.cov(x, rowvar=False)  # 协方差",
+  "w, V = np.linalg.eigh(C)  # 特征分解",
+  "order = np.argsort(w)[::-1]  # 降序",
+  "w, V = w[order], V[:, order]",
+  "print(np.round(w, 3))  # 主成分方差",
+  "print(np.round(w / w.sum(), 3))  # 解释率",
+  "print(np.round(V, 3))  # 主成分方向"
 ];
 
 export const Scene4: React.FC = () => {
@@ -42,9 +42,9 @@ export const Scene4: React.FC = () => {
   return (
     <SceneLayout
       accent={accent}
-      badge="04 / BIAS-VARIANCE"
-      title={<>{"偏差-方差："}<span style={{ color: COLORS.amber }}>{"欠拟合与"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"过拟合之间"}</span></>}
-      subtitle="Bias-Variance · 训练/验证划分 · 泛化"
+      badge="04 / EIGEN LAB"
+      title={<>{"特征分解实操："}<span style={{ color: COLORS.amber }}>{"协方差找方向"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"特征值定方差"}</span></>}
+      subtitle="np.cov · np.linalg.eigh · 主成分与解释率"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -61,8 +61,8 @@ export const Scene4: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="04_bias_variance.py"
-          badge="numpy"
+          title="04_cov_eigh.py"
+          badge="numpy linalg"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -70,7 +70,7 @@ export const Scene4: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["1 0.332  3 0.096  15 1.006  # 3 次最佳"]}
+          output={["特征值 [4.431 0.851] 解释率 [0.839 0.161]"]}
         />
       </div>
     </SceneLayout>

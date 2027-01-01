@@ -7,17 +7,17 @@ import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[4].words;
 const CARDS = [
-  { num: "01", title: "OLS 解析解", code: "β̂=(XᵀX)⁻¹Xᵀy", desc: "y 向列空间正交投影", cue: cueFrame(WORDS, "第一步看投影", 70), color: COLORS.cyan },
-  { num: "02", title: "岭回归 / Lasso", code: "(XᵀX+λI)⁻¹Xᵀy / L1", desc: "压缩系数 / 稀疏选特征", cue: cueFrame(WORDS, "第二步查共线性", 290), color: COLORS.violet },
-  { num: "03", title: "t 检验", code: "t=估计/标准误，p<0.05", desc: "p 值不是 H0 为真概率", cue: cueFrame(WORDS, "第三步读 p 值", 510), color: COLORS.emerald },
-  { num: "04", title: "偏差-方差", code: "误差=偏差²+方差+噪声", desc: "验证集挑复杂度与 λ", cue: cueFrame(WORDS, "第四步分验证集", 730), color: COLORS.amber }
+  { num: "01", title: "抽样对照", code: "rng.normal + norm.pdf/cdf/ppf", desc: "直方图高度对照 pdf", cue: cueFrame(WORDS, "第一步抽样对照", 70), color: COLORS.cyan },
+  { num: "02", title: "CLT 验证", code: "means.std() vs 1/√n", desc: "标准误随根号 n 缩小", cue: cueFrame(WORDS, "第二步模拟均值", 290), color: COLORS.violet },
+  { num: "03", title: "贝叶斯更新", code: "post = sens·prior / den", desc: "1% 先验 → 16.7% 后验", cue: cueFrame(WORDS, "第三步更新后验", 510), color: COLORS.emerald },
+  { num: "04", title: "特征分解", code: "np.cov + np.linalg.eigh", desc: "解释率 = w / w.sum()", cue: cueFrame(WORDS, "第四步分解协方差", 730), color: COLORS.amber }
 ];
 
 export const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.04 最小二乘与正则化速查卡" subtitle="投影 · 压缩 · 检验 · 泛化，一页带走" contentTop={218} contentBottom={212}>
+    <SceneLayout accent={COLORS.amber} badge="CHEAT SHEET" title="EP.05 实战演练（一）速查卡" subtitle="模拟 · 验证 · 更新 · 分解，四步全是代码" contentTop={218} contentBottom={212}>
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 22 }}>
         {CARDS.map((card, i) => {
           const active = frame >= card.cue;

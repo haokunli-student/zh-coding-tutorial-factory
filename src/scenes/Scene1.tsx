@@ -7,42 +7,44 @@ import { COLORS, FONT_FAMILY, MONO_FAMILY } from "../theme";
 import { cueFrame } from "../utils/cue";
 
 const WORDS = SCENES_AUDIO[0].words;
-const CUE_0 = cueFrame(WORDS, "平方和最小", 150);
-const CUE_1 = cueFrame(WORDS, "列空间", 370);
-const CUE_2 = cueFrame(WORDS, "残差", 590);
-const CUE_3 = cueFrame(WORDS, "正交投影", 810);
+const CUE_0 = cueFrame(WORDS, "随机数生成器", 150);
+const CUE_1 = cueFrame(WORDS, "概率密度", 370);
+const CUE_2 = cueFrame(WORDS, "累积概率", 590);
+const CUE_3 = cueFrame(WORDS, "分位数", 810);
 
 const CARDS = [
-  { title: "目标函数", formula: "min ‖y-Xβ‖²", desc: "残差平方和最小" },
-  { title: "几何本质", formula: "ŷ = 投影(y)", desc: "列空间里离 y 最近的点" },
-  { title: "正交条件", formula: "Xᵀ(y-Xβ̂)=0", desc: "残差 ⊥ 每一列" },
-  { title: "解析解", formula: "β̂=(XᵀX)⁻¹Xᵀy", desc: "正规方程的解" }
+  { title: "抽样", formula: "rng.normal(0, 1, N)", desc: "先查均值与标准差" },
+  { title: "密度 pdf", formula: "norm.pdf(0)≈0.3989", desc: "曲线高度不是概率" },
+  { title: "累积 cdf", formula: "norm.cdf(1.96)≈0.975", desc: "左边面积即概率" },
+  { title: "分位数 ppf", formula: "norm.ppf(0.975)=1.96", desc: "cdf 的逆运算" }
 ];
 
 const CODE_LINES = [
   "import numpy as np",
-  "np.random.seed(0)  # 固定随机种子",
-  "X = np.random.randn(100, 3)  # 设计矩阵",
-  "beta = np.array([2.0, -1.0, 0.5])  # 真系数",
-  "y = X @ beta + np.random.randn(100) * 0.3",
-  "beta_hat, *_ = np.linalg.lstsq(X, y, rcond=None)",
-  "resid = y - X @ beta_hat  # 残差",
-  "print('beta_hat:', beta_hat.round(3))",
-  "print('X^T r:', (X.T @ resid).round(8))  # 近零"
+  "from scipy.stats import norm",
+  "rng = np.random.default_rng(42)  # 种子",
+  "x = rng.normal(0, 1, 100000)  # 抽样",
+  "print(round(x.mean(), 4), round(x.std(), 4))",
+  "print(round(norm.pdf(0), 4))  # 概率密度",
+  "print(round(norm.cdf(1.96), 4))  # 累积概率",
+  "print(round(norm.ppf(0.975), 4))  # 分位数",
+  "h, e = np.histogram(x, bins=6,  # 直方图",
+  "                    range=(-3, 3), density=True)",
+  "print(np.round(h, 3))  # 对照 pdf 高度"
 ];
 
 export const Scene1: React.FC = () => {
   const frame = useCurrentFrame();
   const cueArr = [CUE_0, CUE_1, CUE_2, CUE_3];
   const activeIdx = cueArr.reduce((acc, c, idx) => (frame >= c ? idx : acc), 0);
-  const visibleLines = Math.min(9, 4 + activeIdx * 3);
+  const visibleLines = Math.min(11, 4 + activeIdx * 3);
   const accent = COLORS.cyan;
   return (
     <SceneLayout
       accent={accent}
-      badge="01 / OLS"
-      title={<>{"最小二乘："}<span style={{ color: COLORS.amber }}>{"把 y 投影到"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"列空间上"}</span></>}
-      subtitle="目标函数 · 正规方程 · 解析解 (XᵀX)⁻¹Xᵀy"
+      badge="01 / SIMULATION"
+      title={<>{"模拟分布："}<span style={{ color: COLORS.amber }}>{"抽样对照 PDF"}</span>{" "}<span style={{ color: COLORS.emerald }}>{"分位数反查"}</span></>}
+      subtitle="default_rng · norm.pdf / cdf / ppf · 直方图"
     >
       <div style={{ flex: 0.96, borderRadius: 22, background: COLORS.card, border: `1.5px solid ${COLORS.cardBorder}`, padding: "22px 24px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 18px 48px rgba(0,0,0,0.45)" }}>
         {CARDS.map((card, idx) => {
@@ -59,8 +61,8 @@ export const Scene1: React.FC = () => {
       </div>
       <div style={{ flex: 1.04, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <CodeWindow
-          title="01_ols.py"
-          badge="numpy.linalg"
+          title="01_simulate.py"
+          badge="numpy + scipy.stats"
           badgeColor={accent}
           lines={CODE_LINES}
           visibleLines={visibleLines}
@@ -68,7 +70,7 @@ export const Scene1: React.FC = () => {
           accentColor={accent}
           fontSize={18}
           lineHeight={1.55}
-          output={["beta_hat: [1.981 -1.021 0.52]  X^T r: [0. 0. 0.]"]}
+          output={["-0.0042 1.0037 | pdf(0)=0.3989 | ppf(0.975)=1.96"]}
         />
       </div>
     </SceneLayout>
