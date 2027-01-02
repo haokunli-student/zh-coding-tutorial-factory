@@ -1,5 +1,8 @@
 # zh-coding-tutorial-factory
 
+[![Render Chinese Coding Tutorial Video](https://github.com/haokunli-student/zh-coding-tutorial-factory/actions/workflows/render.yml/badge.svg)](https://github.com/haokunli-student/zh-coding-tutorial-factory/actions/workflows/render.yml)
+[![Publish Approved Issue to Bilibili](https://github.com/haokunli-student/zh-coding-tutorial-factory/actions/workflows/publish-bilibili.yml/badge.svg)](https://github.com/haokunli-student/zh-coding-tutorial-factory/actions/workflows/publish-bilibili.yml)
+
 面向 **Gemini C 端 App + GitHub MCP** 的中文编程教程视频云端工厂（Remotion 1080p 30fps + `edge-tts` `WordBoundary` 字幕 + 纯标准库四和弦 BGM + 两遍 `-14 LUFS` 响度归一化 + `3:4` 封面 + 审片拼图 + Issue 构建回执闭环）。
 
 ## 云端工作流
